@@ -3,15 +3,18 @@
 import { countDaysBetween, formatTimeOfDay, type LocalDateTime } from '../../../../domain/schedule';
 import {
   getRequiredAirportBufferMinutes,
+  getTripBase,
+  type TripBase,
   type PlannedFlight,
   type TravelMode,
   type TripPace,
   type TripRequest,
 } from '../../../../domain/trip';
 import { luggageEnum, PLAN_FORMAT, tripPaceEnum } from '../../../../schema';
-import { describePlanStructure } from './planFieldGuide';
+import { describePlanStructure, type PlanStructureOptions } from './planFieldGuide';
 
 const NOT_GIVEN = 'sin indicar';
+const NO_ACCOMMODATION = 'ninguno, es una excursión de un día';
 
 const DAILY_SCHEDULE_BY_PACE: Readonly<Record<TripPace, string>> = {
   relaxed:
@@ -33,10 +36,15 @@ function describeFlight(flight: PlannedFlight): string {
 function describeTravelData(request: TripRequest): string[] {
   const { travel } = request;
   if (travel.mode === 'car') {
+    const hasAccommodation = request.accommodationAddress !== undefined;
+    const startingPoint = request.startingPointAddress;
     return [
       '- Medio de transporte: coche',
-      `- Llegada al alojamiento: ${formatDateTime(travel.arrival.dateTime)}`,
-      `- Salida del alojamiento: ${formatDateTime(travel.departure.dateTime)}`,
+      `- ${hasAccommodation ? 'Llegada al alojamiento' : 'Llegada al destino'}: ${formatDateTime(travel.arrival.dateTime)}`,
+      `- ${hasAccommodation ? 'Salida del alojamiento' : 'Salida de vuelta'}: ${formatDateTime(travel.departure.dateTime)}`,
+      ...(!hasAccommodation && startingPoint !== undefined
+        ? [`- Punto de llegada: ${startingPoint}`]
+        : []),
     ];
   }
   return [
@@ -55,10 +63,10 @@ function describeTripData(request: TripRequest): string {
   return [
     '## DATOS DEL VIAJE',
     `- Destino: ${request.destination}`,
-    `- Fechas: ${request.startDate} a ${request.endDate} (${String(dayCount)} días)`,
+    `- Fechas: ${request.startDate} a ${request.endDate} (${String(dayCount)} ${dayCount === 1 ? 'día' : 'días'})`,
     `- Viajeros: ${String(request.travelerCount)}`,
     ...describeTravelData(request),
-    `- Alojamiento: ${request.accommodationAddress}`,
+    `- Alojamiento: ${request.accommodationAddress ?? NO_ACCOMMODATION}`,
     `- Ritmo: ${tripPaceEnum.format.serialize(request.pace)}`,
     `- Días sin actividades (solo llegada, salida o descanso): ${request.restDates.length > 0 ? request.restDates.join(', ') : 'ninguno'}`,
     `- Imprescindibles: ${orNotGiven(request.mustSee)}`,
@@ -70,21 +78,48 @@ function describeTripData(request: TripRequest): string {
   ].join('\n');
 }
 
-function describeTravelRules(request: TripRequest): string[] {
-  if (request.travel.mode === 'car') {
+const DAY_TRIP_RULE =
+  '- Es una excursión de un día sin alojamiento: no incluyas paradas de tipo "alojamiento".';
+
+const CAR_TIMES_RULE =
+  'La "llegada" empieza a la hora de llegada y la "salida", como tarde, a la hora de salida.';
+
+const CAR_ARRIVAL_RULE: Readonly<Record<Exclude<TripBase, 'none'>, string>> = {
+  accommodation: `- Se llega y se sale en coche, desde el alojamiento: las paradas "llegada" y "salida" tienen como ref_id ALOJAMIENTO. ${CAR_TIMES_RULE}`,
+  startingPoint: `- Se llega y se sale en coche, desde el punto de llegada: las paradas "llegada" y "salida" son allí y tienen como ref_id ALOJAMIENTO. ${CAR_TIMES_RULE}`,
+  parking: `- Se llega y se sale en coche: elige un aparcamiento cerca de la ruta, abierto desde la llegada hasta la salida. Las paradas "llegada" y "salida" son en ese aparcamiento y tienen como ref_id ALOJAMIENTO. ${CAR_TIMES_RULE}`,
+};
+
+function describeCarRules(base: Exclude<TripBase, 'none'>): string[] {
+  return [
+    CAR_ARRIVAL_RULE[base],
+    '- El coche se queda aparcado salvo en las excursiones fuera de la ciudad: entre paradas se va a pie o en transporte público.',
+  ];
+}
+
+/** On a day trip with carry-on only there is no accommodation to go back to anyway. */
+function describeLuggageRules(request: TripRequest): string[] {
+  if (request.luggage === 'checkedBag') {
     return [
-      '- Se llega y se sale en coche, desde el alojamiento: las paradas "llegada" y "salida" tienen como ref_id ALOJAMIENTO. La "llegada" empieza a la hora de llegada y la "salida", como tarde, a la hora de salida.',
-      '- El coche se queda aparcado salvo en las excursiones fuera de la ciudad: entre paradas se va a pie o en transporte público.',
+      '- Con maleta facturada, si el último día hay actividades antes del vuelo, incluye una consigna cerca de la ruta.',
     ];
   }
+  return request.accommodationAddress === undefined
+    ? []
+    : ['- Con solo equipaje de mano, el último día no se vuelve al alojamiento.'];
+}
+
+function describeTravelRules(request: TripRequest): string[] {
+  const base = getTripBase(request);
+  const dayTripRules = base === 'accommodation' ? [] : [DAY_TRIP_RULE];
+  if (base !== 'none' && request.travel.mode === 'car') {
+    return [...describeCarRules(base), ...dayTripRules];
+  }
   const bufferMinutes = getRequiredAirportBufferMinutes(request.luggage);
-  const luggageRule =
-    request.luggage === 'checkedBag'
-      ? 'Con maleta facturada, si el último día hay actividades antes del vuelo, incluye una consigna cerca de la ruta.'
-      : 'Con solo equipaje de mano, el último día no se vuelve al alojamiento.';
   return [
     `- Hay que estar en el aeropuerto ${String(bufferMinutes)} min antes de la salida del vuelo: la parada "salida" empieza a esa hora como tarde.`,
-    `- ${luggageRule}`,
+    ...describeLuggageRules(request),
+    ...dayTripRules,
   ];
 }
 
@@ -122,7 +157,16 @@ const TRAVEL_RESEARCH: Readonly<Record<TravelMode, string>> = {
   car: '8. Llegada y salida: dónde aparcar cerca del alojamiento, su precio por día y si hay zonas de tráfico restringido o de bajas emisiones.',
 };
 
-function describeResearch(travelMode: TravelMode): string {
+const TRAFFIC_ZONES = 'y si hay zonas de tráfico restringido o de bajas emisiones';
+
+/** On a day trip there is no accommodation: what to research about arriving and leaving instead. */
+const DAY_TRIP_TRAVEL_RESEARCH: Readonly<Record<Exclude<TripBase, 'accommodation'>, string>> = {
+  none: '8. Llegada y salida: el trayecto entre el aeropuerto y la primera y la última parada según la hora.',
+  startingPoint: `8. Llegada y salida: dónde aparcar cerca del punto de llegada, su precio y su horario, ${TRAFFIC_ZONES}.`,
+  parking: `8. Llegada y salida: dónde aparcar cerca de la ruta, su precio y su horario, ${TRAFFIC_ZONES}.`,
+};
+
+function describeResearch({ travelMode, base }: PlanStructureOptions): string {
   return [
     '## INVESTIGACIÓN (con búsquedas web actuales)',
     '1. Fechas: festivos locales y nacionales, y eventos con su horario de cada día.',
@@ -132,12 +176,12 @@ function describeResearch(travelMode: TravelMode): string {
     '5. Pase turístico: si existe, compara su precio con las entradas recomendadas más los traslados en transporte público, y recógelo en transporte como "pase turístico".',
     '6. Plan B por lluvia: para cada parada al aire libre, un lugar cubierto a 15 min o menos, abierto a esa hora.',
     '7. Comidas: 3 opciones a 10 min o menos de la ruta que abran ESE día con la cocina abierta a ESA hora, respetando la dieta.',
-    TRAVEL_RESEARCH[travelMode],
+    base === 'accommodation' ? TRAVEL_RESEARCH[travelMode] : DAY_TRIP_TRAVEL_RESEARCH[base],
     '9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.',
   ].join('\n');
 }
 
-function describeFormat(travelMode: TravelMode): string {
+function describeFormat(options: PlanStructureOptions): string {
   return [
     '## FORMATO DE LA RESPUESTA (obligatorio)',
     '- Responde SOLO con un bloque ```json que contenga un único objeto JSON válido. Nada de texto fuera del bloque.',
@@ -147,7 +191,7 @@ function describeFormat(travelMode: TravelMode): string {
     '- Horas en formato 24 h; si un sitio cierra a medianoche, escribe 24:00.',
     '- Si la respuesta se corta, cuando te escriban "continúa" sigue exactamente desde el último carácter, sin repetir nada.',
     '',
-    describePlanStructure(travelMode),
+    describePlanStructure(options),
   ].join('\n');
 }
 
@@ -174,12 +218,13 @@ function describeFinalChecks(travelMode: TravelMode): string {
  */
 export function buildTripPrompt(request: TripRequest): string {
   const travelMode = request.travel.mode;
+  const options: PlanStructureOptions = { travelMode, base: getTripBase(request) };
   return [
     'Eres un planificador de viajes meticuloso. Investiga el destino y devuelve el plan del viaje como un objeto JSON que una app leerá de forma automática. Todo dato debe estar contrastado con fuentes actuales: nunca inventes. Responde en español.',
     describeTripData(request),
     describeRules(request),
-    describeResearch(travelMode),
-    describeFormat(travelMode),
+    describeResearch(options),
+    describeFormat(options),
     describeFinalChecks(travelMode),
   ].join('\n\n');
 }

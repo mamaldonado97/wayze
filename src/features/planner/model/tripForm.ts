@@ -7,12 +7,13 @@ import {
   type IsoDate,
   type LocalDateTime,
 } from '../../../domain/schedule';
-import type {
-  LuggageKind,
-  PlannedTravel,
-  TravelMode,
-  TripPace,
-  TripRequest,
+import {
+  isDayTrip,
+  type LuggageKind,
+  type PlannedTravel,
+  type TravelMode,
+  type TripPace,
+  type TripRequest,
 } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import { fail, succeed, type Result } from '../../../shared/lib';
@@ -41,6 +42,7 @@ export const tripFormValuesSchema = z.object({
   departureTime: z.string().catch(''),
   departureAirport: z.string().catch(''),
   accommodationAddress: z.string().catch(''),
+  startingPoint: z.string().catch(''),
   restDates: z.array(z.string()).catch([]),
   mustSee: z.string().catch(''),
   avoid: z.string().catch(''),
@@ -133,12 +135,27 @@ export function listFormTripDates(values: TripFormValues): IsoDate[] {
   return dayCount > MAXIMUM_PLANNED_DAYS ? [] : listIsoDatesBetween(startDate, endDate);
 }
 
-const ALWAYS_REQUIRED_FIELDS = ['destination', 'accommodationAddress'] as const;
+/**
+ * Whether the form is for a day trip, which needs no accommodation. Only
+ * once both dates are valid: until then the accommodation is still asked for.
+ */
+export function isFormDayTrip(values: TripFormValues): boolean {
+  const startDate = readDate(values.startDate);
+  const endDate = readDate(values.endDate);
+  return startDate !== undefined && endDate !== undefined && isDayTrip({ startDate, endDate });
+}
+
+/** On a day trip by car the traveller may say where they arrive; otherwise the AI picks a car park. */
+export function canGiveStartingPoint(values: TripFormValues): boolean {
+  return values.travelMode === 'car' && isFormDayTrip(values);
+}
+
 const AIRPORT_FIELDS = ['arrivalAirport', 'departureAirport'] as const;
 
 function checkRequiredTexts(values: TripFormValues, formErrors: TripFormErrors): void {
   const requiredFields = [
-    ...ALWAYS_REQUIRED_FIELDS,
+    'destination' as const,
+    ...(isFormDayTrip(values) ? [] : ['accommodationAddress' as const]),
     ...(values.travelMode === 'flight' ? AIRPORT_FIELDS : []),
   ];
   for (const field of requiredFields) {
@@ -215,7 +232,11 @@ function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
     travelerCount: Number(values.travelerCount),
     luggage: values.luggage,
     travel: toPlannedTravel(values),
-    accommodationAddress: values.accommodationAddress.trim(),
+    // Whatever was typed before the dates became a single day is left out.
+    accommodationAddress: isFormDayTrip(values) ? undefined : values.accommodationAddress.trim(),
+    startingPointAddress: canGiveStartingPoint(values)
+      ? optionalText(values.startingPoint)
+      : undefined,
     pace: values.pace,
     // Rest days left over from other dates are dropped rather than reported.
     restDates: tripDates.filter((date) => values.restDates.includes(date)),

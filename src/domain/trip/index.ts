@@ -9,6 +9,7 @@ export {
   findRestaurant,
   findStopById,
   getDaysUntilTrip,
+  getAccommodationPlaceQuery,
   getFocusDate,
   getTodayDuringTrip,
   getNextStop,
@@ -58,6 +59,8 @@ export type {
   VerifiedLocation,
 } from './trip';
 export type { PlannedDrive, PlannedFlight, PlannedTravel, TripRequest } from './tripRequest';
+export { isDayTrip } from './dayTrip';
+export { getTripBase, getTripBaseAddress, type TripBase, type TripBaseSource } from './tripBase';
 export { isValidEmailAddress, normalizeEmailAddress } from './emailAddress';
 export { canEditTrip, canReplaceTripContent } from './tripRepository';
 export type {

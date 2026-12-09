@@ -1,5 +1,6 @@
 import type { TravelMode } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
+import { isFormDayTrip } from '../model/tripForm';
 import { FormField } from './FormField';
 import { JourneyEndFields, type JourneyEndLabels } from './JourneyEndFields';
 import type { TripFormSectionProps } from './tripFormProps';
@@ -38,9 +39,26 @@ const DEPARTURE_LABELS: Readonly<Record<TravelMode, JourneyEndLabels>> = {
   },
 };
 
+/** By car on a day trip there is no accommodation to arrive at or leave from. */
+const DAY_TRIP_CAR_LABELS = {
+  arrival: { ...ARRIVAL_LABELS.car, timeHint: fields.carDayTripArrivalTimeHint },
+  departure: { ...DEPARTURE_LABELS.car, timeHint: fields.carDayTripDepartureTimeHint },
+} as const;
+
+function getJourneyEndLabels(values: TripFormSectionProps['values']) {
+  if (values.travelMode === 'car' && isFormDayTrip(values)) {
+    return DAY_TRIP_CAR_LABELS;
+  }
+  return {
+    arrival: ARRIVAL_LABELS[values.travelMode],
+    departure: DEPARTURE_LABELS[values.travelMode],
+  };
+}
+
 /** How the traveller gets there and back: by plane with its flights, or by car. */
 export function TravelFieldset(props: TripFormSectionProps) {
   const { values, onChange } = props;
+  const labels = getJourneyEndLabels(values);
   return (
     <fieldset className={styles.fieldset}>
       <legend className={styles.legend}>{es.planner.sections.travel}</legend>
@@ -66,12 +84,12 @@ export function TravelFieldset(props: TripFormSectionProps) {
       <JourneyEndFields
         {...props}
         fieldNames={{ date: 'arrivalDate', time: 'arrivalTime', airport: 'arrivalAirport' }}
-        labels={ARRIVAL_LABELS[values.travelMode]}
+        labels={labels.arrival}
       />
       <JourneyEndFields
         {...props}
         fieldNames={{ date: 'departureDate', time: 'departureTime', airport: 'departureAirport' }}
-        labels={DEPARTURE_LABELS[values.travelMode]}
+        labels={labels.departure}
       />
     </fieldset>
   );

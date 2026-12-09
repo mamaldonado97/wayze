@@ -26,12 +26,14 @@ export function SummaryScreen() {
           ) : undefined
         }
       />
-      <Card title={es.summary.accommodationTitle}>
-        <p className={styles.accommodationAddress}>{view.accommodation.address}</p>
-        <ButtonLink href={view.accommodation.directionsUrl} iconName="pin" isFullWidth>
-          {es.summary.directionsToAccommodation}
-        </ButtonLink>
-      </Card>
+      {view.accommodation !== undefined && (
+        <Card title={view.accommodation.title}>
+          <p className={styles.accommodationAddress}>{view.accommodation.address}</p>
+          <ButtonLink href={view.accommodation.directionsUrl} iconName="pin" isFullWidth>
+            {es.summary.directionsToAccommodation}
+          </ButtonLink>
+        </Card>
+      )}
 
       <TripGuideCard storedTrip={storedTrip} />
 

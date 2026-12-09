@@ -15,7 +15,7 @@ import {
   ScreenHeader,
   TabLinks,
 } from '../../../shared/ui';
-import { buildDayMapView } from '../model/dayMapView';
+import { buildDayMapView, END_MARKER_ICONS } from '../model/dayMapView';
 import styles from './map.module.css';
 
 // Leaflet is only downloaded when a map is actually shown.
@@ -55,7 +55,7 @@ export function DayMapScreen() {
                   {point.marker === 'stop' ? (
                     point.order
                   ) : (
-                    <Icon name={point.marker === 'airport' ? 'plane' : 'home'} size={15} />
+                    <Icon name={END_MARKER_ICONS[point.marker]} size={15} />
                   )}
                 </span>
                 <span className={styles.pointTime}>{point.time}</span>

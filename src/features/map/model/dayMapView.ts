@@ -3,34 +3,44 @@ import {
   buildGoogleMapsRouteUrl,
   canBuildGoogleMapsRoute,
   MAXIMUM_STOPS_PER_ROUTE_URL,
-  buildAddressQuery,
 } from '../../../domain/routing';
 import {
   findPlace,
   findRestaurant,
+  getAccommodationPlaceQuery,
   getSelectedMealOptionId,
   getStopCoordinates,
   getStopId,
   getStopPlaceQuery,
   getStopsOfDate,
+  getTripBase,
   isAirportStop,
   type Coordinates,
   type ItineraryStop,
   type MealSelections,
   type Trip,
+  type TripBase,
 } from '../../../domain/trip';
 import { es, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import type { TabLink } from '../../../shared/ui';
+import type { IconName, TabLink } from '../../../shared/ui';
 
 /** Marker colour group, matching the tag colours of the Day screen. */
 export type MapPointTone = 'free' | 'exterior' | 'paid' | 'meal' | 'accommodation' | 'airport';
 
 /**
- * A numbered stop, or one of the day's ends: the accommodation (a house) or,
- * when flying, the airport on the arrival and departure days (a plane).
+ * A numbered stop, or one of the day's ends: the accommodation (a house), the
+ * car park on a day trip by car (a car) or, when flying, the airport on the
+ * arrival and departure days (a plane).
  */
-export type MapMarker = 'stop' | 'accommodation' | 'airport';
+export type MapMarker = 'stop' | 'accommodation' | 'parking' | 'airport';
+
+/** The icon of each of the day's ends, on the map and in the list of points. */
+export const END_MARKER_ICONS: Readonly<Record<Exclude<MapMarker, 'stop'>, IconName>> = {
+  accommodation: 'home',
+  parking: 'car',
+  airport: 'plane',
+};
 
 export interface MapPoint {
   /** Unique within the day: the stop id, or the end it stands for. */
@@ -66,12 +76,29 @@ export interface DayMapView {
 
 const RECOMMENDATION_TONE = { free: 'free', exteriorOnly: 'exterior', pay: 'paid' } as const;
 
-/** By car, arriving and leaving happen at the accommodation, so they show its house. */
+/** Where the days start and end: a house for the accommodation, a car on a day trip by car. */
+function getBaseMarker(trip: Trip): 'accommodation' | 'parking' {
+  return getTripBase(trip.overview) === 'accommodation' ? 'accommodation' : 'parking';
+}
+
+const BASE_TITLES: Readonly<Record<TripBase, string>> = {
+  accommodation: es.map.accommodation,
+  startingPoint: es.map.startingPoint,
+  parking: es.map.parking,
+  // Never shown: a trip with no base has no points at its ends.
+  none: es.map.accommodation,
+};
+
+function getBaseTitle(trip: Trip): string {
+  return BASE_TITLES[getTripBase(trip.overview)];
+}
+
+/** By car, arriving and leaving happen at the accommodation (or car park), so they show it. */
 function getMarker(trip: Trip, stop: ItineraryStop): MapMarker {
   if (isAirportStop(trip, stop)) {
     return 'airport';
   }
-  return stop.kind === 'activity' || stop.kind === 'meal' ? 'stop' : 'accommodation';
+  return stop.kind === 'activity' || stop.kind === 'meal' ? 'stop' : getBaseMarker(trip);
 }
 
 function getTone(trip: Trip, stop: ItineraryStop): MapPointTone {
@@ -120,7 +147,7 @@ function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapP
         pointId: getStopId(stop),
         marker,
         order: marker === 'stop' ? stopCount : undefined,
-        title: marker === 'accommodation' ? es.map.accommodation : stop.title,
+        title: marker === 'accommodation' || marker === 'parking' ? getBaseTitle(trip) : stop.title,
         time: formatTimeOfDay(stop.startTime),
         tone: getTone(trip, stop),
         coordinates,
@@ -135,18 +162,24 @@ function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapP
 
 function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): MapPoint {
   const { overview } = params.trip;
+  const marker = getBaseMarker(params.trip);
   return {
     pointId: `accommodation-${end}`,
-    marker: 'accommodation',
+    marker,
     order: undefined,
-    title: es.map.accommodation,
+    title: getBaseTitle(params.trip),
     time: undefined,
     tone: 'accommodation',
     coordinates: overview.accommodationCoordinates,
-    placeQuery: buildAddressQuery(overview.accommodationAddress, overview.destination),
+    placeQuery: getAccommodationPlaceQuery(overview),
     link: routes.summary(params.tripId),
     isLunch: false,
   };
+}
+
+/** A day trip by plane goes from airport to airport: there is nowhere else to start or end. */
+function hasBase(trip: Trip): boolean {
+  return getTripBase(trip.overview) !== 'none';
 }
 
 /**
@@ -158,7 +191,7 @@ function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): Ma
 function buildPoints(params: DayMapParams): MapPoint[] {
   const stops = getStopsOfDate(params.trip, params.date);
   const points = buildStopPoints(params);
-  if (points.length === 0) {
+  if (points.length === 0 || !hasBase(params.trip)) {
     return points;
   }
   const startsAtAnEnd = stops[0]?.kind === 'arrival' || stops[0]?.kind === 'accommodation';

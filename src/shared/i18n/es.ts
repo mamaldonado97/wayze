@@ -219,6 +219,8 @@ export const es = {
       trip: 'Destino y fechas',
       travel: 'Llegada y salida',
       stay: 'Alojamiento y viajeros',
+      dayTripTravelers: 'Viajeros y ritmo',
+      dayTripByCar: 'Punto de llegada y viajeros',
       preferences: 'Preferencias',
     },
     fields: {
@@ -237,8 +239,13 @@ export const es = {
       carDepartureDate: 'Fecha de salida',
       carDepartureTime: 'Hora de salida',
       carDepartureTimeHint: 'Cuando te vas del alojamiento.',
+      carDayTripArrivalTimeHint: 'Cuando llegas al destino.',
+      carDayTripDepartureTimeHint: 'Cuando emprendes la vuelta.',
       accommodationAddress: 'Dirección del alojamiento',
       accommodationAddressHint: 'Calle, número y ciudad: así la IA puede situarlo en el mapa.',
+      startingPoint: 'Punto de llegada (opcional)',
+      startingPointHint:
+        'Dónde dejas el coche o empiezas la ruta. Si lo dejas vacío, la IA buscará un aparcamiento.',
       travelerCount: 'Viajeros',
       luggage: 'Equipaje',
       pace: 'Ritmo',
@@ -502,6 +509,8 @@ export const es = {
     noLocations: 'Este día no tiene paradas con ubicación.',
     markerLabel: (order: number, title: string) => `${String(order)}. ${title}`,
     accommodation: 'Alojamiento',
+    parking: 'Aparcamiento',
+    startingPoint: 'Punto de llegada',
   },
 
   reservations: {
@@ -545,6 +554,7 @@ export const es = {
   summary: {
     title: 'Resumen',
     accommodationTitle: 'Alojamiento',
+    startingPointTitle: 'Punto de llegada',
     directionsToAccommodation: 'Cómo llegar',
     budgetTitle: 'Presupuesto por persona',
     meals: 'Comidas (opciones elegidas)',
@@ -616,6 +626,10 @@ export const es = {
   tripNotices: {
     accommodationApproximate:
       'La IA no pudo situar el alojamiento con la dirección dada: en el mapa y para las distancias se usa el centro de los lugares del viaje.',
+    startingPointApproximate:
+      'La IA no pudo situar el punto de llegada con la dirección dada: en el mapa y para las distancias se usa el centro de los lugares del viaje.',
+    parkingApproximate:
+      'La IA no indicó dónde aparcar: en el mapa y para las distancias se usa el centro de los lugares del viaje.',
   },
 
   /** What each v4 JSON value must look like, where it differs from the v3 CSV cell. */

@@ -36,7 +36,13 @@ export interface TripRequest {
   readonly travelerCount: number;
   readonly luggage: LuggageKind;
   readonly travel: PlannedTravel;
-  readonly accommodationAddress: string;
+  /** `undefined` on a day trip (`isDayTrip`), which has no accommodation. */
+  readonly accommodationAddress: string | undefined;
+  /**
+   * On a day trip by car, where the traveller arrives and leaves the car
+   * (`getTripBase`); `undefined` lets the AI choose a car park.
+   */
+  readonly startingPointAddress: string | undefined;
   readonly pace: TripPace;
   /** Dates with nothing planned but arriving, leaving or resting. */
   readonly restDates: readonly IsoDate[];

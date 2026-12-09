@@ -3,6 +3,8 @@ import type { IsoDate } from '../src/domain/schedule';
 import {
   createEmptyTripForm,
   applyTripFormChanges,
+  isFormDayTrip,
+  canGiveStartingPoint,
   listFormTripDates,
   readTripFormValues,
   validateTripForm,
@@ -99,6 +101,48 @@ describe('validateTripForm', () => {
   it('still asks for both times when travelling by car', () => {
     const result = validateTripForm(lisbonForm({ travelMode: 'car', departureTime: '' }), TODAY);
     expect(result.ok ? undefined : result.error.departureDate).toContain('la fecha y la hora');
+  });
+
+  it('asks for no accommodation on a day trip, and leaves out one typed before', () => {
+    const dayTrip = lisbonForm({
+      endDate: '2026-12-11',
+      arrivalTime: '08:00',
+      departureDate: '2026-12-11',
+      accommodationAddress: 'Rua Martim Vaz 80, Lisboa',
+    });
+    const result = validateTripForm(dayTrip, TODAY);
+    expect(result.ok ? result.value.accommodationAddress : 'invalid').toBeUndefined();
+    const withoutAccommodation = validateTripForm({ ...dayTrip, accommodationAddress: '' }, TODAY);
+    expect(withoutAccommodation.ok).toBe(true);
+    expect(isFormDayTrip(dayTrip)).toBe(true);
+    expect(isFormDayTrip(lisbonForm())).toBe(false);
+  });
+
+  it('takes a starting point only on a day trip by car', () => {
+    const dayTripByCar = lisbonForm({
+      travelMode: 'car',
+      endDate: '2026-12-11',
+      arrivalTime: '08:00',
+      departureDate: '2026-12-11',
+      startingPoint: ' Parque Martim Moniz ',
+    });
+    expect(canGiveStartingPoint(dayTripByCar)).toBe(true);
+    const byCar = validateTripForm(dayTripByCar, TODAY);
+    expect(byCar.ok ? byCar.value.startingPointAddress : undefined).toBe('Parque Martim Moniz');
+    const empty = validateTripForm({ ...dayTripByCar, startingPoint: '' }, TODAY);
+    expect(empty.ok ? empty.value.startingPointAddress : 'invalid').toBeUndefined();
+    const byPlane = { ...dayTripByCar, travelMode: 'flight' as const };
+    expect(canGiveStartingPoint(byPlane)).toBe(false);
+    const longerTrip = lisbonForm({ travelMode: 'car', startingPoint: 'Parque Martim Moniz' });
+    const longer = validateTripForm(longerTrip, TODAY);
+    expect(longer.ok ? longer.value.startingPointAddress : 'invalid').toBeUndefined();
+  });
+
+  it('asks for the accommodation on longer trips', () => {
+    const result = validateTripForm(lisbonForm({ accommodationAddress: ' ' }), TODAY);
+    expect(result.ok ? undefined : result.error.accommodationAddress).toBe(
+      'Este dato es obligatorio.',
+    );
   });
 
   it('drops rest days left over from other dates', () => {

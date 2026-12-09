@@ -6,8 +6,9 @@ import {
   MINUTES_PER_DAY,
   type IsoDate,
 } from '../schedule';
-import { buildPlaceQuery } from '../routing';
-import type { Coordinates, ItineraryStop, Place, Restaurant, Trip } from './trip';
+import { buildAddressQuery, buildCoordinatesQuery, buildPlaceQuery } from '../routing';
+import { getTripBaseAddress } from './tripBase';
+import type { Coordinates, ItineraryStop, Place, Restaurant, Trip, TripOverview } from './trip';
 
 /** Meal option chosen by the traveller for each meal stop, keyed by {@link getStopId}. */
 export type MealSelections = Readonly<Record<string, string>>;
@@ -74,13 +75,24 @@ export function getStopCoordinates(
   }
 }
 
+/**
+ * What Google Maps searches for to find the trip's base: the accommodation's
+ * or the starting point's address or, for a car park the AI chose, its position.
+ */
+export function getAccommodationPlaceQuery(overview: TripOverview): string {
+  const address = getTripBaseAddress(overview);
+  return address === undefined
+    ? buildCoordinatesQuery(overview.accommodationCoordinates)
+    : buildAddressQuery(address, overview.destination);
+}
+
 /** What Google Maps should search for to open a stop's place by name, if it has a place. */
 export function getStopPlaceQuery(
   trip: Trip,
   stop: ItineraryStop,
   selections: MealSelections,
 ): string | undefined {
-  const { destination, accommodationAddress } = trip.overview;
+  const { destination } = trip.overview;
   switch (stop.kind) {
     case 'activity': {
       const place = findPlace(trip, stop.refId);
@@ -91,11 +103,13 @@ export function getStopPlaceQuery(
       return restaurant === undefined ? undefined : buildPlaceQuery(restaurant, destination);
     }
     case 'accommodation':
-      return accommodationAddress;
+      return getAccommodationPlaceQuery(trip.overview);
     case 'arrival':
     case 'departure': {
       const { travel } = trip.overview;
-      return travel.mode === 'flight' ? travel[stop.kind].airport : accommodationAddress;
+      return travel.mode === 'flight'
+        ? travel[stop.kind].airport
+        : getAccommodationPlaceQuery(trip.overview);
     }
   }
 }

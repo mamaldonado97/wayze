@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { PlannedTravel, TripRequest } from '../../domain/trip';
+import { isDayTrip, type PlannedTravel, type TripRequest } from '../../domain/trip';
 import { es } from '../../shared/i18n';
 import { luggageEnum, travelModeEnum, tripPaceEnum } from '../enums';
 import { createListFormat, isoDateFormat, localDateTimeFormat } from '../formats';
@@ -34,7 +34,10 @@ export const tripRequestRecord = defineJsonRecord({
   llegada_aeropuerto: optionalField(jsonTextFormat),
   salida_fecha_hora: requiredField(jsonLocalDateTimeFormat),
   salida_aeropuerto: optionalField(jsonTextFormat),
-  aloj_direccion: requiredField(jsonTextFormat),
+  // Required unless the trip is a day trip, which `tripRequestSchema` checks.
+  aloj_direccion: optionalField(jsonTextFormat),
+  // Only on a day trip by car, and even then optional: without it the AI chooses a car park.
+  punto_llegada: optionalField(jsonTextFormat),
   ritmo: requiredField(createJsonEnumFormat(tripPaceEnum)),
   dias_sin_actividades: optionalField(
     createJsonListFormat(createListFormat(isoDateFormat, es.formats.isoDate), {
@@ -53,13 +56,23 @@ export const tripRequestRecord = defineJsonRecord({
 
 const DEFAULT_TRAVEL_MODE = 'flight';
 
-/** The form's JSON; a trip by plane also needs both airports. */
-export const tripRequestSchema = tripRequestRecord.schema.refine(
-  (request) =>
-    (request.medio_transporte ?? DEFAULT_TRAVEL_MODE) !== 'flight' ||
-    (request.llegada_aeropuerto !== undefined && request.salida_aeropuerto !== undefined),
-  { path: ['llegada_aeropuerto'] },
-);
+/**
+ * The form's JSON; a trip by plane also needs both airports, and a trip of
+ * more than one day its accommodation.
+ */
+export const tripRequestSchema = tripRequestRecord.schema
+  .refine(
+    (request) =>
+      (request.medio_transporte ?? DEFAULT_TRAVEL_MODE) !== 'flight' ||
+      (request.llegada_aeropuerto !== undefined && request.salida_aeropuerto !== undefined),
+    { path: ['llegada_aeropuerto'] },
+  )
+  .refine(
+    (request) =>
+      request.aloj_direccion !== undefined ||
+      isDayTrip({ startDate: request.fecha_inicio, endDate: request.fecha_fin }),
+    { path: ['aloj_direccion'] },
+  );
 export type ParsedTripRequest = z.output<typeof tripRequestSchema>;
 
 /** How the traveller gets there and back, from the form's JSON. */
@@ -91,6 +104,7 @@ export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
     luggage: parsed.equipaje,
     travel: toPlannedTravel(parsed),
     accommodationAddress: parsed.aloj_direccion,
+    startingPointAddress: parsed.punto_llegada,
     pace: parsed.ritmo,
     restDates: parsed.dias_sin_actividades ?? [],
     mustSee: parsed.imprescindibles,
@@ -123,7 +137,8 @@ export function serializeTripRequest(request: TripRequest): Readonly<Record<stri
     viajeros: request.travelerCount,
     equipaje: luggageEnum.format.serialize(request.luggage),
     ...serializeTravel(request.travel),
-    aloj_direccion: request.accommodationAddress,
+    aloj_direccion: request.accommodationAddress ?? null,
+    punto_llegada: request.startingPointAddress ?? null,
     ritmo: tripPaceEnum.format.serialize(request.pace),
     dias_sin_actividades: request.restDates,
     imprescindibles: request.mustSee ?? null,

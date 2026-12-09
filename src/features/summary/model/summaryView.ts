@@ -1,7 +1,14 @@
 import { calculateTripBudget, type TripBudget } from '../../../domain/budget';
-import { buildAddressQuery, buildGoogleMapsDirectionsUrl } from '../../../domain/routing';
+import { buildGoogleMapsDirectionsUrl } from '../../../domain/routing';
 import { formatTimeOfDay } from '../../../domain/schedule';
-import { getStopsOfDate, type MealSelections, type Trip } from '../../../domain/trip';
+import {
+  getAccommodationPlaceQuery,
+  getStopsOfDate,
+  getTripBase,
+  getTripBaseAddress,
+  type MealSelections,
+  type Trip,
+} from '../../../domain/trip';
 import { es, formatMoney, formatMoneyRange, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import type { Fact } from '../../../shared/ui';
@@ -14,14 +21,19 @@ export interface DaySummaryView {
   readonly events: string | undefined;
 }
 
-/** Where the travellers sleep, with directions to it from wherever they are. */
+/**
+ * Where the travellers sleep (or, on a day trip by car, where they said they
+ * arrive), with directions to it from wherever they are.
+ */
 export interface AccommodationView {
+  readonly title: string;
   readonly address: string;
   readonly directionsUrl: string;
 }
 
 export interface SummaryView {
-  readonly accommodation: AccommodationView;
+  /** `undefined` on a day trip with no address to go to. */
+  readonly accommodation: AccommodationView | undefined;
   readonly budget: TripBudget;
   readonly budgetFacts: readonly Fact[];
   readonly days: readonly DaySummaryView[];
@@ -40,6 +52,21 @@ function buildBudgetFacts(budget: TripBudget, currency: string): Fact[] {
       value: formatMoneyRange(budget.total.minimum, budget.total.maximum, currency),
     },
   ];
+}
+
+function buildAccommodationView(trip: Trip): AccommodationView | undefined {
+  const address = getTripBaseAddress(trip.overview);
+  if (address === undefined) {
+    return undefined;
+  }
+  return {
+    title:
+      getTripBase(trip.overview) === 'accommodation'
+        ? es.summary.accommodationTitle
+        : es.summary.startingPointTitle,
+    address,
+    directionsUrl: buildGoogleMapsDirectionsUrl(getAccommodationPlaceQuery(trip.overview)),
+  };
 }
 
 /** Budget per person and one card per day; notices and practical info are shown as they come. */
@@ -66,14 +93,8 @@ export function buildSummaryView(params: {
       events: day.events,
     };
   });
-  const { accommodationAddress, destination } = trip.overview;
   return {
-    accommodation: {
-      address: accommodationAddress,
-      directionsUrl: buildGoogleMapsDirectionsUrl(
-        buildAddressQuery(accommodationAddress, destination),
-      ),
-    },
+    accommodation: buildAccommodationView(trip),
     budget,
     budgetFacts: buildBudgetFacts(budget, trip.overview.currency),
     days,

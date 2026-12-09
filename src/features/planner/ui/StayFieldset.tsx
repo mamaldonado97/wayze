@@ -1,5 +1,6 @@
 import type { LuggageKind, TripPace } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
+import { canGiveStartingPoint, isFormDayTrip } from '../model/tripForm';
 import { FormField } from './FormField';
 import type { TripFormSectionProps } from './tripFormProps';
 import styles from './planner.module.css';
@@ -16,27 +17,57 @@ function isTripPace(value: string): value is TripPace {
   return PACES.some((pace) => pace === value);
 }
 
+function getLegend(params: { isDayTrip: boolean; hasStartingPoint: boolean }): string {
+  if (params.hasStartingPoint) {
+    return es.planner.sections.dayTripByCar;
+  }
+  return params.isDayTrip ? es.planner.sections.dayTripTravelers : es.planner.sections.stay;
+}
+
+/**
+ * Where the travellers sleep (on a day trip by car, where they arrive, if
+ * they want to say), how many they are and their pace.
+ */
 export function StayFieldset({ values, errors, onChange }: TripFormSectionProps) {
+  const isDayTrip = isFormDayTrip(values);
+  const hasStartingPoint = canGiveStartingPoint(values);
   return (
     <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>{es.planner.sections.stay}</legend>
-      <FormField
-        label={fields.accommodationAddress}
-        hint={fields.accommodationAddressHint}
-        error={errors.accommodationAddress}
-      >
-        {(control) => (
-          <input
-            {...control}
-            type="text"
-            autoComplete="street-address"
-            value={values.accommodationAddress}
-            onChange={(event) => {
-              onChange({ accommodationAddress: event.target.value });
-            }}
-          />
-        )}
-      </FormField>
+      <legend className={styles.legend}>{getLegend({ isDayTrip, hasStartingPoint })}</legend>
+      {!isDayTrip && (
+        <FormField
+          label={fields.accommodationAddress}
+          hint={fields.accommodationAddressHint}
+          error={errors.accommodationAddress}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              autoComplete="street-address"
+              value={values.accommodationAddress}
+              onChange={(event) => {
+                onChange({ accommodationAddress: event.target.value });
+              }}
+            />
+          )}
+        </FormField>
+      )}
+      {hasStartingPoint && (
+        <FormField label={fields.startingPoint} hint={fields.startingPointHint}>
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              autoComplete="street-address"
+              value={values.startingPoint}
+              onChange={(event) => {
+                onChange({ startingPoint: event.target.value });
+              }}
+            />
+          )}
+        </FormField>
+      )}
       <div className={styles.pair}>
         <FormField label={fields.travelerCount} error={errors.travelerCount}>
           {(control) => (

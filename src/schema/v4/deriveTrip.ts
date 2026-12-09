@@ -11,6 +11,7 @@ import {
 } from '../../domain/schedule';
 import {
   getRequiredAirportBufferMinutes,
+  getTripBase,
   type Coordinates,
   type GuideSection,
   type ItineraryStop,
@@ -18,6 +19,8 @@ import {
   type Restaurant,
   type Trip,
   type TripDay,
+  type TripBase,
+  type TripNotice,
   type TripOverview,
   type TravelMode,
   type TripTravel,
@@ -144,6 +147,7 @@ function buildOverview(input: DerivationInput, accommodation: AccommodationLocat
     travelerCount: request.viajeros,
     luggage: request.equipaje,
     accommodationAddress: request.aloj_direccion,
+    startingPointAddress: request.punto_llegada,
     accommodationCoordinates: accommodation.coordinates,
     travel: buildTravel(input),
     pace: request.ritmo,
@@ -469,7 +473,30 @@ function listPaths(key: string, count: number): JsonPath[] {
   return Array.from({ length: count }, (_, index) => [key, index]);
 }
 
-function buildListedEntities(plan: ParsedPlan, accommodation: AccommodationLocation) {
+const APPROXIMATE_BASE_MESSAGES: Readonly<Record<Exclude<TripBase, 'none'>, string>> = {
+  accommodation: es.tripNotices.accommodationApproximate,
+  startingPoint: es.tripNotices.startingPointApproximate,
+  parking: es.tripNotices.parkingApproximate,
+};
+
+/**
+ * Said when the trip's base is only the middle of the places; a day trip by
+ * plane has none, so nothing is said.
+ */
+function buildApproximateLocationNotices(
+  overview: TripOverview,
+  accommodation: AccommodationLocation,
+): TripNotice[] {
+  const base = getTripBase(overview);
+  if (!accommodation.isApproximate || base === 'none') {
+    return [];
+  }
+  return [
+    { kind: 'unverified', message: APPROXIMATE_BASE_MESSAGES[base], refId: ACCOMMODATION_ID },
+  ];
+}
+
+function buildListedEntities(plan: ParsedPlan, approximateLocationNotices: readonly TripNotice[]) {
   return {
     transportOptions: plan.transporte.map((option) => ({
       id: option.id,
@@ -492,15 +519,7 @@ function buildListedEntities(plan: ParsedPlan, accommodation: AccommodationLocat
         message: notice.mensaje,
         refId: notice.ref_id,
       })),
-      ...(accommodation.isApproximate
-        ? [
-            {
-              kind: 'unverified' as const,
-              message: es.tripNotices.accommodationApproximate,
-              refId: ACCOMMODATION_ID,
-            },
-          ]
-        : []),
+      ...approximateLocationNotices,
     ],
   };
 }
@@ -566,7 +585,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
     guideSections: guideRows.sections,
     restaurants,
     itinerary: itinerary.value.stops,
-    ...buildListedEntities(plan, accommodation),
+    ...buildListedEntities(plan, buildApproximateLocationNotices(overview, accommodation)),
   };
   const rowPaths = buildRowPaths({
     trip,

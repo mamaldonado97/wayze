@@ -96,7 +96,15 @@ export interface TripOverview {
   readonly endDate: IsoDate;
   readonly travelerCount: number;
   readonly luggage: LuggageKind;
-  readonly accommodationAddress: string;
+  /**
+   * `undefined` on a day trip, which has no accommodation. Driving there, the
+   * `ALOJAMIENTO` anchor then stands for the starting point or the car park
+   * (`getTripBase`).
+   */
+  readonly accommodationAddress: string | undefined;
+  /** On a day trip by car, where the traveller said they arrive; see `getTripBase`. */
+  readonly startingPointAddress: string | undefined;
+  /** Where the trip's base is (`getTripBase`); approximate if the AI could not say. */
   readonly accommodationCoordinates: Coordinates;
   readonly travel: TripTravel;
   readonly pace: TripPace;

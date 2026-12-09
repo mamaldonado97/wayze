@@ -7,11 +7,16 @@ const COORDINATE_TOLERANCE = 0.5 * 10 ** -COORDINATE_DECIMALS;
 const PLACE_URL_PATTERN =
   /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/;
 
-/** Google Maps search URL for a point, in the exact form the v3 prompt asks for. */
-export function buildGoogleMapsPlaceUrl(coordinates: Coordinates): string {
+/** A point as Google Maps searches for it: `"latitude,longitude"`. */
+export function buildCoordinatesQuery(coordinates: Coordinates): string {
   const latitude = coordinates.latitude.toFixed(COORDINATE_DECIMALS);
   const longitude = coordinates.longitude.toFixed(COORDINATE_DECIMALS);
-  return `${GOOGLE_MAPS_SEARCH_BASE_URL}${latitude},${longitude}`;
+  return `${latitude},${longitude}`;
+}
+
+/** Google Maps search URL for a point, in the exact form the v3 prompt asks for. */
+export function buildGoogleMapsPlaceUrl(coordinates: Coordinates): string {
+  return `${GOOGLE_MAPS_SEARCH_BASE_URL}${buildCoordinatesQuery(coordinates)}`;
 }
 
 /** Extracts the coordinates of a Google Maps search URL, or `undefined` if it has another shape. */

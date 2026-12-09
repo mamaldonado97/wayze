@@ -3,7 +3,7 @@ import { divIcon, latLngBounds } from 'leaflet';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip } from 'react-leaflet';
 import { es } from '../../../shared/i18n';
 import { renderIconMarkup } from '../../../shared/ui';
-import type { MapPoint } from '../model/dayMapView';
+import { END_MARKER_ICONS, type MapPoint } from '../model/dayMapView';
 import styles from './map.module.css';
 
 // OpenStreetMap's tile usage policy asks for its attribution and forbids bulk downloads;
@@ -26,14 +26,13 @@ function readColorToken(token: string): string {
 }
 
 const MARKER_ICON_SIZE_PIXELS = 16;
-const END_ICONS = { accommodation: 'home', airport: 'plane' } as const;
 
-/** A numbered circle for a stop; a house or a plane for the day's ends. */
+/** A numbered circle for a stop; a house, a car or a plane for the day's ends. */
 function createMarkerIcon(point: MapPoint) {
   const content =
     point.marker === 'stop'
       ? String(point.order ?? '')
-      : renderIconMarkup(END_ICONS[point.marker], MARKER_ICON_SIZE_PIXELS);
+      : renderIconMarkup(END_MARKER_ICONS[point.marker], MARKER_ICON_SIZE_PIXELS);
   return divIcon({
     className: `${styles.marker ?? ''} ${styles[`marker-${point.tone}`] ?? ''}`,
     html: `<span class="${styles.markerNumber ?? ''}">${content}</span>`,

@@ -1,6 +1,6 @@
 // The prompt is the contract with the AI, not interface copy: it lives here in Spanish, next to
 // the code that generates it, instead of in es.ts (ADR 0012).
-import type { TravelMode } from '../../../../domain/trip';
+import type { TravelMode, TripBase } from '../../../../domain/trip';
 import {
   planDayRecord,
   planNoticeRecord,
@@ -56,20 +56,37 @@ function describeFields(
   });
 }
 
-const TRIP = documentRecord({
-  record: planTripRecord,
-  hints: {
-    pais: 'país del destino',
-    idioma: 'idioma local',
-    aloj_lat:
-      'coordenadas del alojamiento; si la dirección no basta para situarlo, omítelas (no las inventes)',
-    llegada_terminal:
-      'la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso',
-    llegada_lat: 'coordenadas del aeropuerto de llegada',
-    salida_terminal: 'terminal de salida, con el mismo criterio',
-    salida_lat: 'coordenadas del aeropuerto de salida',
-  },
-});
+/** What the prompt's structure depends on besides the plan's contracts. */
+export interface PlanStructureOptions {
+  readonly travelMode: TravelMode;
+  /** On a day trip by car, `aloj_lat` and `aloj_lng` are the starting point's or the car park's. */
+  readonly base: TripBase;
+}
+
+const BASE_COORDINATES_HINT: Readonly<Record<TripBase, string>> = {
+  accommodation:
+    'coordenadas del alojamiento; si la dirección no basta para situarlo, omítelas (no las inventes)',
+  startingPoint:
+    'coordenadas del punto de llegada; si la dirección no basta para situarlo, omítelas (no las inventes)',
+  parking: 'coordenadas del aparcamiento elegido',
+  // Not asked: on a day trip by plane the fields are left out.
+  none: '',
+};
+
+const documentTrip = (options: PlanStructureOptions) =>
+  documentRecord({
+    record: planTripRecord,
+    hints: {
+      pais: 'país del destino',
+      idioma: 'idioma local',
+      aloj_lat: BASE_COORDINATES_HINT[options.base],
+      llegada_terminal:
+        'la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso',
+      llegada_lat: 'coordenadas del aeropuerto de llegada',
+      salida_terminal: 'terminal de salida, con el mismo criterio',
+      salida_lat: 'coordenadas del aeropuerto de salida',
+    },
+  });
 
 /** What only matters when flying: by car there is no airport to research. */
 const AIRPORT_FIELD_NAMES: readonly (keyof typeof planTripRecord.fields)[] = [
@@ -81,10 +98,18 @@ const AIRPORT_FIELD_NAMES: readonly (keyof typeof planTripRecord.fields)[] = [
   'salida_lng',
 ];
 
-const OMITTED_TRIP_FIELD_NAMES: Readonly<Record<TravelMode, readonly string[]>> = {
-  flight: [],
-  car: AIRPORT_FIELD_NAMES,
-};
+const ACCOMMODATION_FIELD_NAMES: readonly (keyof typeof planTripRecord.fields)[] = [
+  'aloj_lat',
+  'aloj_lng',
+];
+
+/** By car there is no airport; on a day trip by plane, no accommodation nor car park either. */
+function listOmittedTripFieldNames(options: PlanStructureOptions): readonly string[] {
+  if (options.travelMode === 'car') {
+    return AIRPORT_FIELD_NAMES;
+  }
+  return options.base === 'none' ? ACCOMMODATION_FIELD_NAMES : [];
+}
 
 const DAY = documentRecord({
   record: planDayRecord,
@@ -100,7 +125,13 @@ const ARRIVAL_TIME_SOURCE: Readonly<Record<TravelMode, string>> = {
   car: 'la hora de llegada',
 };
 
-const documentStop = (travelMode: TravelMode) =>
+const LAST_TRANSFER_HINT = {
+  accommodation:
+    'cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"',
+  dayTrip: 'cómo se va a la SIGUIENTE parada; en la última del viaje, "ninguno"',
+} as const;
+
+const documentStop = ({ travelMode, base }: PlanStructureOptions) =>
   documentRecord({
     record: planStopRecord,
     hints: {
@@ -109,7 +140,7 @@ const documentStop = (travelMode: TravelMode) =>
       opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
       plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
       traslado_modo:
-        'cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"',
+        base === 'accommodation' ? LAST_TRANSFER_HINT.accommodation : LAST_TRANSFER_HINT.dayTrip,
       traslado_min: 'minutos totales del traslado, con esperas, transbordos y tramos a pie',
       traslado_coste_pp:
         'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0',
@@ -157,15 +188,15 @@ const NOTICE = documentRecord({
 });
 
 /** The structure of the answer, field by field, generated from the v4 contracts. */
-export function describePlanStructure(travelMode: TravelMode): string {
+export function describePlanStructure(options: PlanStructureOptions): string {
   return [
     PLAN_STRUCTURE_LEGEND,
     'viaje: un objeto con',
-    ...describeFields(TRIP, '  ', OMITTED_TRIP_FIELD_NAMES[travelMode]),
+    ...describeFields(documentTrip(options), '  ', listOmittedTripFieldNames(options)),
     'dias: una lista, en orden de fecha; cada día con',
     ...describeFields(DAY, '  '),
     '  - paradas: lista en orden cronológico; cada parada con',
-    ...describeFields(documentStop(travelMode), '    '),
+    ...describeFields(documentStop(options), '    '),
     'lugares: una lista; ids L01, L02… sin huecos; cada lugar con',
     ...describeFields(PLACE, '  '),
     'restaurantes: una lista; ids R01, R02… sin huecos; cada uno con',
