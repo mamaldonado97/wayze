@@ -1,0 +1,32 @@
+# 0016 · Reservas con hora y replanificación del día
+
+- **Estado:** en curso (fase 1 de 4: dominio)
+- **Fecha:** 2026-12-10
+
+## Contexto
+
+El itinerario planifica una parada a una hora, pero la reserva real es a otra, y durante el viaje hay retrasos. El resto del día no se adaptaba. Las horas nuevas se calculan, no se guardan: se obtienen del plan importado y de las decisiones de quienes viajan, así que todos los dispositivos ven lo mismo y funciona sin conexión.
+
+## Decisiones
+
+- **`domain/replanning`**, con funciones puras:
+  - `rescheduleDay` recoloca el día.
+  - `listRecoverableStops`, `evaluateRecoveryChoice` y `suggestRecoveryChoice` sirven para recuperar tiempo.
+  - `getDelayContext` dice dónde está quien viaja y cuánto retraso marca el reloj.
+  - `buildDayScheduleInput` lo prepara todo a partir del `Trip`.
+- **Horas fijas y hora límite.** Las reservas con hora y la llegada tienen hora fija. La salida tiene hora límite: puede empezar más tarde de lo planificado, pero no después del vuelo menos la antelación del aeropuerto. Si el plan ya empieza más tarde, se toma como está.
+- **Una reserva con hora siempre fija su parada.** No hay «solo guardar la hora»: la vista previa solo informa. Fija la primera parada en ese lugar, la misma por la que `listReservations` fecha la reserva. Una reserva sin hora no fija nada, pero la parada no se ofrece para saltar.
+- **Las paradas flexibles nunca se adelantan** a su hora planificada. Nada se acorta en silencio: lo que no cabe es un déficit que decide quien viaja.
+- **Ajustes como lista por día**: retraso, modo de parada (`passingBy`, `skipped` o `normal` para volver a añadirla) y duración de comida (mínimo 45 min). «Deshacer» quita el último y «Volver al plan original» los quita todos. Así funcionan en cualquier dispositivo. La reserva no es un ajuste.
+- **Saltar una parada** une sus dos tramos en uno estimado (≈), tan largo como el mayor. Ahorra la visita más el tramo menor. Sin ruta real, el cálculo nunca promete más tiempo del real.
+- **«De paso»** solo vale si los dos tramos contiguos son a pie y el rodeo es de 5 min o menos (línea recta × 1,35 a 4,5 km/h).
+- **Qué se puede ajustar:** solo las visitas sin reserva del tramo, después de la parada en curso. Las comidas se acortan, no se saltan.
+- **Sugerencia:** antes ver de paso que saltar, y antes gratis que exterior y que de pago. Los imprescindibles nunca se sugieren. A igual pérdida, la parada que menos visita quita. Con «la que más ahorra», el plan habría sugerido saltar la parada más larga del día.
+- **La parada en curso** la da el reloj del destino. Si quien viaja ya ha marcado visitas ese día, es la primera sin marcar que el reloj ha pasado.
+- **Avisos de horario:** solo de lo que la replanificación ha movido. El plan importado ya se aceptó.
+- **Imprescindibles:** el plan aún no los marca (`isMustSee` es siempre falso). Se añadirán a `lugares` en la fase 4, junto a `franjas_reserva`.
+
+## Consecuencias
+
+- Pendiente: persistencia (fase 2), interfaz (fase 3), y prompt y validador (fase 4).
+- `stopId` sigue siendo `día-orden`, como en las comidas elegidas: si una corrección reordena las paradas, los ajustes de ese día pueden quedar en otra parada.

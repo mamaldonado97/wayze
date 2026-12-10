@@ -26,3 +26,19 @@ export function estimateTransferDistanceMeters(from: Coordinates, to: Coordinate
   const meters = calculateStraightLineMeters(from, to) * STREET_DETOUR_FACTOR;
   return Math.round(meters / DISTANCE_ROUNDING_METERS) * DISTANCE_ROUNDING_METERS;
 }
+
+/** An unhurried walking pace, the one the trip prompt assumes. */
+export const WALKING_SPEED_KMH = 4.5;
+const METERS_PER_KILOMETER = 1000;
+const MINUTES_PER_HOUR = 60;
+
+/**
+ * Minutes to walk between two points, by the same rule as the prompt:
+ * {@link estimateTransferDistanceMeters} at {@link WALKING_SPEED_KMH}.
+ * Only a comparison aid (is a stop on the way?), never a real route time.
+ */
+export function estimateWalkingMinutes(from: Coordinates, to: Coordinates): number {
+  const kilometers =
+    (calculateStraightLineMeters(from, to) * STREET_DETOUR_FACTOR) / METERS_PER_KILOMETER;
+  return Math.round((kilometers / WALKING_SPEED_KMH) * MINUTES_PER_HOUR);
+}

@@ -7,7 +7,9 @@ export {
 export {
   calculateStraightLineMeters,
   estimateTransferDistanceMeters,
+  estimateWalkingMinutes,
   STREET_DETOUR_FACTOR,
+  WALKING_SPEED_KMH,
 } from './walkingDistance';
 export {
   buildAddressQuery,

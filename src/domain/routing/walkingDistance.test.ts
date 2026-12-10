@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calculateStraightLineMeters, estimateTransferDistanceMeters } from './walkingDistance';
+import {
+  calculateStraightLineMeters,
+  estimateTransferDistanceMeters,
+  estimateWalkingMinutes,
+} from './walkingDistance';
 
 const PRACA_DO_COMERCIO = { latitude: 38.707283, longitude: -9.136361 };
 const CASTELO_DE_SAO_JORGE = { latitude: 38.713909, longitude: -9.133476 };
@@ -22,5 +26,11 @@ describe('transfer distances', () => {
     expect(estimate % 10).toBe(0);
     expect(estimate).toBeGreaterThan(1000);
     expect(estimate).toBeLessThan(1100);
+  });
+
+  it('estimates the walk at 4.5 km/h along the estimated distance', () => {
+    // About 1,050 m on foot: 14 minutes.
+    expect(estimateWalkingMinutes(PRACA_DO_COMERCIO, CASTELO_DE_SAO_JORGE)).toBe(14);
+    expect(estimateWalkingMinutes(PRACA_DO_COMERCIO, PRACA_DO_COMERCIO)).toBe(0);
   });
 });
