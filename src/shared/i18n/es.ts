@@ -603,11 +603,14 @@ export const es = {
       departureByPlane: 'la salida al aeropuerto',
       departureByCar: 'la salida',
       arrival: 'la llegada',
+      mealClosing: (restaurant: string) => `${restaurant} antes de que cierre`,
     },
     fixedAt: (anchor: string, time: string) =>
       `Tenéis que estar en ${anchor} a las ${time}: es hora fija.`,
     latestAt: (anchor: string, time: string) =>
       `${capitalize(anchor)} tiene que empezar a las ${time} como muy tarde.`,
+    mealLatestAt: (restaurant: string, time: string) =>
+      `Para acabar antes de que cierre ${restaurant} hay que empezar a comer a las ${time} como muy tarde.`,
     changes: {
       title: 'Cambios en este día',
       booking: (title: string, time: string) => `${title} a las ${time}`,
@@ -623,7 +626,7 @@ export const es = {
     },
     deficit: {
       title: (anchor: string, duration: string) => `No llegáis a ${anchor}: faltan ${duration}.`,
-      detail: 'Elige qué ver de paso o saltar para llegar a tiempo.',
+      detail: 'Elige qué ver de paso, saltar o acortar para llegar a tiempo.',
       action: 'Ajustar itinerario',
     },
     toast: {
@@ -644,15 +647,17 @@ export const es = {
       decrease: 'Cinco minutos menos',
       increase: 'Cinco minutos más',
       fitsTitle: 'Todo cabe',
+      fitsWithClosuresTitle: 'Cabe, pero hay algo cerrado',
+      closuresHint: 'Al ajustar el día, el aviso queda en el itinerario para cambiarlo.',
       fitsDetail: (movedCount: number) =>
         `Se ${movedCount === 1 ? 'mueve' : 'mueven'} ${pluralize(movedCount, 'parada', 'paradas')}.`,
       fitsMargin: (duration: string, anchor: string) =>
         `Quedan ${duration} de margen antes de ${anchor}.`,
       missesTitle: (anchor: string) => `No llegáis a ${anchor}`,
       missesDetail: (duration: string) =>
-        `Faltan ${duration}: en el siguiente paso eliges qué parada ver de paso o saltar.`,
+        `Faltan ${duration}: en el siguiente paso eliges qué ver de paso, saltar o acortar.`,
       apply: 'Ajustar el día',
-      choose: 'Elegir qué ajustar',
+      choose: 'Ajustar itinerario',
       close: 'Cerrar',
       chooseMinutes: 'Elige cuántos minutos de retraso lleváis.',
     },
@@ -695,6 +700,7 @@ export const es = {
       otherOptions: 'Otras opciones',
       shortenMeal: (title: string, duration: string) => `Acortar ${title} a ${duration}`,
       editBooking: 'Cambiar la hora de una reserva',
+      otherRestaurant: 'Elegir otro restaurante',
       nothingToRecover: 'El día cabe tal como está: no hace falta ajustar nada.',
       backToDay: 'Volver al día',
     },

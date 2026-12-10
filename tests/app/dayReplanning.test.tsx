@@ -66,7 +66,7 @@ describe('Voy tarde', () => {
       fireEvent.click(sheet.getByRole('button', { name: 'Cinco minutos más' }));
     }
     expect(sheet.getByText('No llegáis a la salida al aeropuerto')).toBeInTheDocument();
-    fireEvent.click(sheet.getByRole('button', { name: 'Elegir qué ajustar' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Ajustar itinerario' }));
 
     expect(await screen.findByRole('heading', { name: 'Ajustar itinerario' })).toBeInTheDocument();
     expect(

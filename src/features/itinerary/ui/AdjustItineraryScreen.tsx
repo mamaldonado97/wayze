@@ -215,6 +215,11 @@ function AdjustItinerary(props: {
               {meal.label}
             </button>
           ))}
+          {view.closingMealStopId !== undefined && (
+            <ButtonLink to={routes.meal(tripId, view.closingMealStopId)} variant="ghost">
+              {recover.otherRestaurant}
+            </ButtonLink>
+          )}
           <ButtonLink to={routes.reservations(tripId)} variant="ghost">
             {recover.editBooking}
           </ButtonLink>

@@ -22,11 +22,12 @@ import { es, formatLongDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { EmptyState, FactList, ScreenHeader, TabLinks, Toast } from '../../../shared/ui';
 import { buildDayChangesView } from '../model/dayChangesView';
-import { buildDayDeficitView } from '../model/dayDeficitView';
+import { buildDayClosureWarnings, buildDayDeficitView } from '../model/dayDeficitView';
 import { buildDelayAdjustment } from '../model/delaySheetView';
 import { readAdjustedChangeId } from '../model/dayNavigationState';
 import { buildDayView, isTripDate } from '../model/dayView';
 import { DayChangesCard } from './DayChangesCard';
+import { DayClosureWarnings } from './DayClosureWarnings';
 import { DayDeficitWarning } from './DayDeficitWarning';
 import { DelaySheet } from './DelaySheet';
 import { NextStopCard } from './NextStopCard';
@@ -100,13 +101,15 @@ function TripDay({
   const changesView = buildDayChangesView({ plannedTrip, date, decisions: currentTrip });
   const isToday = getTodayDuringTrip(trip, now) === date;
   const canReportDelay = canChange && isToday && dayView.stops.length > 0;
-  const deficitView = buildDayDeficitView({
+  const warningParams = {
     plannedTrip,
     tripId,
     date,
     decisions: currentTrip,
     today: isToday ? { now, visitedStopIds } : undefined,
-  });
+  };
+  const deficitView = buildDayDeficitView(warningParams);
+  const closureWarnings = buildDayClosureWarnings(warningParams);
   return (
     <div className={styles.screen}>
       <ScreenHeader
@@ -132,6 +135,7 @@ function TripDay({
         }
       />
       {deficitView !== undefined && <DayDeficitWarning view={deficitView} canChange={canChange} />}
+      <DayClosureWarnings warnings={closureWarnings} canChange={canChange} />
       {dayView.stops.length === 0 ? (
         <EmptyState message={es.day.noStops} />
       ) : (
@@ -160,6 +164,7 @@ function TripDay({
       {isDelaySheetOpen && (
         <DelaySheet
           plannedTrip={plannedTrip}
+          tripId={tripId}
           decisions={currentTrip}
           date={date}
           now={now}

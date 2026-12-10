@@ -7,23 +7,13 @@ import {
   type TripDecisions,
 } from '../../../domain/replanning';
 import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
-import {
-  findRestaurant,
-  findStopById,
-  getSelectedMealOptionId,
-  listReservations,
-  type Bookings,
-  type Trip,
-} from '../../../domain/trip';
+import { findStopById, listReservations, type Bookings, type Trip } from '../../../domain/trip';
 import { es, formatDuration } from '../../../shared/i18n';
-import { routes } from '../../../shared/lib';
 import type { Fact } from '../../../shared/ui';
 import { describeAnchor } from './anchorName';
+import { listStopClosureWarnings, type StopWarning } from './closureWarnings';
 
-export interface PreviewWarning {
-  readonly text: string;
-  readonly link: { readonly to: string; readonly label: string } | undefined;
-}
+export type PreviewWarning = StopWarning;
 
 export type PreviewRow =
   | { readonly kind: 'freeTime'; readonly key: string; readonly label: string }
@@ -58,40 +48,11 @@ function describeShift(minutes: number): string {
   return es.replanning.preview.shift(formatDuration(Math.abs(minutes)), minutes > 0);
 }
 
-function listMealWarnings(
-  params: PreviewParams & { readonly schedule: DayScheduleResult },
-  stopId: string,
-): PreviewWarning[] {
-  const { plannedTrip, tripId, decisions, schedule } = params;
-  const warning = schedule.mealWarnings.find((candidate) => candidate.stopId === stopId);
-  const stop = findStopById(plannedTrip, stopId);
-  if (warning === undefined || stop === undefined) {
-    return [];
-  }
-  const restaurantId = getSelectedMealOptionId(stop, decisions.mealSelections);
-  const { preview } = es.replanning;
-  const count = warning.openAlternativeIds.length;
-  return [
-    {
-      text: preview.mealClosed(findRestaurant(plannedTrip, restaurantId)?.name ?? stop.title),
-      link:
-        count === 0
-          ? undefined
-          : { to: routes.meal(tripId, stopId), label: preview.otherOptions(count) },
-    },
-    ...(count === 0 ? [{ text: preview.noOtherOption, link: undefined }] : []),
-  ];
-}
-
 function listStopWarnings(
   params: PreviewParams & { readonly schedule: DayScheduleResult },
   stopId: string,
 ): PreviewWarning[] {
   const { plannedTrip, schedule } = params;
-  const title = findStopById(plannedTrip, stopId)?.title ?? stopId;
-  const closed = schedule.openingHourWarningStopIds.includes(stopId)
-    ? [{ text: es.replanning.preview.closedVisit(title), link: undefined }]
-    : [];
   const missed = schedule.deficits
     .filter((deficit) => deficit.anchorStopId === stopId)
     .map((deficit) => ({
@@ -101,7 +62,7 @@ function listStopWarnings(
       ),
       link: undefined,
     }));
-  return [...listMealWarnings(params, stopId), ...closed, ...missed];
+  return [...listStopClosureWarnings(params, stopId), ...missed];
 }
 
 function describeFixed(params: PreviewParams, scheduled: ScheduledStop): string | undefined {

@@ -6,6 +6,7 @@ import {
   MIN_MEAL_MINUTES,
   rescheduleDay,
   suggestRecoveryChoice,
+  withMealClosingLimits,
   type DayAdjustment,
   type DayScheduleInput,
   type RecoverableStop,
@@ -17,7 +18,7 @@ import {
 import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
 import { findStopById, type Trip } from '../../../domain/trip';
 import { es, formatDuration } from '../../../shared/i18n';
-import { describeAnchor } from './anchorName';
+import { describeDeficitAnchor, findClosingRestaurantName } from './anchorName';
 import { buildDelayAdjustment } from './delaySheetView';
 import { getStopTag, type StopTag } from './stopPresentation';
 
@@ -60,6 +61,8 @@ export interface AdjustItineraryView {
   readonly counter: string;
   readonly outcome: string;
   readonly coversDeficit: boolean;
+  /** The meal to take to another restaurant, when what is missed is its closing time. */
+  readonly closingMealStopId: string | undefined;
   /** What «Ajustar el día» saves, as one change. */
   readonly adjustments: readonly DayAdjustment[];
 }
@@ -76,20 +79,29 @@ export interface AdjustItineraryParams {
   readonly shortenedMealIds: ReadonlySet<string>;
 }
 
-function buildDelayedInput(params: AdjustItineraryParams): DayScheduleInput {
+/**
+ * The day with the delay and `extra` adjustments, each meal due to end before
+ * its restaurant closes (worked out after the adjustments: a shorter meal can start later).
+ */
+function buildDelayedInput(
+  params: AdjustItineraryParams,
+  extra: readonly DayAdjustment[] = [],
+): DayScheduleInput {
   const { plannedTrip, decisions, date, fromStopId, delayMinutes } = params;
   const delay =
     fromStopId !== undefined && delayMinutes > 0
       ? [buildDelayAdjustment(fromStopId, delayMinutes)]
       : [];
-  return buildDayScheduleInput({
-    trip: plannedTrip,
-    date,
-    // Not `...decisions`: the screens pass the whole current trip, whose `trip` is the adjusted one.
-    mealSelections: decisions.mealSelections,
-    bookings: decisions.bookings,
-    adjustments: [...listDayAdjustments(decisions.dayChanges, date), ...delay],
-  });
+  return withMealClosingLimits(
+    buildDayScheduleInput({
+      trip: plannedTrip,
+      date,
+      // Not `...decisions`: the screens pass the whole current trip, whose `trip` is the adjusted one.
+      mealSelections: decisions.mealSelections,
+      bookings: decisions.bookings,
+      adjustments: [...listDayAdjustments(decisions.dayChanges, date), ...delay, ...extra],
+    }),
+  );
 }
 
 /** The first fixed time after the stop under way that the day no longer reaches. */
@@ -185,26 +197,38 @@ function describeSuggestion(
   return { text: recover.suggestion(parts), modes };
 }
 
-function describeDeadline(input: DayScheduleInput, trip: Trip, anchorStopId: string): string {
-  const anchor = describeAnchor(trip, anchorStopId);
+function describeDeadline(params: {
+  readonly input: DayScheduleInput;
+  readonly anchor: string;
+  readonly closingRestaurant: string | undefined;
+  readonly anchorStopId: string;
+}): string {
+  const { input, anchor, closingRestaurant, anchorStopId } = params;
   const fixedStart = input.fixedStartByStopId.get(anchorStopId);
-  return fixedStart === undefined
-    ? es.replanning.latestAt(
-        anchor,
-        formatTimeOfDay(input.latestStartByStopId.get(anchorStopId) ?? 0),
-      )
-    : es.replanning.fixedAt(anchor, formatTimeOfDay(fixedStart));
+  if (fixedStart !== undefined) {
+    return es.replanning.fixedAt(anchor, formatTimeOfDay(fixedStart));
+  }
+  const latestStart = formatTimeOfDay(input.latestStartByStopId.get(anchorStopId) ?? 0);
+  return closingRestaurant === undefined
+    ? es.replanning.latestAt(anchor, latestStart)
+    : es.replanning.mealLatestAt(closingRestaurant, latestStart);
 }
 
-/** Meals between the stop under way and the fixed time, which can be made shorter. */
+/**
+ * Meals between the stop under way and the fixed time, which can be made
+ * shorter; when the time is a meal's closing, that meal too.
+ */
 function listShortenableMeals(
   input: DayScheduleInput,
   deficit: ScheduleDeficit,
-  params: AdjustItineraryParams,
+  params: AdjustItineraryParams & { readonly isClosingMeal: boolean },
 ): AdjustMealView[] {
   const fromIndex =
     params.fromStopId === undefined ? -1 : deficit.segmentStopIds.indexOf(params.fromStopId);
   const segment = new Set(deficit.segmentStopIds.slice(fromIndex + 1));
+  if (params.isClosingMeal) {
+    segment.add(deficit.anchorStopId);
+  }
   return input.stops
     .filter(
       (stop) =>
@@ -282,12 +306,19 @@ export function buildAdjustItineraryView(
     minutes: MIN_MEAL_MINUTES,
   }));
   const evaluation = evaluateRecoveryChoice({
-    input: { ...input, adjustments: [...input.adjustments, ...mealAdjustments] },
+    input: buildDelayedInput(params, mealAdjustments),
     deficit,
     chosenModes: selectedModes,
   });
   const { recover } = es.replanning;
-  const anchor = describeAnchor(plannedTrip, deficit.anchorStopId);
+  const anchorParams = {
+    trip: plannedTrip,
+    input,
+    mealSelections: params.decisions.mealSelections,
+    stopId: deficit.anchorStopId,
+  };
+  const anchor = describeDeficitAnchor(anchorParams);
+  const closingRestaurant = findClosingRestaurantName(anchorParams);
   const scheduledById = new Map(
     scheduledStops.map((scheduled) => [scheduled.stop.stopId, scheduled]),
   );
@@ -301,9 +332,14 @@ export function buildAdjustItineraryView(
         ? recover.fixedTimesLabel
         : recover.delayLabel(formatDuration(params.delayMinutes)),
     headline: recover.headline(anchor),
-    anchorDeadline: describeDeadline(input, plannedTrip, deficit.anchorStopId),
+    anchorDeadline: describeDeadline({
+      input,
+      anchor,
+      closingRestaurant,
+      anchorStopId: deficit.anchorStopId,
+    }),
     missing: recover.missing(formatDuration(deficit.minutes)),
-    stopsTitle: recover.stopsTitle(anchor),
+    stopsTitle: recover.stopsTitle(closingRestaurant ?? anchor),
     suggestion: describeSuggestion(
       plannedTrip,
       suggestRecoveryChoice({ input, deficit, recoverableStops }),
@@ -316,13 +352,17 @@ export function buildAdjustItineraryView(
         selectedMode: selectedModes.get(recoverable.stopId) ?? recoverable.currentMode,
       }),
     ),
-    meals: listShortenableMeals(input, deficit, params),
+    meals: listShortenableMeals(input, deficit, {
+      ...params,
+      isClosingMeal: closingRestaurant !== undefined,
+    }),
     counter: recover.counter(
       formatDuration(evaluation.minutesRecovered),
       formatDuration(deficit.minutes),
     ),
     outcome: describeOutcome(evaluation),
     coversDeficit: evaluation.remainingDeficit === 0,
+    closingMealStopId: closingRestaurant === undefined ? undefined : deficit.anchorStopId,
     adjustments: [
       ...delay,
       ...buildChosenAdjustments({

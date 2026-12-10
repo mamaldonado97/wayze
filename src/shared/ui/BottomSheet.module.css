@@ -1,7 +1,8 @@
+/* Above the bottom navigation (1000, which itself sits over the map's Leaflet panes). */
 .layer {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 1100;
   display: grid;
   align-items: end;
   justify-items: center;

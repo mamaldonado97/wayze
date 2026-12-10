@@ -4,6 +4,7 @@ import {
   listDayAdjustments,
   rescheduleDay,
   rescheduleTripDay,
+  withMealClosingLimits,
   type DayAdjustment,
   type DayScheduleResult,
   type TripDecisions,
@@ -11,7 +12,8 @@ import {
 import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
 import { findStopById, type Trip } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
-import { describeAnchor } from './anchorName';
+import { describeDeficitAnchor } from './anchorName';
+import { listClosureWarningsAfter } from './closureWarnings';
 
 /** The quick choices of «¿Cuánto retraso lleváis?», always the same so they can be learnt. */
 export const DELAY_SHORTCUT_MINUTES = [10, 15, 30, 45] as const;
@@ -22,6 +24,7 @@ export const MAX_DELAY_MINUTES = 240;
 
 interface DelayParams {
   readonly plannedTrip: Trip;
+  readonly tripId: string;
   readonly decisions: TripDecisions;
   readonly date: IsoDate;
 }
@@ -66,6 +69,8 @@ export type DelayImpact =
       readonly kind: 'fits';
       readonly movedCount: number;
       readonly margin: { readonly minutes: number; readonly anchor: string } | undefined;
+      /** What the new times leave closed: the restaurant, a visit. */
+      readonly closures: readonly string[];
     }
   | { readonly kind: 'misses'; readonly minutesMissing: number; readonly anchor: string };
 
@@ -98,9 +103,10 @@ function listAnchorsAfter(schedule: DayScheduleResult, stopId: string): string[]
 export function evaluateDelay(
   params: DelayParams & { readonly stopId: string; readonly minutes: number },
 ): DelayImpact {
-  const { plannedTrip, decisions, date, stopId, minutes } = params;
+  const { plannedTrip, tripId, decisions, date, stopId, minutes } = params;
   const before = rescheduleTripDay(plannedTrip, { ...decisions, date });
-  const after = rescheduleDay(
+  // A meal has to end before its restaurant closes: pushing it past that is missing a time too.
+  const afterInput = withMealClosingLimits(
     buildDayScheduleInput({
       trip: plannedTrip,
       date,
@@ -113,15 +119,30 @@ export function evaluateDelay(
       ],
     }),
   );
+  const after = rescheduleDay(afterInput);
+  const nameAnchor = (anchorStopId: string) =>
+    describeDeficitAnchor({
+      trip: plannedTrip,
+      input: afterInput,
+      mealSelections: decisions.mealSelections,
+      stopId: anchorStopId,
+    });
   const anchorIds = listAnchorsAfter(after, stopId);
   const deficit = after.deficits.find((candidate) => anchorIds.includes(candidate.anchorStopId));
   if (deficit !== undefined) {
     return {
       kind: 'misses',
       minutesMissing: deficit.minutes,
-      anchor: describeAnchor(plannedTrip, deficit.anchorStopId),
+      anchor: nameAnchor(deficit.anchorStopId),
     };
   }
+  const closures = listClosureWarningsAfter({
+    plannedTrip,
+    tripId,
+    decisions,
+    schedule: after,
+    afterStopId: stopId,
+  }).map((warning) => warning.text);
   const nextAnchorId = anchorIds[0];
   const margin = after.margins.find((candidate) => candidate.anchorStopId === nextAnchorId);
   return {
@@ -130,6 +151,7 @@ export function evaluateDelay(
     margin:
       margin === undefined
         ? undefined
-        : { minutes: margin.minutes, anchor: describeAnchor(plannedTrip, margin.anchorStopId) },
+        : { minutes: margin.minutes, anchor: nameAnchor(margin.anchorStopId) },
+    closures,
   };
 }

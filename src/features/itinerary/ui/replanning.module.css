@@ -102,6 +102,11 @@
   color: var(--color-error-text);
 }
 
+.closureList {
+  margin: 0;
+  padding-left: 20px;
+}
+
 .fitsPanel {
   background: var(--color-tint-background);
   color: var(--color-primary-text);

@@ -16,6 +16,7 @@ export {
 } from './dayChanges';
 export { buildDayScheduleInput } from './dayScheduleInput';
 export { DELAY_STEP_MINUTES, getDelayContext, type DelayContext } from './delayEstimate';
+export { isMealClosingLimit, withMealClosingLimits } from './mealClosing';
 export {
   applyRecoveryChoice,
   evaluateRecoveryChoice,

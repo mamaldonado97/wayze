@@ -1,0 +1,33 @@
+import { ButtonLink, Icon } from '../../../shared/ui';
+import type { StopWarning } from '../model/closureWarnings';
+import styles from './replanning.module.css';
+
+interface DayClosureWarningsProps {
+  readonly warnings: readonly StopWarning[];
+  /** `false` for someone who can only look at the trip: the warning, without the way out. */
+  readonly canChange: boolean;
+}
+
+/** Places the day now reaches when they are closed, above the stops, with the open options. */
+export function DayClosureWarnings({ warnings, canChange }: DayClosureWarningsProps) {
+  if (warnings.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      {warnings.map((warning) => (
+        <section key={warning.text} className={styles.deficitWarning} aria-label={warning.text}>
+          <p className={styles.deficitWarningText}>
+            <Icon name="alert" size={20} />
+            <strong>{warning.text}</strong>
+          </p>
+          {canChange && warning.link !== undefined && (
+            <ButtonLink to={warning.link.to} variant="secondary">
+              {warning.link.label}
+            </ButtonLink>
+          )}
+        </section>
+      ))}
+    </>
+  );
+}

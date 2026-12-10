@@ -17,6 +17,7 @@ import styles from './replanning.module.css';
 
 interface DelaySheetProps {
   readonly plannedTrip: Trip;
+  readonly tripId: string;
   readonly decisions: TripDecisions;
   readonly date: IsoDate;
   readonly now: Date;
@@ -38,6 +39,21 @@ function ImpactPanel({ impact }: { readonly impact: DelayImpact }) {
       <div className={`${styles.panel ?? ''} ${styles.warningPanel ?? ''}`}>
         <strong>{delay.missesTitle(impact.anchor)}</strong>
         <span>{delay.missesDetail(formatDuration(impact.minutesMissing))}</span>
+      </div>
+    );
+  }
+  if (impact.closures.length > 0) {
+    return (
+      <div className={`${styles.panel ?? ''} ${styles.warningPanel ?? ''}`}>
+        <strong>{delay.fitsWithClosuresTitle}</strong>
+        <ul className={styles.closureList}>
+          {impact.closures.map((closure) => (
+            <li key={closure}>{closure}</li>
+          ))}
+        </ul>
+        <span>
+          {delay.fitsDetail(impact.movedCount)} {delay.closuresHint}
+        </span>
       </div>
     );
   }
@@ -98,7 +114,7 @@ function MinutesStepper(props: {
  * clock says, and what that does to the rest of the day before anything is saved.
  */
 export function DelaySheet(props: DelaySheetProps) {
-  const { plannedTrip, decisions, date } = props;
+  const { plannedTrip, tripId, decisions, date } = props;
   const [context] = useState(() => buildDelaySheetContext(props));
   const [minutes, setMinutes] = useState(context?.estimatedMinutes);
   const { delay } = es.replanning;
@@ -108,7 +124,7 @@ export function DelaySheet(props: DelaySheetProps) {
   const impact =
     minutes === undefined
       ? undefined
-      : evaluateDelay({ plannedTrip, decisions, date, stopId: context.stopId, minutes });
+      : evaluateDelay({ plannedTrip, tripId, decisions, date, stopId: context.stopId, minutes });
   const chosen = minutes === undefined ? undefined : { stopId: context.stopId, minutes };
   return (
     <BottomSheet title={delay.title} closeLabel={delay.close} onClose={props.onClose}>

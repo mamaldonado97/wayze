@@ -24,6 +24,7 @@ El itinerario planifica una parada a una hora, pero la reserva real es a otra, y
 - **Sugerencia:** antes ver de paso que saltar, y antes gratis que exterior y que de pago. Los imprescindibles nunca se sugieren. A igual pérdida, la parada que menos visita quita. Con «la que más ahorra», el plan habría sugerido saltar la parada más larga del día.
 - **La parada en curso** la da el reloj del destino. Si quien viaja ya ha marcado visitas ese día, es la primera sin marcar que el reloj ha pasado.
 - **Avisos de horario:** solo de lo que la replanificación ha movido. El plan importado ya se aceptó.
+- **Comidas y cierre del restaurante:** si un cambio lleva una comida más allá del cierre de su restaurante, al juzgar el retraso esa comida pasa a tener una hora límite (`withMealClosingLimits`), como la salida. Así «Voy tarde» y el aviso del día llevan a «Ajustar itinerario», donde también se puede acortar esa comida o elegir otro restaurante. Solo se limita la comida que no cabe: un límite parte el día en tramos y no debe esconder paradas a la recuperación. Las visitas que quedan cerradas solo se avisan.
 - **Imprescindibles:** los marca la IA con `imprescindible` en `lugares` (fase 4). Nunca se sugieren para saltar; si quien viaja los salta igualmente, «Ajustar itinerario» se lo recuerda.
 - **Persistencia (fase 2):**
   - `StoredTrip.dayChanges` guarda los cambios de cada día. Un `DayChange` reúne los ajustes de un toque (un retraso, o las paradas elegidas para recuperar tiempo), con `changeId`, `createdAt` y `createdBy`, y se deshace entero.
