@@ -54,8 +54,15 @@ describe('importing and browsing the Lisbon trip', () => {
     const { router } = await openSavedLisbonTrip();
     expect(router.state.location.pathname).toMatch(/\/viaje\/.+\/dia\/2026-12-11$/);
     expect(screen.getAllByText('Llegada al aeropuerto de Lisboa')).toHaveLength(2);
-    // Before the trip, "Siguiente" is the first stop.
-    expect(screen.getByText('Siguiente')).toBeInTheDocument();
+    // Before the trip, "Siguiente" is the first stop: on the day on screen, so no date.
+    expect(screen.getByText(/^Siguiente · \d{2}:\d{2}$/)).toBeInTheDocument();
+  });
+
+  it('dates the next stop when it is on another day than the one on screen', async () => {
+    await openSavedLisbonTrip();
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
+    await screen.findByRole('list', { name: 'Paradas del día' });
+    expect(screen.getByText(/^Siguiente · \d{2}:\d{2} · vie, 11 dic$/)).toBeInTheDocument();
   });
 
   it('shows a day with its facts, stops, tags and transfers', async () => {

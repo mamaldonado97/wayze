@@ -47,5 +47,8 @@ describe('directions to the accommodation', () => {
     expect(buildGoogleMapsDirectionsUrl('Rua Martim Vaz 80, Lisboa')).toBe(
       'https://www.google.com/maps/dir/?api=1&destination=Rua%20Martim%20Vaz%2080%2C%20Lisboa',
     );
+    expect(buildGoogleMapsDirectionsUrl('Torre de Belém, Lisboa', 'walking')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Torre%20de%20Bel%C3%A9m%2C%20Lisboa&travelmode=walking',
+    );
   });
 });

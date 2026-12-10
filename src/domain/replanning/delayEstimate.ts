@@ -5,7 +5,7 @@ import type { ScheduledStop } from './rescheduleDay';
 /** Delays are estimated and chosen in steps of this many minutes. */
 export const DELAY_STEP_MINUTES = 5;
 
-/** What «Voy con retraso» starts from: where the travellers are, and how late the clock says they are. */
+/** What «Voy tarde» starts from: where the travellers are, and how late the clock says they are. */
 export interface DelayContext {
   /** The stop under way, or the next one when none has started; the delay is added after it. */
   readonly stop: ScheduledStop;

@@ -25,10 +25,16 @@
   --color-focus: #2f6c68;
   --shadow-popover: 0 6px 18px rgb(41 59 57 / 16%); /* suggestion lists over the content */
 
-  /* The highlighted card ("Siguiente"). */
-  --card-featured-background: #293b39;
-  --card-featured-text: #f6f5ef;
-  --card-featured-text-secondary: #b9c9c4;
+  /* The highlighted card ("Siguiente"): light tint and a soft teal border. Filled teal stays for
+     what is selected or pressed (active day, primary buttons), so the card does not compete.
+     On the tint: text 10.3:1, --color-primary-text 5.3:1. */
+  --card-featured-background: #e8f2ef;
+  --card-featured-border: #a9cec5;
+  --card-featured-text: #293b39;
+  /* Dark surfaces: the toast, the offline banner, map markers, the «Ajustar itinerario» header. */
+  --surface-dark-background: #293b39;
+  --surface-dark-text: #f6f5ef;
+  --surface-dark-text-secondary: #b9c9c4;
 
   /* Chips: every pair passes AA (4.5:1) and each kind reads differently. */
   --chip-meal-background: #e6efeb;

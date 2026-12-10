@@ -1,0 +1,55 @@
+import { buildGoogleMapsDirectionsUrl, type RouteTravelMode } from '../../../domain/routing';
+import {
+  getStopPlaceQuery,
+  getTodayDuringTrip,
+  type ItineraryStop,
+  type MealSelections,
+  type TransferMode,
+  type Trip,
+} from '../../../domain/trip';
+
+/** How Google Maps should route the leg the plan takes to a stop. */
+const ROUTE_TRAVEL_MODES: Record<TransferMode, RouteTravelMode | undefined> = {
+  walk: 'walking',
+  metro: 'transit',
+  tram: 'transit',
+  bus: 'transit',
+  train: 'transit',
+  funicular: 'transit',
+  ferry: 'transit',
+  taxi: 'driving',
+  none: undefined,
+};
+
+/** The leg that reaches `stop`: the transfer of the stop before it on the same day. */
+function findLegModeTo(trip: Trip, stop: ItineraryStop): TransferMode | undefined {
+  const dayStops = trip.itinerary.filter((candidate) => candidate.date === stop.date);
+  const index = dayStops.indexOf(stop);
+  return index > 0 ? dayStops[index - 1]?.transferToNext.mode : undefined;
+}
+
+/**
+ * «Cómo llegar» on the next stop card: Google Maps directions from where the
+ * traveller is, by the plan's way of getting there. Only for a stop of today:
+ * before the trip, directions from home to the destination are no use.
+ */
+export function buildNextStopDirectionsUrl(params: {
+  readonly trip: Trip;
+  readonly stop: ItineraryStop;
+  readonly mealSelections: MealSelections;
+  readonly now: Date;
+}): string | undefined {
+  const { trip, stop } = params;
+  if (getTodayDuringTrip(trip, params.now) !== stop.date) {
+    return undefined;
+  }
+  const placeQuery = getStopPlaceQuery(trip, stop, params.mealSelections);
+  if (placeQuery === undefined) {
+    return undefined;
+  }
+  const legMode = findLegModeTo(trip, stop);
+  return buildGoogleMapsDirectionsUrl(
+    placeQuery,
+    legMode === undefined ? undefined : ROUTE_TRAVEL_MODES[legMode],
+  );
+}

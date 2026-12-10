@@ -402,8 +402,9 @@ export const es = {
     },
     noSchedule: '—',
     timeSpan: (start: string, end: string) => `${start} a ${end}`,
-    nextTitle: 'Siguiente',
-    nextAt: (time: string, date: string) => `${time} · ${date}`,
+    /** The date is shown only when the next stop is not on the day being viewed. */
+    nextLabel: (time: string, date?: string) =>
+      ['Siguiente', time, date].filter((part) => part !== undefined).join(' · '),
     timelineLabel: 'Paradas del día',
     markVisited: (title: string) => `Marcar ${title} como visitada`,
     visited: 'Visitada',
@@ -413,7 +414,9 @@ export const es = {
     mealChosen: (restaurantName: string) => `Elegido: ${restaurantName}`,
     passingByMeta: (duration: string) => `Sin pararse · ${duration}`,
     estimatedDuration: (duration: string) => `≈ ${duration}`,
-    lateAction: 'Voy con retraso',
+    lateAction: 'Voy tarde',
+    directionsAction: 'Cómo llegar',
+    directionsLabel: (title: string) => `Cómo llegar a ${title} en Google Maps`,
   },
 
   stopKinds: {

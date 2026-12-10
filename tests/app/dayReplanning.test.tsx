@@ -24,7 +24,7 @@ async function openLastDayDuringLxFactory() {
 }
 
 async function openDelaySheet() {
-  fireEvent.click(screen.getByRole('button', { name: 'Voy con retraso' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Voy tarde' }));
   return within(await screen.findByRole('dialog', { name: '¿Cuánto retraso lleváis?' }));
 }
 
@@ -33,7 +33,7 @@ async function readDayChanges(app: Awaited<ReturnType<typeof openSavedLisbonTrip
   return storedTrip?.dayChanges ?? {};
 }
 
-describe('Voy con retraso', () => {
+describe('Voy tarde', () => {
   it('moves the day when the delay fits, and undoes it from the toast', async () => {
     const app = await openLastDayDuringLxFactory();
     const sheet = await openDelaySheet();
@@ -111,12 +111,21 @@ describe('Voy con retraso', () => {
     });
   });
 
+  it('sits next to «Cómo llegar», which opens Google Maps to the next stop', async () => {
+    await openLastDayDuringLxFactory();
+    const directions = screen.getByRole('link', {
+      name: 'Cómo llegar a Comida en Belém en Google Maps',
+    });
+    expect(directions).toHaveAttribute('href', expect.stringMatching(/&travelmode=transit$/));
+    expect(directions).toHaveAttribute('target', '_blank');
+  });
+
   it('is not offered on another day of the trip', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: atLisbonTime(`${LAST_DAY}T11:30`) });
     const app = await openSavedLisbonTrip();
     await app.router.navigate(routes.day(app.tripId, '2026-12-12'));
     expect(await screen.findByText('sábado, 12 de diciembre')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Voy con retraso' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voy tarde' })).not.toBeInTheDocument();
   });
 });
 

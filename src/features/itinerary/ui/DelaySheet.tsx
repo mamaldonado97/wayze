@@ -94,7 +94,7 @@ function MinutesStepper(props: {
 }
 
 /**
- * «Voy con retraso»: how late the travellers are, starting from what the
+ * «Voy tarde»: how late the travellers are, starting from what the
  * clock says, and what that does to the rest of the day before anything is saved.
  */
 export function DelaySheet(props: DelaySheetProps) {

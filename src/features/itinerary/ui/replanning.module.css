@@ -1,4 +1,4 @@
-/* Day replanning: «Voy con retraso», «Ajustar itinerario», the day's warning, the booking preview and «Cambios en este día». */
+/* Day replanning: «Voy tarde», «Ajustar itinerario», the day's warning, the booking preview and «Cambios en este día». */
 
 .screen {
   display: grid;
@@ -26,7 +26,7 @@
   white-space: nowrap;
 }
 
-/* «Voy con retraso» sheet */
+/* «Voy tarde» sheet */
 
 .sheetContext {
   margin: 0;
@@ -187,15 +187,15 @@
   gap: 6px;
   padding: 18px;
   border-radius: var(--radius-featured);
-  background: var(--card-featured-background);
-  color: var(--card-featured-text);
+  background: var(--surface-dark-background);
+  color: var(--surface-dark-text);
 }
 
 .deficitLabel {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--card-featured-text-secondary);
+  color: var(--surface-dark-text-secondary);
   font-weight: 600;
   font-size: 0.875rem;
 }
@@ -216,7 +216,7 @@
 
 .deficitText {
   margin: 0;
-  color: var(--card-featured-text-secondary);
+  color: var(--surface-dark-text-secondary);
 }
 
 .suggestion {

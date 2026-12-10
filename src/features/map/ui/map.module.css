@@ -55,7 +55,7 @@
 
 .marker-accommodation,
 .marker-airport {
-  background: var(--card-featured-background);
+  background: var(--surface-dark-background);
   color: var(--color-on-primary);
 }
 

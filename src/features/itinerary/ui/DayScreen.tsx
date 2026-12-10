@@ -118,7 +118,9 @@ function TripDay({
       <NextStopCard
         trip={trip}
         tripId={tripId}
+        date={date}
         now={now}
+        mealSelections={currentTrip.mealSelections}
         onReportDelay={
           canReportDelay
             ? () => {

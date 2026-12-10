@@ -7,9 +7,13 @@
   margin: 0;
 }
 
-/* Next stop: the one highlighted card of the screen. */
+/* Next stop: the one highlighted card of the screen. No overflow: hidden, Wayzi peeks over the top edge. */
 .nextCard {
-  border-radius: var(--radius-featured);
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--card-featured-border);
+  border-radius: var(--radius-large);
   background: var(--card-featured-background);
   color: var(--card-featured-text);
 }
@@ -17,18 +21,17 @@
 .nextLink {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 4px 12px;
+  align-items: start;
+  gap: 12px;
   min-height: var(--touch-target);
-  padding: 16px 12px 16px 18px;
-  border-radius: inherit;
+  border-radius: var(--radius-medium);
   color: inherit;
   text-decoration: none;
 }
 
 .nextLink:focus-visible {
   outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 .nextText {
@@ -38,23 +41,26 @@
 }
 
 .mascot {
-  width: 84px;
-  height: 84px;
+  width: 64px;
+  height: 64px;
+  margin-top: -30px;
 }
 
 .nextLabel {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
+  gap: 6px;
+  color: var(--color-primary-text);
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .accentDot {
-  width: 10px;
-  height: 10px;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--color-accent);
 }
@@ -62,42 +68,30 @@
 .nextTitle {
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   line-height: 1.2;
 }
 
-.nextTime {
-  color: var(--card-featured-text-secondary);
-  font-size: 0.875rem;
-}
-
-/* «Voy con retraso»: an outlined button on the dark card. */
+/* «Cómo llegar» (primary) and «Voy tarde» (white, no border) share one row, half and half. */
 .nextActions {
-  padding: 0 18px 16px;
-}
-
-.nextCard:has(.nextActions) .nextLink {
-  padding-bottom: 8px;
-}
-
-.lateButton {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
   gap: 8px;
-  min-height: var(--touch-target);
-  padding: 0 16px;
-  border: 1px solid var(--card-featured-text-secondary);
-  border-radius: var(--radius-medium);
-  background: transparent;
-  color: var(--card-featured-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.lateButton:focus-visible {
-  outline: 3px solid var(--card-featured-text);
-  outline-offset: 2px;
+/* Element selectors so they win over the shared button styles whatever the stylesheet order. */
+.nextActions > a,
+.nextActions > button {
+  flex: 1;
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border-color: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.nextActions svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* Timeline */

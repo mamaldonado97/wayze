@@ -62,9 +62,9 @@
 }
 
 .cardDark {
-  border-color: var(--card-featured-background);
-  background: var(--card-featured-background);
-  color: var(--card-featured-text);
+  border-color: var(--surface-dark-background);
+  background: var(--surface-dark-background);
+  color: var(--surface-dark-text);
 }
 
 .cardTitle {
@@ -120,8 +120,8 @@
   gap: 8px;
   margin: 0;
   padding: 10px 16px;
-  background: var(--card-featured-background);
-  color: var(--card-featured-text);
+  background: var(--surface-dark-background);
+  color: var(--surface-dark-text);
   font-size: 0.875rem;
 }
 
@@ -200,7 +200,10 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 0 8px;
+  /* Room for the focus outline (3px + 2px offset), which the scrolling row would clip,
+     taken back with the margin so the row sits at the screen's usual gap. */
+  margin: -5px 0;
+  padding: 5px 0;
   scrollbar-width: none;
 }
 
