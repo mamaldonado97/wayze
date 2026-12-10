@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   appendDayChange,
   clearDayChanges,
-  findLastDayChange,
   listDayAdjustments,
   removeDayChange,
   type DayChange,
@@ -40,8 +39,6 @@ describe('day changes', () => {
       ...recovery.adjustments,
     ]);
     expect(listDayAdjustments(changes, OTHER_DATE)).toEqual([]);
-    expect(findLastDayChange(changes, DATE)).toBe(recovery);
-    expect(findLastDayChange(changes, OTHER_DATE)).toBeUndefined();
   });
 
   it('takes back one change, all its adjustments together', () => {

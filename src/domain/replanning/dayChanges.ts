@@ -48,11 +48,3 @@ export function clearDayChanges(changesByDate: DayChangesByDate, date: string): 
 export function listDayAdjustments(changesByDate: DayChangesByDate, date: string): DayAdjustment[] {
   return (changesByDate[date] ?? []).flatMap((change) => change.adjustments);
 }
-
-/** The change «Deshacer» takes back: the latest one of the day. */
-export function findLastDayChange(
-  changesByDate: DayChangesByDate,
-  date: string,
-): DayChange | undefined {
-  return changesByDate[date]?.at(-1);
-}

@@ -2,7 +2,6 @@ import {
   buildDayScheduleInput,
   listDayAdjustments,
   rescheduleDay,
-  rescheduleTripDay,
   type DayScheduleResult,
   type ScheduledStop,
   type TripDecisions,
@@ -13,6 +12,7 @@ import {
   findStopById,
   getSelectedMealOptionId,
   listReservations,
+  type Bookings,
   type Trip,
 } from '../../../domain/trip';
 import { es, formatDuration } from '../../../shared/i18n';
@@ -181,10 +181,28 @@ function buildFacts(rows: readonly PreviewRow[], schedule: DayScheduleResult): F
   ];
 }
 
+function rescheduleWithBookings(params: {
+  readonly preview: PreviewParams;
+  readonly date: IsoDate;
+  readonly bookings: Bookings;
+}): DayScheduleResult {
+  const { plannedTrip, decisions } = params.preview;
+  return rescheduleDay(
+    buildDayScheduleInput({
+      trip: plannedTrip,
+      date: params.date,
+      mealSelections: decisions.mealSelections,
+      bookings: params.bookings,
+      adjustments: listDayAdjustments(decisions.dayChanges, params.date),
+    }),
+  );
+}
+
 /**
  * «Así quedaría el día»: the day of a booking if it is saved at `time`,
- * against the day as it is now. Nothing is saved. `undefined` when the
- * reservation is not on the itinerary any more.
+ * against the day without a time for it, so that changing the time of a
+ * booking already saved still shows what moves from the plan. Nothing is
+ * saved. `undefined` when the reservation is not on the itinerary any more.
  */
 export function buildBookingPreviewView(params: PreviewParams): BookingPreviewView | undefined {
   const { plannedTrip, decisions, reservationId } = params;
@@ -194,19 +212,15 @@ export function buildBookingPreviewView(params: PreviewParams): BookingPreviewVi
   if (date === undefined) {
     return undefined;
   }
-  const before = rescheduleTripDay(plannedTrip, { ...decisions, date });
-  const schedule = rescheduleDay(
-    buildDayScheduleInput({
-      trip: plannedTrip,
-      date,
-      mealSelections: decisions.mealSelections,
-      bookings: {
-        ...decisions.bookings,
-        [reservationId]: { time: params.time, note: params.note },
-      },
-      adjustments: listDayAdjustments(decisions.dayChanges, date),
-    }),
+  const otherBookings = Object.fromEntries(
+    Object.entries(decisions.bookings).filter(([bookingId]) => bookingId !== reservationId),
   );
+  const before = rescheduleWithBookings({ preview: params, date, bookings: otherBookings });
+  const schedule = rescheduleWithBookings({
+    preview: params,
+    date,
+    bookings: { ...otherBookings, [reservationId]: { time: params.time, note: params.note } },
+  });
   const rows = buildRows({ ...params, schedule, before });
   return { date, facts: buildFacts(rows, schedule), rows };
 }

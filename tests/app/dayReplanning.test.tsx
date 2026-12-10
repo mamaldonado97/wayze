@@ -68,7 +68,7 @@ describe('Voy con retraso', () => {
     expect(sheet.getByText('No llegáis a la salida al aeropuerto')).toBeInTheDocument();
     fireEvent.click(sheet.getByRole('button', { name: 'Elegir qué ajustar' }));
 
-    expect(await screen.findByRole('heading', { name: 'Recuperar tiempo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ajustar itinerario' })).toBeInTheDocument();
     expect(
       screen.getByText('Faltan 7 min: elige qué parada ver de paso o saltar.', { exact: false }),
     ).toBeInTheDocument();
@@ -120,19 +120,29 @@ describe('Voy con retraso', () => {
   });
 });
 
+async function openJeronimosEditor() {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
+  const app = await openSavedLisbonTrip();
+  await app.router.navigate(routes.reservations(app.tripId));
+  fireEvent.click(
+    await screen.findByRole('button', { name: `Marcar ${JERONIMOS} como reservado` }),
+  );
+  const editor = within(
+    await screen.findByRole('form', {
+      name: `Hora y nota de la reserva de ${JERONIMOS} (opcionales)`,
+    }),
+  );
+  return { app, editor };
+}
+
+async function readBookings(app: Awaited<ReturnType<typeof openSavedLisbonTrip>>) {
+  const [storedTrip] = await app.dependencies.tripRepository.listTrips();
+  return storedTrip?.bookings;
+}
+
 describe('a booking at another time', () => {
-  it('shows how the day would look, and saves nothing until «Guardar reserva»', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
-    const app = await openSavedLisbonTrip();
-    await app.router.navigate(routes.reservations(app.tripId));
-    fireEvent.click(
-      await screen.findByRole('button', { name: `Marcar ${JERONIMOS} como reservado` }),
-    );
-    const editor = within(
-      await screen.findByRole('form', {
-        name: `Hora y nota de la reserva de ${JERONIMOS} (opcionales)`,
-      }),
-    );
+  it('suggests the nearest slot, and previews a later time that fits before saving it', async () => {
+    const { app, editor } = await openJeronimosEditor();
     // The monastery books by 30-minute slots: the one nearest to the plan is offered.
     expect(
       editor.getByText(
@@ -143,24 +153,66 @@ describe('a booking at another time', () => {
     expect(editor.getByLabelText('Hora')).toHaveValue('14:00');
     expect(editor.queryByRole('button', { name: 'Usar las 14:00' })).not.toBeInTheDocument();
 
+    // Half an hour later still fits: the day can be previewed before saving.
     fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });
     expect(editor.getByText('30 min más tarde de lo planificado.')).toBeInTheDocument();
-
+    expect(editor.queryByText(/^Con esta hora no llegáis/)).not.toBeInTheDocument();
     fireEvent.click(editor.getByRole('link', { name: 'Ver cómo queda el día' }));
+
     expect(await screen.findByRole('heading', { name: 'Así quedaría el día' })).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Horas del día con la reserva' }));
     expect(rows.getByText('Reservado · 14:30')).toBeInTheDocument();
     expect(rows.getByText('antes 14:00')).toBeInTheDocument();
+    // Nothing is saved until «Guardar reserva».
     await waitFor(async () => {
-      const [storedTrip] = await app.dependencies.tripRepository.listTrips();
-      expect(storedTrip?.bookings).toEqual({ L11: {} });
+      expect(await readBookings(app)).toEqual({ L11: {} });
     });
-
     fireEvent.click(screen.getByRole('button', { name: 'Guardar reserva' }));
     expect(await screen.findByRole('heading', { name: 'Reservas', level: 1 })).toBeInTheDocument();
     await waitFor(async () => {
-      const [storedTrip] = await app.dependencies.tripRepository.listTrips();
-      expect(storedTrip?.bookings).toEqual({ L11: { time: '14:30' } });
+      expect(await readBookings(app)).toEqual({ L11: { time: '14:30' } });
     });
+  });
+
+  it('offers only «Ajustar itinerario» when the new time misses the flight', async () => {
+    const { app, editor } = await openJeronimosEditor();
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '16:00' } });
+    expect(
+      editor.getByText(/^Con esta hora no llegáis a la salida al aeropuerto: faltan 47 min\./),
+    ).toBeInTheDocument();
+    expect(editor.queryByRole('button', { name: 'Listo' })).not.toBeInTheDocument();
+    expect(editor.queryByRole('link', { name: 'Ver cómo queda el día' })).not.toBeInTheDocument();
+    fireEvent.click(editor.getByRole('button', { name: 'Ajustar itinerario' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ajustar itinerario' })).toBeInTheDocument();
+    await waitFor(async () => {
+      expect(await readBookings(app)).toEqual({ L11: { time: '16:00' } });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar la sugerencia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustar el día' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Día ajustado');
+    const changes = within(await screen.findByRole('region', { name: 'Cambios en este día' }));
+    expect(changes.getByText(`${JERONIMOS} a las 16:00`)).toBeInTheDocument();
+    expect(changes.queryByText(/^Retraso/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^No llegáis/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('a day that no longer reaches a fixed time', () => {
+  it('warns above the stops and leads to «Ajustar itinerario» without any delay', async () => {
+    const { app, editor } = await openJeronimosEditor();
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '16:00' } });
+    fireEvent.click(editor.getByRole('button', { name: 'Ajustar itinerario' }));
+    await screen.findByRole('heading', { name: 'Ajustar itinerario' });
+
+    // Left without adjusting: the day keeps saying so.
+    await app.router.navigate(routes.day(app.tripId, LAST_DAY));
+    const warning = within(
+      await screen.findByRole('region', { name: /^No llegáis a la salida al aeropuerto: faltan/ }),
+    );
+    fireEvent.click(warning.getByRole('link', { name: 'Ajustar itinerario' }));
+    expect(await screen.findByRole('heading', { name: 'Ajustar itinerario' })).toBeInTheDocument();
+    expect(screen.getAllByText('Por las horas fijas del día').length).toBeGreaterThan(0);
   });
 });

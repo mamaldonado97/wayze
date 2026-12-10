@@ -1,4 +1,4 @@
-/* Day replanning: «Voy con retraso», «Recuperar tiempo», the booking preview and «Cambios en este día». */
+/* Day replanning: «Voy con retraso», «Ajustar itinerario», the day's warning, the booking preview and «Cambios en este día». */
 
 .screen {
   display: grid;
@@ -107,6 +107,27 @@
   color: var(--color-primary-text);
 }
 
+/* A fixed time the day no longer reaches */
+
+.deficitWarning {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-large);
+  background: var(--color-warning-background);
+}
+
+.deficitWarningText {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-error-text);
+}
+
+.deficitWarningText svg {
+  flex-shrink: 0;
+}
+
 /* «Cambios en este día» */
 
 .changesCard {
@@ -159,7 +180,7 @@
   gap: 8px;
 }
 
-/* «Recuperar tiempo» */
+/* «Ajustar itinerario» */
 
 .deficitCard {
   display: grid;
@@ -253,7 +274,7 @@
   gap: 10px;
 }
 
-.recoverTime {
+.adjustStopTime {
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }

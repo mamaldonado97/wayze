@@ -22,10 +22,12 @@ import { es, formatLongDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { EmptyState, FactList, ScreenHeader, TabLinks, Toast } from '../../../shared/ui';
 import { buildDayChangesView } from '../model/dayChangesView';
+import { buildDayDeficitView } from '../model/dayDeficitView';
 import { buildDelayAdjustment } from '../model/delaySheetView';
 import { readAdjustedChangeId } from '../model/dayNavigationState';
 import { buildDayView, isTripDate } from '../model/dayView';
 import { DayChangesCard } from './DayChangesCard';
+import { DayDeficitWarning } from './DayDeficitWarning';
 import { DelaySheet } from './DelaySheet';
 import { NextStopCard } from './NextStopCard';
 import { StopTimeline } from './StopTimeline';
@@ -33,7 +35,7 @@ import styles from './itinerary.module.css';
 
 /**
  * Saving and undoing the changes of one day. The toast offers to undo the
- * change just made; it may come from another screen (`Recuperar tiempo`).
+ * change just made; it may come from another screen (`Ajustar itinerario`).
  */
 function useDayChanges(currentTrip: CurrentTrip, date: IsoDate) {
   const { tripId } = currentTrip;
@@ -95,8 +97,15 @@ function TripDay({
   const canChange = canEditTrip(storage);
   const dayView = buildDayView({ ...currentTrip, date });
   const changesView = buildDayChangesView({ plannedTrip, date, decisions: currentTrip });
-  const canReportDelay =
-    canChange && getTodayDuringTrip(trip, now) === date && dayView.stops.length > 0;
+  const isToday = getTodayDuringTrip(trip, now) === date;
+  const canReportDelay = canChange && isToday && dayView.stops.length > 0;
+  const deficitView = buildDayDeficitView({
+    plannedTrip,
+    tripId,
+    date,
+    decisions: currentTrip,
+    today: isToday ? { now, visitedStopIds } : undefined,
+  });
   return (
     <div className={styles.screen}>
       <ScreenHeader
@@ -118,6 +127,7 @@ function TripDay({
             : undefined
         }
       />
+      {deficitView !== undefined && <DayDeficitWarning view={deficitView} canChange={canChange} />}
       {dayView.stops.length === 0 ? (
         <EmptyState message={es.day.noStops} />
       ) : (
@@ -140,7 +150,6 @@ function TripDay({
           onRestore={(stopId) => {
             dayChanges.add(createDayChange([{ kind: 'stopMode', stopId, mode: 'normal' }]));
           }}
-          onUndo={dayChanges.remove}
           onReset={dayChanges.reset}
         />
       )}
@@ -159,7 +168,7 @@ function TripDay({
             setIsDelaySheetOpen(false);
           }}
           onChooseAdjustments={({ stopId, minutes }) => {
-            void navigate(routes.recoverTime(tripId, { date, fromStopId: stopId, minutes }));
+            void navigate(routes.adjustItinerary(tripId, { date, fromStopId: stopId, minutes }));
           }}
         />
       )}

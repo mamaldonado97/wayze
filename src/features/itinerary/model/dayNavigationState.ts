@@ -1,5 +1,5 @@
 /**
- * What a screen that adjusted the day (`Recuperar tiempo`) hands to the Day
+ * What a screen that adjusted the day (`Ajustar itinerario`) hands to the Day
  * screen when it goes back to it: the change just saved, for its toast.
  */
 export interface DayNavigationState {

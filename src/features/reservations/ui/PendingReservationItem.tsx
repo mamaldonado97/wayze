@@ -1,4 +1,5 @@
 import type { Booking } from '../../../domain/trip';
+import type { BookingTimeDeficit } from '../../itinerary';
 import { es } from '../../../shared/i18n';
 import { Button, ButtonLink, Icon } from '../../../shared/ui';
 import type { PendingReservationView } from '../model/reservationsView';
@@ -14,6 +15,8 @@ interface PendingReservationItemProps {
   /** Saves the optional time and note and lets the card move to Hechas. */
   readonly onFinish: (reservationId: string, booking: Booking) => void;
   readonly onUndo: (reservationId: string) => void;
+  /** Whether a time typed in the card makes the day miss a fixed time. */
+  readonly findTimeDeficit: (reservationId: string, time: string) => BookingTimeDeficit | undefined;
   /** «Ver cómo queda el día» for a time and note typed in the card. */
   readonly buildPreviewLink: (
     reservationId: string,
@@ -42,6 +45,7 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
           secondaryLabel={es.reservations.undo}
           plannedTime={item.plannedTime}
           suggestedSlot={item.suggestedSlot}
+          findTimeDeficit={(time) => props.findTimeDeficit(item.reservationId, time)}
           buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
           onFinish={(booking) => {
             props.onFinish(item.reservationId, booking);

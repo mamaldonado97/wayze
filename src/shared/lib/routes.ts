@@ -19,13 +19,18 @@ export const routes = {
     `/viaje/${encodeURIComponent(tripId)}/reservas/${encodeURIComponent(booking.reservationId)}/vista-previa?${new URLSearchParams(
       { hora: booking.time, ...(booking.note === undefined ? {} : { nota: booking.note }) },
     ).toString()}`,
-  /** «Recuperar tiempo» for a delay of `minutes` after the stop `fromStopId`. */
-  recoverTime: (
+  /** «Ajustar itinerario» for a delay of `minutes` after the stop `fromStopId`. */
+  adjustItinerary: (
     tripId: string,
-    delay: { readonly date: string; readonly fromStopId: string; readonly minutes: number },
+    delay: {
+      readonly date: string;
+      /** The stop under way, when there is one. */
+      readonly fromStopId: string | undefined;
+      readonly minutes: number;
+    },
   ) =>
-    `/viaje/${encodeURIComponent(tripId)}/dia/${delay.date}/recuperar?${new URLSearchParams({
-      desde: delay.fromStopId,
+    `/viaje/${encodeURIComponent(tripId)}/dia/${delay.date}/ajustar?${new URLSearchParams({
+      ...(delay.fromStopId === undefined ? {} : { desde: delay.fromStopId }),
       retraso: String(delay.minutes),
     }).toString()}`,
   guide: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/guia`,
@@ -45,7 +50,7 @@ export const ROUTE_PATTERNS = {
   summary: 'resumen',
   reservations: 'reservas',
   bookingPreview: 'reservas/:reservationId/vista-previa',
-  recoverTime: 'dia/:date/recuperar',
+  adjustItinerary: 'dia/:date/ajustar',
   guide: 'guia',
   joinTrip: '/unirse/:code',
   share: 'compartir',

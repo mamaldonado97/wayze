@@ -1,6 +1,8 @@
 import { useId, useState, type SubmitEvent } from 'react';
+import { useNavigate } from 'react-router';
 import type { Booking } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
+import type { BookingTimeDeficit } from '../../itinerary';
 import { Button, ButtonLink, Icon } from '../../../shared/ui';
 import { describeBookingTimeChange, type SuggestedSlot } from '../model/reservationsView';
 import styles from './reservations.module.css';
@@ -18,7 +20,9 @@ interface BookingEditorProps {
   readonly plannedTime: string | undefined;
   /** For a place that books by slots: offered until the time is that slot. */
   readonly suggestedSlot: SuggestedSlot | undefined;
-  /** «Ver cómo queda el día» for the typed time and note. */
+  /** Whether the typed time makes the day miss a fixed time: then saving leads to «Ajustar itinerario». */
+  readonly findTimeDeficit: (time: string) => BookingTimeDeficit | undefined;
+  /** «Ver cómo queda el día» for the typed time and note, when the day still fits. */
   readonly buildPreviewLink: (booking: { readonly time: string; readonly note?: string }) => string;
 }
 
@@ -26,6 +30,11 @@ interface BookingEditorProps {
 function toOptionalText(text: string): string | undefined {
   const trimmed = text.trim();
   return trimmed === '' ? undefined : trimmed;
+}
+
+function buildTypedBooking(time: string, note: string) {
+  const typedNote = toOptionalText(note);
+  return typedNote === undefined ? { time } : { time, note: typedNote };
 }
 
 /** The optional time and note of a booking, inside its card. */
@@ -36,11 +45,15 @@ export function BookingEditor(props: BookingEditorProps) {
   const noteId = useId();
   const changeId = useId();
   const timeChange = describeBookingTimeChange({ plannedTime: props.plannedTime, typedTime: time });
-  const typedNote = toOptionalText(note);
+  const navigate = useNavigate();
+  const deficit = timeChange === undefined ? undefined : props.findTimeDeficit(time);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     props.onFinish({ time: toOptionalText(time), note: toOptionalText(note) });
+    if (deficit !== undefined) {
+      void navigate(deficit.adjustLink);
+    }
   }
 
   return (
@@ -93,25 +106,32 @@ export function BookingEditor(props: BookingEditorProps) {
         </div>
       )}
       {timeChange !== undefined && (
-        <div className={styles.timeChange}>
-          <p id={changeId} className={styles.timeChangeText}>
+        <div className={styles.timeChange} id={changeId}>
+          <p className={styles.timeChangeText}>
             <Icon name="clock" size={18} />
             <span>
               <strong>{timeChange.summary}</strong> {timeChange.detail}
             </span>
           </p>
-          <ButtonLink
-            variant="secondary"
-            to={props.buildPreviewLink(
-              typedNote === undefined ? { time } : { time, note: typedNote },
-            )}
-          >
-            {es.reservations.previewDay}
-          </ButtonLink>
+          {deficit === undefined ? (
+            <ButtonLink
+              variant="secondary"
+              to={props.buildPreviewLink(buildTypedBooking(time, note))}
+            >
+              {es.reservations.previewDay}
+            </ButtonLink>
+          ) : (
+            <p className={styles.timeChangeText}>
+              <Icon name="alert" size={18} />
+              <strong>{deficit.warning}</strong>
+            </p>
+          )}
         </div>
       )}
       <div className={styles.actions}>
-        <Button type="submit">{props.finishLabel}</Button>
+        <Button type="submit">
+          {deficit === undefined ? props.finishLabel : es.reservations.adjustItinerary}
+        </Button>
         <Button variant="ghost" onClick={props.onSecondary}>
           {props.secondaryLabel}
         </Button>

@@ -580,6 +580,9 @@ export const es = {
     earlierThanPlanned: (duration: string) => `${duration} antes de lo planificado.`,
     timeChangeDetail: (plannedTime: string) =>
       `Estaba planificada a las ${plannedTime}. La parada quedará fija a la hora de la reserva y el resto del día se recolocará a su alrededor.`,
+    missesFixedTime: (anchor: string, duration: string) =>
+      `Con esta hora no llegáis a ${anchor}: faltan ${duration}. Al ajustar el itinerario eliges qué ver de paso o saltar.`,
+    adjustItinerary: 'Ajustar itinerario',
     previewDay: 'Ver cómo queda el día',
     slotSuggestion: (interval: string, time: string) =>
       `Se reserva por franjas de ${interval}: la más cercana a lo planificado es a las ${time}.`,
@@ -608,8 +611,12 @@ export const es = {
       mealDetail: (duration: string) => `más corta · ${duration}`,
       restore: 'Volver a añadir',
       restoreLabel: (title: string) => `Volver a añadir ${title} al día`,
-      undoLast: 'Deshacer el último cambio',
       resetDay: 'Volver al plan original',
+    },
+    deficit: {
+      title: (anchor: string, duration: string) => `No llegáis a ${anchor}: faltan ${duration}.`,
+      detail: 'Elige qué ver de paso o saltar para llegar a tiempo.',
+      action: 'Ajustar itinerario',
     },
     toast: {
       dayAdjusted: 'Día ajustado',
@@ -642,8 +649,9 @@ export const es = {
       chooseMinutes: 'Elige cuántos minutos de retraso lleváis.',
     },
     recover: {
-      title: 'Recuperar tiempo',
+      title: 'Ajustar itinerario',
       delayLabel: (duration: string) => `${duration} de retraso`,
+      fixedTimesLabel: 'Por las horas fijas del día',
       headline: (anchor: string) => `No llegáis a ${anchor}`,
       missing: (duration: string) => `Faltan ${duration}: elige qué parada ver de paso o saltar.`,
       suggestionTitle: 'Sugerencia',
@@ -679,7 +687,7 @@ export const es = {
       otherOptions: 'Otras opciones',
       shortenMeal: (title: string, duration: string) => `Acortar ${title} a ${duration}`,
       editBooking: 'Cambiar la hora de una reserva',
-      nothingToRecover: 'Con este retraso todo cabe: no hace falta saltar nada.',
+      nothingToRecover: 'El día cabe tal como está: no hace falta ajustar nada.',
       backToDay: 'Volver al día',
     },
     preview: {

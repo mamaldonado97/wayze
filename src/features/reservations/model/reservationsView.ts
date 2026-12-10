@@ -117,6 +117,33 @@ function buildItemView(params: {
   };
 }
 
+/**
+ * Once booked, the card says what was booked, not what was planned: «Cuándo»
+ * takes the booking's time, and the AI's advice on what to book goes (it was
+ * a to-do, and its time may no longer be the booked one). The badge carries
+ * the time only when there is no day to put it next to.
+ */
+function describeBookedReservation(
+  reservation: Reservation,
+  bookedTime: string | undefined,
+): Pick<BookedReservationView, 'status' | 'when' | 'advice'> {
+  const { date } = reservation;
+  if (date === undefined) {
+    return { status: describeBooking(bookedTime), when: undefined, advice: undefined };
+  }
+  const time =
+    bookedTime ??
+    (reservation.startTime === undefined ? undefined : formatTimeOfDay(reservation.startTime));
+  return {
+    status: es.reservations.booked,
+    when:
+      time === undefined
+        ? formatShortDate(date)
+        : es.reservations.whenAt(formatShortDate(date), time),
+    advice: undefined,
+  };
+}
+
 // Later than any trip date, so reservations without a day (a general notice) go last.
 const UNDATED = '9999-12-31';
 
@@ -166,7 +193,7 @@ export function buildReservationsView(params: {
       const booking = bookings[reservation.reservationId];
       return {
         ...buildItemView({ trip, tripId, reservation }),
-        status: describeBooking(booking?.time),
+        ...describeBookedReservation(reservation, booking?.time),
         time: booking?.time,
         note: booking?.note,
         isToday: today !== undefined && reservation.date === today,

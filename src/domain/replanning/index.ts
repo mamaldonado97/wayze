@@ -9,7 +9,6 @@ export {
 export {
   appendDayChange,
   clearDayChanges,
-  findLastDayChange,
   listDayAdjustments,
   removeDayChange,
   type DayChange,

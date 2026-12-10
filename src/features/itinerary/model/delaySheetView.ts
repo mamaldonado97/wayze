@@ -104,7 +104,9 @@ export function evaluateDelay(
     buildDayScheduleInput({
       trip: plannedTrip,
       date,
-      ...decisions,
+      // Not `...decisions`: the screens pass the whole current trip, whose `trip` is the adjusted one.
+      mealSelections: decisions.mealSelections,
+      bookings: decisions.bookings,
       adjustments: [
         ...listDayAdjustments(decisions.dayChanges, date),
         buildDelayAdjustment(stopId, minutes),

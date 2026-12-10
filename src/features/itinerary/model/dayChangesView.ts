@@ -20,8 +20,8 @@ export interface DayChangeRow {
 
 export interface DayChangesView {
   readonly rows: readonly DayChangeRow[];
-  /** The change «Deshacer el último cambio» takes back; `undefined` when only bookings moved the day. */
-  readonly lastChangeId: string | undefined;
+  /** Whether the travellers changed the day, so «Volver al plan original» has something to undo. */
+  readonly hasDayChanges: boolean;
 }
 
 interface DayChangesParams {
@@ -36,7 +36,14 @@ function titleOf(trip: Trip, stopId: string): string {
 
 /** Stops a booking fixes at a time other than the plan's. */
 function listBookingRows({ plannedTrip, date, decisions }: DayChangesParams): DayChangeRow[] {
-  const input = buildDayScheduleInput({ trip: plannedTrip, date, ...decisions, adjustments: [] });
+  // Not `...decisions`: the screens pass the whole current trip, whose `trip` is the adjusted one.
+  const input = buildDayScheduleInput({
+    trip: plannedTrip,
+    date,
+    mealSelections: decisions.mealSelections,
+    bookings: decisions.bookings,
+    adjustments: [],
+  });
   return input.stops.flatMap((stop) => {
     const fixedStart = input.fixedStartByStopId.get(stop.stopId);
     return stop.kind === 'arrival' || fixedStart === undefined || fixedStart === stop.plannedStart
@@ -104,5 +111,5 @@ export function buildDayChangesView(params: DayChangesParams): DayChangesView | 
   const rows = [...listBookingRows(params), ...listAdjustmentRows(params)];
   return rows.length === 0
     ? undefined
-    : { rows, lastChangeId: params.decisions.dayChanges[params.date]?.at(-1)?.changeId };
+    : { rows, hasDayChanges: (params.decisions.dayChanges[params.date]?.length ?? 0) > 0 };
 }

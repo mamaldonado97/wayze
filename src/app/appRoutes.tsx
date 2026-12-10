@@ -1,10 +1,10 @@
 import type { RouteObject } from 'react-router';
 import { GuideScreen } from '../features/guide';
 import {
+  AdjustItineraryScreen,
   BookingPreviewScreen,
   DayScreen,
   PlaceScreen,
-  RecoverTimeScreen,
 } from '../features/itinerary';
 import { DayMapScreen } from '../features/map';
 import { MealScreen } from '../features/meals';
@@ -38,7 +38,7 @@ export const appRoutes: RouteObject[] = [
       // The layout redirects the bare trip URL to the day that makes sense right now.
       { index: true, element: null },
       { path: ROUTE_PATTERNS.day, element: <DayScreen /> },
-      { path: ROUTE_PATTERNS.recoverTime, element: <RecoverTimeScreen /> },
+      { path: ROUTE_PATTERNS.adjustItinerary, element: <AdjustItineraryScreen /> },
       { path: ROUTE_PATTERNS.place, element: <PlaceScreen /> },
       { path: ROUTE_PATTERNS.meal, element: <MealScreen /> },
       { path: ROUTE_PATTERNS.map, element: <DayMapScreen /> },

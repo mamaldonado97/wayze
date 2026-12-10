@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { canEditTrip, getTodayDuringTrip } from '../../../domain/trip';
+import { findBookingTimeDeficit } from '../../itinerary';
 import { useCurrentTrip, useSetBooking } from '../../trips';
 import { useNow } from '../../../shared/hooks';
 import { es } from '../../../shared/i18n';
@@ -13,7 +14,8 @@ import styles from './reservations.module.css';
 /** What to book: pending ones to tick off, and the ones done, with their time and note. */
 export function ReservationsScreen() {
   // Measured against the plan: the adjusted day already moves the booked stops.
-  const { tripId, plannedTrip: trip, bookings, storage } = useCurrentTrip();
+  const currentTrip = useCurrentTrip();
+  const { tripId, plannedTrip: trip, bookings, storage } = currentTrip;
   const setBooking = useSetBooking();
   const now = useNow();
   // Marked in this visit and not finished yet: they stay where they are among the pending.
@@ -33,6 +35,16 @@ export function ReservationsScreen() {
     booking: { readonly time: string; readonly note?: string },
   ) {
     return routes.bookingPreview(tripId, { reservationId, ...booking });
+  }
+
+  function findTimeDeficit(reservationId: string, time: string) {
+    return findBookingTimeDeficit({
+      plannedTrip: trip,
+      tripId,
+      decisions: currentTrip,
+      reservationId,
+      time,
+    });
   }
 
   function release(reservationId: string) {
@@ -74,6 +86,7 @@ export function ReservationsScreen() {
                       setBooking.mutate({ tripId, reservationId, booking });
                       release(reservationId);
                     }}
+                    findTimeDeficit={findTimeDeficit}
                     buildPreviewLink={buildPreviewLink}
                     onUndo={(reservationId) => {
                       setBooking.mutate({ tripId, reservationId, booking: undefined });
@@ -106,6 +119,7 @@ export function ReservationsScreen() {
                       setBooking.mutate({ tripId, reservationId, booking });
                       setEditingId(undefined);
                     }}
+                    findTimeDeficit={findTimeDeficit}
                     buildPreviewLink={buildPreviewLink}
                     onUnbook={(reservationId) => {
                       setBooking.mutate({ tripId, reservationId, booking: undefined });

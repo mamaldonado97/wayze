@@ -58,13 +58,39 @@ describe('buildReservationsView', () => {
     });
   });
 
-  it('moves booked ones to their own list, with time and note', () => {
+  it('moves booked ones to their own list, saying when they are booked for, without the advice', () => {
     const view = buildView({ L11: { time: '13:45', note: 'Código 1234' }, L03: NOTHING });
     expect(view.pendingCount).toBe(1);
-    expect(view.booked.map(({ title, status, note }) => ({ title, status, note }))).toEqual([
-      { title: 'Castelo de São Jorge', status: 'Reservado', note: undefined },
-      { title: 'Mosteiro dos Jerónimos', status: 'Reservado · 13:45', note: 'Código 1234' },
+    expect(
+      view.booked.map(({ title, status, when, advice, note }) => ({
+        title,
+        status,
+        when,
+        advice,
+        note,
+      })),
+    ).toEqual([
+      {
+        title: 'Castelo de São Jorge',
+        status: 'Reservado',
+        when: 'sáb, 12 dic · 10:40',
+        advice: undefined,
+        note: undefined,
+      },
+      {
+        title: 'Mosteiro dos Jerónimos',
+        status: 'Reservado',
+        when: 'dom, 13 dic · 13:45',
+        advice: undefined,
+        note: 'Código 1234',
+      },
     ]);
+  });
+
+  it('keeps the booked time on the badge of a reservation without a day', () => {
+    const notice = buildView({}).pending[2];
+    const view = buildView({ [notice?.reservationId ?? '']: { time: '10:00', note: undefined } });
+    expect(view.booked.at(-1)).toMatchObject({ status: 'Reservado · 10:00', when: undefined });
   });
 
   it('puts today’s first while travelling', () => {

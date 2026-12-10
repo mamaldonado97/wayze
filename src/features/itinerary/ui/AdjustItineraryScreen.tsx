@@ -9,11 +9,11 @@ import { routes } from '../../../shared/lib';
 import { Badge, Button, ButtonLink, EmptyState, Icon, ScreenHeader } from '../../../shared/ui';
 import { buildDayNavigationState } from '../model/dayNavigationState';
 import { isTripDate } from '../model/dayView';
-import { buildRecoverTimeView, type RecoverStopView } from '../model/recoverTimeView';
+import { buildAdjustItineraryView, type AdjustStopView } from '../model/adjustItineraryView';
 import styles from './replanning.module.css';
 
 function StopChoices(props: {
-  readonly stop: RecoverStopView;
+  readonly stop: AdjustStopView;
   readonly onChoose: (mode: StopMode) => void;
 }) {
   const { stop } = props;
@@ -21,7 +21,7 @@ function StopChoices(props: {
   return (
     <li className={styles.recoverStop}>
       <div className={styles.recoverStopHeading}>
-        <span className={styles.recoverTime}>{stop.time}</span>
+        <span className={styles.adjustStopTime}>{stop.time}</span>
         <span className={styles.recoverTitle}>{stop.title}</span>
       </div>
       <div className={styles.recoverMeta}>
@@ -64,23 +64,22 @@ function StopChoices(props: {
   );
 }
 
-/** «Recuperar tiempo»: what to see on the way or skip so that a delay still reaches a fixed time. */
-export function RecoverTimeScreen() {
+/** «Ajustar itinerario»: what to see on the way or skip so that a delay still reaches a fixed time. */
+export function AdjustItineraryScreen() {
   const currentTrip = useCurrentTrip();
   const { date = '' } = useParams();
   const [searchParams] = useSearchParams();
-  const fromStopId = searchParams.get('desde') ?? '';
+  const fromStopId = searchParams.get('desde') ?? undefined;
   const delayMinutes = Number(searchParams.get('retraso') ?? '0');
   const isValid =
     isTripDate(currentTrip.plannedTrip, date) &&
-    fromStopId !== '' &&
     Number.isFinite(delayMinutes) &&
     canEditTrip(currentTrip.storage);
   if (!isValid) {
     return <Navigate to={routes.trip(currentTrip.tripId)} replace />;
   }
   return (
-    <RecoverTime
+    <AdjustItinerary
       currentTrip={currentTrip}
       date={date}
       fromStopId={fromStopId}
@@ -89,10 +88,10 @@ export function RecoverTimeScreen() {
   );
 }
 
-function RecoverTime(props: {
+function AdjustItinerary(props: {
   readonly currentTrip: CurrentTrip;
   readonly date: IsoDate;
-  readonly fromStopId: string;
+  readonly fromStopId: string | undefined;
   readonly delayMinutes: number;
 }) {
   const { currentTrip, date } = props;
@@ -103,7 +102,7 @@ function RecoverTime(props: {
   const [shortenedMealIds, setShortenedMealIds] = useState<ReadonlySet<string>>(new Set());
   const { recover } = es.replanning;
   const backTo = routes.day(tripId, date);
-  const view = buildRecoverTimeView({
+  const view = buildAdjustItineraryView({
     plannedTrip: currentTrip.plannedTrip,
     decisions: currentTrip,
     date,

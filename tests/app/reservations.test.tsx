@@ -74,18 +74,20 @@ describe('the Reservas tab', () => {
     });
     expect(getBottomNav().getByRole('link', { name: 'Reservas' })).not.toHaveTextContent(/\d/);
 
-    fireEvent.change(within(editor).getByLabelText('Hora'), { target: { value: '13:45' } });
+    fireEvent.change(within(editor).getByLabelText('Hora'), { target: { value: '14:30' } });
     fireEvent.change(within(editor).getByLabelText('Nota'), { target: { value: 'Código 1234' } });
     fireEvent.click(within(editor).getByRole('button', { name: 'Listo' }));
 
     // Finished, it moves to Hechas.
     expect(await screen.findByText('Todo reservado.')).toBeInTheDocument();
     const booked = getList('Hechas');
-    expect(await booked.findByText('Reservado · 13:45')).toBeInTheDocument();
+    // Once booked, it says when it is booked for.
+    expect(await booked.findByText('dom, 13 dic · 14:30')).toBeInTheDocument();
+    expect(booked.getByText('Reservado')).toBeInTheDocument();
     expect(booked.getByText('Código 1234')).toBeInTheDocument();
     await waitFor(async () => {
       expect((await dependencies.tripRepository.listTrips())[0]?.bookings).toEqual({
-        L11: { time: '13:45', note: 'Código 1234' },
+        L11: { time: '14:30', note: 'Código 1234' },
       });
     });
 
@@ -93,7 +95,7 @@ describe('the Reservas tab', () => {
     fireEvent.click(
       booked.getByRole('button', { name: `Cambiar la hora o la nota de ${JERONIMOS}` }),
     );
-    expect(booked.getByLabelText('Hora')).toHaveValue('13:45');
+    expect(booked.getByLabelText('Hora')).toHaveValue('14:30');
     fireEvent.click(booked.getByRole('button', { name: 'Cancelar' }));
 
     fireEvent.click(booked.getByRole('button', { name: `Desmarcar ${JERONIMOS} como reservado` }));
@@ -131,7 +133,7 @@ describe('the Reservas tab', () => {
     );
     fireEvent.change(await screen.findByLabelText('Hora'), { target: { value: '14:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
-    await screen.findByText('Reservado · 14:00');
+    await screen.findByText('Todo reservado.');
 
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Día' }));
     fireEvent.click(await screen.findByRole('tab', { name: /Día 3/ }));
@@ -167,7 +169,8 @@ describe('reservations on a shared trip', () => {
     const { services } = createFakeAccountServices({ session, cloud });
     renderApp(`/viaje/${TRIP_ID}/reservas`, { accountServices: services });
 
-    expect(await screen.findByText('Reservado · 14:00')).toBeInTheDocument();
+    expect(await screen.findByText('dom, 13 dic · 14:00')).toBeInTheDocument();
+    expect(screen.getByText('Reservado')).toBeInTheDocument();
     expect(screen.getByText(/Solo puedes ver este viaje/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Desmarcar|Marcar/ })).not.toBeInTheDocument();
   });
