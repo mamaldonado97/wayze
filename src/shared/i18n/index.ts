@@ -1,6 +1,7 @@
 export { es } from './es';
 export {
   formatClockTime,
+  formatCountryName,
   formatDateRange,
   formatDistance,
   formatDuration,

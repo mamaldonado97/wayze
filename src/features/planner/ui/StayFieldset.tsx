@@ -1,6 +1,7 @@
 import type { LuggageKind, TripPace } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import { canGiveStartingPoint, isFormDayTrip } from '../model/tripForm';
+import { AddressField } from './AddressField';
 import { FormField } from './FormField';
 import type { TripFormSectionProps } from './tripFormProps';
 import styles from './planner.module.css';
@@ -35,38 +36,39 @@ export function StayFieldset({ values, errors, onChange }: TripFormSectionProps)
     <fieldset className={styles.fieldset}>
       <legend className={styles.legend}>{getLegend({ isDayTrip, hasStartingPoint })}</legend>
       {!isDayTrip && (
-        <FormField
+        <AddressField
           label={fields.accommodationAddress}
           hint={fields.accommodationAddressHint}
           error={errors.accommodationAddress}
-        >
-          {(control) => (
-            <input
-              {...control}
-              type="text"
-              autoComplete="street-address"
-              value={values.accommodationAddress}
-              onChange={(event) => {
-                onChange({ accommodationAddress: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
+          value={values.accommodationAddress}
+          isLocated={values.accommodationCoordinates !== null}
+          onTextChange={(text) => {
+            onChange({ accommodationAddress: text });
+          }}
+          onPick={(suggestion) => {
+            onChange({
+              accommodationAddress: suggestion.address,
+              accommodationCoordinates: suggestion.coordinates,
+            });
+          }}
+        />
       )}
       {hasStartingPoint && (
-        <FormField label={fields.startingPoint} hint={fields.startingPointHint}>
-          {(control) => (
-            <input
-              {...control}
-              type="text"
-              autoComplete="street-address"
-              value={values.startingPoint}
-              onChange={(event) => {
-                onChange({ startingPoint: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
+        <AddressField
+          label={fields.startingPoint}
+          hint={fields.startingPointHint}
+          value={values.startingPoint}
+          isLocated={values.startingPointCoordinates !== null}
+          onTextChange={(text) => {
+            onChange({ startingPoint: text });
+          }}
+          onPick={(suggestion) => {
+            onChange({
+              startingPoint: suggestion.address,
+              startingPointCoordinates: suggestion.coordinates,
+            });
+          }}
+        />
       )}
       <div className={styles.pair}>
         <FormField label={fields.travelerCount} error={errors.travelerCount}>

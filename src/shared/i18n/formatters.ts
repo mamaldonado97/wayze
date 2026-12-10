@@ -97,6 +97,17 @@ export function formatClockTime(minutesOfDay: number): string {
   return `${String(hours)}:${minutes}`;
 }
 
+const countryNames = new Intl.DisplayNames([LOCALE], { type: 'region', fallback: 'code' });
+
+/** "Portugal" for "PT"; the code itself if the browser does not know it. */
+export function formatCountryName(countryCode: string): string {
+  try {
+    return countryNames.of(countryCode) ?? countryCode;
+  } catch {
+    return countryCode;
+  }
+}
+
 /** "9:00 a 22:45": the span of a day, short enough to stay on one line. */
 export function formatTimeSpan(startMinutes: number, endMinutes: number): string {
   return es.day.timeSpan(formatClockTime(startMinutes), formatClockTime(endMinutes));

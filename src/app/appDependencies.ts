@@ -1,3 +1,4 @@
+import type { PlaceSearch } from '../domain/places';
 import type { TripRepository } from '../domain/trip';
 import { parseStoredTrip } from '../features/import';
 import {
@@ -5,6 +6,7 @@ import {
   readFirebaseConfig,
   type AccountServices,
 } from '../infrastructure/firebase';
+import { createPlaceSearch } from '../infrastructure/places';
 import {
   createImportDraftStore,
   createTripRepository,
@@ -19,11 +21,14 @@ export interface AppDependencies {
   readonly importDraftStore: ImportDraftStore;
   /** Accounts (Firebase). Absent when `VITE_FIREBASE_*` is not configured: the app is device-only. */
   readonly accountServices: AccountServices | undefined;
+  /** Address suggestions (Photon) and the bundled airport list, for the trip form. */
+  readonly placeSearch: PlaceSearch;
 }
 
 export interface AppDependencyOverrides {
   readonly database?: EasyTravelDatabase;
   readonly accountServices?: AccountServices | undefined;
+  readonly placeSearch?: PlaceSearch;
 }
 
 function createAccounts(): AccountServices | undefined {
@@ -44,5 +49,6 @@ export function createAppDependencies(overrides: AppDependencyOverrides = {}): A
     }),
     importDraftStore: createImportDraftStore(database),
     accountServices: 'accountServices' in overrides ? overrides.accountServices : createAccounts(),
+    placeSearch: overrides.placeSearch ?? createPlaceSearch(),
   };
 }

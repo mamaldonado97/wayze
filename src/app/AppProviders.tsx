@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AccountProvider } from '../features/account';
 import { ImportDraftStoreProvider } from '../features/import';
+import { PlaceSearchProvider } from '../features/planner';
 import { AccountTripRepositoryProvider } from './AccountTripRepositoryProvider';
 import type { AppDependencies } from './appDependencies';
 
@@ -17,7 +18,9 @@ export function AppProviders({ dependencies, children }: AppProvidersProps) {
         deviceRepository={dependencies.tripRepository}
       >
         <ImportDraftStoreProvider store={dependencies.importDraftStore}>
-          {children}
+          <PlaceSearchProvider placeSearch={dependencies.placeSearch}>
+            {children}
+          </PlaceSearchProvider>
         </ImportDraftStoreProvider>
       </AccountTripRepositoryProvider>
     </AccountProvider>

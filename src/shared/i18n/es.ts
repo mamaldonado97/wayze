@@ -242,10 +242,12 @@ export const es = {
       carDayTripArrivalTimeHint: 'Cuando llegas al destino.',
       carDayTripDepartureTimeHint: 'Cuando emprendes la vuelta.',
       accommodationAddress: 'Dirección del alojamiento',
-      accommodationAddressHint: 'Calle, número y ciudad: así la IA puede situarlo en el mapa.',
+      accommodationAddressHint:
+        'Escribe el nombre o la calle y elige una sugerencia: así queda situado en el mapa.',
       startingPoint: 'Punto de llegada (opcional)',
       startingPointHint:
         'Dónde dejas el coche o empiezas la ruta. Si lo dejas vacío, la IA buscará un aparcamiento.',
+      airportHint: 'Escribe la ciudad, el nombre o el código (LIS) y elige el aeropuerto.',
       travelerCount: 'Viajeros',
       luggage: 'Equipaje',
       pace: 'Ritmo',
@@ -259,6 +261,17 @@ export const es = {
       includesDayTrips: 'Incluir excursiones fuera de la ciudad',
       diet: 'Dieta o alergias (opcional)',
       ticketPolicy: 'Cuándo merece la pena pagar una entrada',
+    },
+    placeSearch: {
+      searching: 'Buscando…',
+      noResults: 'Sin sugerencias: puedes dejarla tal cual la has escrito.',
+      offline: 'Sin conexión no hay sugerencias: escribe la dirección completa.',
+      unavailable: 'Ahora no se pueden sugerir direcciones: escribe la dirección completa.',
+      noAirports: 'Ningún aeropuerto coincide: puedes dejarlo tal cual lo has escrito.',
+      suggestionCount: (count: number) =>
+        count === 1 ? '1 sugerencia.' : `${String(count)} sugerencias.`,
+      located: 'Situado en el mapa.',
+      addressAttribution: 'Sugerencias de Photon · © colaboradores de OpenStreetMap',
     },
     travelModeOptions: { flight: 'En avión', car: 'En coche' },
     luggageOptions: { carryOnOnly: 'Solo equipaje de mano', checkedBag: 'Maleta facturada' },

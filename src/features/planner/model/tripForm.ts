@@ -9,6 +9,7 @@ import {
 } from '../../../domain/schedule';
 import {
   isDayTrip,
+  type Coordinates,
   type LuggageKind,
   type PlannedTravel,
   type TravelMode,
@@ -24,6 +25,8 @@ import { fail, succeed, type Result } from '../../../shared/lib';
  */
 export const MAXIMUM_PLANNED_DAYS = 14;
 const MAXIMUM_TRAVELERS = 20;
+
+const coordinatesSchema = z.object({ latitude: z.number(), longitude: z.number() });
 
 /** The form exactly as typed, so a half-filled form can be kept as a draft. */
 export const tripFormValuesSchema = z.object({
@@ -42,7 +45,10 @@ export const tripFormValuesSchema = z.object({
   departureTime: z.string().catch(''),
   departureAirport: z.string().catch(''),
   accommodationAddress: z.string().catch(''),
+  /** Where the address picked from the suggestions is; `null` once it is typed by hand. */
+  accommodationCoordinates: coordinatesSchema.nullable().catch(null),
   startingPoint: z.string().catch(''),
+  startingPointCoordinates: coordinatesSchema.nullable().catch(null),
   restDates: z.array(z.string()).catch([]),
   mustSee: z.string().catch(''),
   avoid: z.string().catch(''),
@@ -69,6 +75,18 @@ export function createEmptyTripForm(): TripFormValues {
 }
 
 /**
+ * An address typed by hand is no longer the suggestion that was picked, so
+ * its coordinates are dropped unless the change brings new ones.
+ */
+function dropStaleCoordinates(changes: Partial<TripFormValues>): Partial<TripFormValues> {
+  return {
+    ...(changes.accommodationAddress === undefined ? {} : { accommodationCoordinates: null }),
+    ...(changes.startingPoint === undefined ? {} : { startingPointCoordinates: null }),
+    ...changes,
+  };
+}
+
+/**
  * Applies a change to the form. The arrival and departure dates follow the trip's first and
  * last day while they are empty or still equal to them, so they only need
  * typing when they fall on other days.
@@ -77,7 +95,7 @@ export function applyTripFormChanges(
   values: TripFormValues,
   changes: Partial<TripFormValues>,
 ): TripFormValues {
-  const updated = { ...values, ...changes };
+  const updated = { ...values, ...dropStaleCoordinates(changes) };
   const isArrivalFollowingStart =
     values.arrivalDate === '' || values.arrivalDate === values.startDate;
   const isDepartureFollowingEnd =
@@ -223,6 +241,15 @@ function toPlannedTravel(values: TripFormValues): PlannedTravel {
   };
 }
 
+/** Where the trip's base is, if its address was picked from the suggestions. */
+function readBaseCoordinates(values: TripFormValues): Coordinates | undefined {
+  if (!isFormDayTrip(values)) {
+    return values.accommodationCoordinates ?? undefined;
+  }
+  const hasStartingPoint = canGiveStartingPoint(values) && values.startingPoint.trim() !== '';
+  return hasStartingPoint ? (values.startingPointCoordinates ?? undefined) : undefined;
+}
+
 function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
   const tripDates = listFormTripDates(values);
   return {
@@ -237,6 +264,7 @@ function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
     startingPointAddress: canGiveStartingPoint(values)
       ? optionalText(values.startingPoint)
       : undefined,
+    baseCoordinates: readBaseCoordinates(values),
     pace: values.pace,
     // Rest days left over from other dates are dropped rather than reported.
     restDates: tripDates.filter((date) => values.restDates.includes(date)),

@@ -61,6 +61,8 @@ export interface PlanStructureOptions {
   readonly travelMode: TravelMode;
   /** On a day trip by car, `aloj_lat` and `aloj_lng` are the starting point's or the car park's. */
   readonly base: TripBase;
+  /** The traveller picked the base's address from the suggestions: the AI need not place it. */
+  readonly isBaseLocated: boolean;
 }
 
 const BASE_COORDINATES_HINT: Readonly<Record<TripBase, string>> = {
@@ -104,11 +106,16 @@ const ACCOMMODATION_FIELD_NAMES: readonly (keyof typeof planTripRecord.fields)[]
 ];
 
 /** By car there is no airport; on a day trip by plane, no accommodation nor car park either. */
+/**
+ * By car there is no airport; the base needs no coordinates when the form
+ * already has them, or when there is no base (a day trip by plane).
+ */
 function listOmittedTripFieldNames(options: PlanStructureOptions): readonly string[] {
-  if (options.travelMode === 'car') {
-    return AIRPORT_FIELD_NAMES;
-  }
-  return options.base === 'none' ? ACCOMMODATION_FIELD_NAMES : [];
+  const isBaseKnown = options.isBaseLocated || options.base === 'none';
+  return [
+    ...(options.travelMode === 'car' ? AIRPORT_FIELD_NAMES : []),
+    ...(isBaseKnown ? ACCOMMODATION_FIELD_NAMES : []),
+  ];
 }
 
 const DAY = documentRecord({

@@ -1,4 +1,5 @@
 import type { TripFormErrors, TripFormValues } from '../model/tripForm';
+import { AirportField } from './AirportField';
 import { FormField } from './FormField';
 import styles from './planner.module.css';
 
@@ -62,18 +63,14 @@ export function JourneyEndFields({
         </FormField>
       </div>
       {labels.airport !== undefined && (
-        <FormField label={labels.airport} error={errors[fieldNames.airport]}>
-          {(control) => (
-            <input
-              {...control}
-              type="text"
-              value={values[fieldNames.airport]}
-              onChange={(event) => {
-                onChange({ [fieldNames.airport]: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
+        <AirportField
+          label={labels.airport}
+          error={errors[fieldNames.airport]}
+          value={values[fieldNames.airport]}
+          onChange={(text) => {
+            onChange({ [fieldNames.airport]: text });
+          }}
+        />
       )}
     </>
   );

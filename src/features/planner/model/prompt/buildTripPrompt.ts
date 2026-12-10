@@ -10,6 +10,7 @@ import {
   type TripPace,
   type TripRequest,
 } from '../../../../domain/trip';
+import { buildCoordinatesQuery } from '../../../../domain/routing';
 import { luggageEnum, PLAN_FORMAT, tripPaceEnum } from '../../../../schema';
 import { describePlanStructure, type PlanStructureOptions } from './planFieldGuide';
 
@@ -32,6 +33,13 @@ function describeFlight(flight: PlannedFlight): string {
   return `${formatDateTime(flight.dateTime)}, ${flight.airport}`;
 }
 
+/** The base's address, with its coordinates when the traveller picked it from the suggestions. */
+function describeBaseAddress(address: string, request: TripRequest): string {
+  return request.baseCoordinates === undefined
+    ? address
+    : `${address} (coordenadas ${buildCoordinatesQuery(request.baseCoordinates)})`;
+}
+
 /** Luggage, arrival and departure: by car there is no airport and luggage stays in the car. */
 function describeTravelData(request: TripRequest): string[] {
   const { travel } = request;
@@ -43,7 +51,7 @@ function describeTravelData(request: TripRequest): string[] {
       `- ${hasAccommodation ? 'Llegada al alojamiento' : 'Llegada al destino'}: ${formatDateTime(travel.arrival.dateTime)}`,
       `- ${hasAccommodation ? 'Salida del alojamiento' : 'Salida de vuelta'}: ${formatDateTime(travel.departure.dateTime)}`,
       ...(!hasAccommodation && startingPoint !== undefined
-        ? [`- Punto de llegada: ${startingPoint}`]
+        ? [`- Punto de llegada: ${describeBaseAddress(startingPoint, request)}`]
         : []),
     ];
   }
@@ -66,7 +74,7 @@ function describeTripData(request: TripRequest): string {
     `- Fechas: ${request.startDate} a ${request.endDate} (${String(dayCount)} ${dayCount === 1 ? 'día' : 'días'})`,
     `- Viajeros: ${String(request.travelerCount)}`,
     ...describeTravelData(request),
-    `- Alojamiento: ${request.accommodationAddress ?? NO_ACCOMMODATION}`,
+    `- Alojamiento: ${request.accommodationAddress === undefined ? NO_ACCOMMODATION : describeBaseAddress(request.accommodationAddress, request)}`,
     `- Ritmo: ${tripPaceEnum.format.serialize(request.pace)}`,
     `- Días sin actividades (solo llegada, salida o descanso): ${request.restDates.length > 0 ? request.restDates.join(', ') : 'ninguno'}`,
     `- Imprescindibles: ${orNotGiven(request.mustSee)}`,
@@ -218,7 +226,11 @@ function describeFinalChecks(travelMode: TravelMode): string {
  */
 export function buildTripPrompt(request: TripRequest): string {
   const travelMode = request.travel.mode;
-  const options: PlanStructureOptions = { travelMode, base: getTripBase(request) };
+  const options: PlanStructureOptions = {
+    travelMode,
+    base: getTripBase(request),
+    isBaseLocated: request.baseCoordinates !== undefined,
+  };
   return [
     'Eres un planificador de viajes meticuloso. Investiga el destino y devuelve el plan del viaje como un objeto JSON que una app leerá de forma automática. Todo dato debe estar contrastado con fuentes actuales: nunca inventes. Responde en español.',
     describeTripData(request),

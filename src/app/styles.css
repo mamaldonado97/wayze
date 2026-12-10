@@ -21,6 +21,7 @@
   --color-error-text: #a3302a;
   /* Keyboard focus: 3:1 or more against ivory, white and teal surroundings. */
   --color-focus: #2f6c68;
+  --shadow-popover: 0 6px 18px rgb(41 59 57 / 16%); /* suggestion lists over the content */
 
   /* The highlighted card ("Siguiente"). */
   --card-featured-background: #293b39;

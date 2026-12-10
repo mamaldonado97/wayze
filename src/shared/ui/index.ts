@@ -11,3 +11,4 @@ export { InstallBanner } from './InstallBanner';
 export { ScreenHeader } from './ScreenHeader';
 export { EmptyState, ErrorState, LoadingState, OfflineBanner } from './StatusViews';
 export { TabLinks, type TabLink } from './TabLinks';
+export { Combobox, type ComboboxControl, type ComboboxOption } from './Combobox';

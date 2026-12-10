@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
     "test:e2e": "playwright test",
+    "airports": "node scripts/generate-airports.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "deploy": "npm run build && firebase deploy --only hosting,firestore",
     "test:rules": "firebase emulators:exec --only firestore --project demo-easytravel \"vitest run --config vitest.rules.config.ts\""

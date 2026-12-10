@@ -93,11 +93,15 @@ function averageOf(values: readonly number[]): number {
 }
 
 /**
- * Where the accommodation is. Without the AI's coordinates, the middle of the
- * places to visit (or the arrival airport, with no places) stands in for it:
- * close enough for sunrise and sunset, and the trip says it is approximate.
+ * Where the accommodation (the trip's base) is: as picked in the form, or as
+ * the AI placed it. Without either, the middle of the places to visit (or the
+ * arrival airport, with no places) stands in for it: close enough for sunrise
+ * and sunset, and the trip says it is approximate.
  */
-function locateAccommodation(plan: ParsedPlan): AccommodationLocation {
+function locateAccommodation({ request, plan }: DerivationInput): AccommodationLocation {
+  if (request.aloj_lat !== undefined && request.aloj_lng !== undefined) {
+    return { coordinates: toCoordinates(request.aloj_lat, request.aloj_lng), isApproximate: false };
+  }
   const trip = plan.viaje;
   if (trip.aloj_lat !== undefined && trip.aloj_lng !== undefined) {
     return { coordinates: toCoordinates(trip.aloj_lat, trip.aloj_lng), isApproximate: false };
@@ -553,7 +557,7 @@ function buildRowPaths(params: {
  */
 export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStartTimeMissing[]> {
   const { request, plan } = input;
-  const accommodation = locateAccommodation(plan);
+  const accommodation = locateAccommodation(input);
   const overview = buildOverview(input, accommodation);
   const places = plan.lugares.map((place) => buildPlace(place, request.creada_en));
   const restaurants = plan.restaurantes.map((restaurant) =>

@@ -1,5 +1,5 @@
 import type { IsoDate, LocalDateTime } from '../schedule';
-import type { LuggageKind, TripPace } from './trip';
+import type { Coordinates, LuggageKind, TripPace } from './trip';
 
 /** A flight as the traveller enters it in the trip form. */
 export interface PlannedFlight {
@@ -43,6 +43,11 @@ export interface TripRequest {
    * (`getTripBase`); `undefined` lets the AI choose a car park.
    */
   readonly startingPointAddress: string | undefined;
+  /**
+   * Where the base (`getTripBase`) is, when its address was picked from the
+   * address suggestions; otherwise the AI places it.
+   */
+  readonly baseCoordinates: Coordinates | undefined;
   readonly pace: TripPace;
   /** Dates with nothing planned but arriving, leaving or resting. */
   readonly restDates: readonly IsoDate[];

@@ -9,6 +9,8 @@ import {
   createJsonListFormat,
   jsonBooleanFormat,
   jsonIsoDateFormat,
+  jsonLatitudeFormat,
+  jsonLongitudeFormat,
   jsonLocalDateTimeFormat,
   jsonTextFormat,
 } from './jsonFormats';
@@ -38,6 +40,9 @@ export const tripRequestRecord = defineJsonRecord({
   aloj_direccion: optionalField(jsonTextFormat),
   // Only on a day trip by car, and even then optional: without it the AI chooses a car park.
   punto_llegada: optionalField(jsonTextFormat),
+  // Where the accommodation (or the starting point) is, when picked from the address suggestions.
+  aloj_lat: optionalField(jsonLatitudeFormat),
+  aloj_lng: optionalField(jsonLongitudeFormat),
   ritmo: requiredField(createJsonEnumFormat(tripPaceEnum)),
   dias_sin_actividades: optionalField(
     createJsonListFormat(createListFormat(isoDateFormat, es.formats.isoDate), {
@@ -105,6 +110,10 @@ export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
     travel: toPlannedTravel(parsed),
     accommodationAddress: parsed.aloj_direccion,
     startingPointAddress: parsed.punto_llegada,
+    baseCoordinates:
+      parsed.aloj_lat === undefined || parsed.aloj_lng === undefined
+        ? undefined
+        : { latitude: parsed.aloj_lat, longitude: parsed.aloj_lng },
     pace: parsed.ritmo,
     restDates: parsed.dias_sin_actividades ?? [],
     mustSee: parsed.imprescindibles,
@@ -139,6 +148,8 @@ export function serializeTripRequest(request: TripRequest): Readonly<Record<stri
     ...serializeTravel(request.travel),
     aloj_direccion: request.accommodationAddress ?? null,
     punto_llegada: request.startingPointAddress ?? null,
+    aloj_lat: request.baseCoordinates?.latitude ?? null,
+    aloj_lng: request.baseCoordinates?.longitude ?? null,
     ritmo: tripPaceEnum.format.serialize(request.pace),
     dias_sin_actividades: request.restDates,
     imprescindibles: request.mustSee ?? null,
