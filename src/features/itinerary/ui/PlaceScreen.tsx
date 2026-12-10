@@ -4,15 +4,7 @@ import { useCurrentTrip } from '../../trips';
 import { useNow } from '../../../shared/hooks';
 import { es, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import {
-  Badge,
-  ButtonLink,
-  Card,
-  EmptyState,
-  FactList,
-  Icon,
-  ScreenHeader,
-} from '../../../shared/ui';
+import { Badge, ButtonLink, Card, EmptyState, FactList, ScreenHeader } from '../../../shared/ui';
 import { buildPlaceView } from '../model/placeView';
 import { GuideCard } from './GuideCard';
 import styles from './itinerary.module.css';
@@ -37,9 +29,6 @@ export function PlaceScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader title={place.name} backTo={backTo} titleSize="compact" />
-      <div className={styles.photoPlaceholder} role="img" aria-label={es.place.photoPlaceholder}>
-        <Icon name="pin" size={32} />
-      </div>
       <div className={styles.placeTags}>
         {view.tag !== undefined && <Badge tone={view.tag.tone}>{view.tag.label}</Badge>}
         {place.isIndoor && <Badge tone="neutral">{es.tags.indoor}</Badge>}

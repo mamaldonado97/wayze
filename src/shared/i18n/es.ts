@@ -446,7 +446,6 @@ export const es = {
   },
 
   place: {
-    photoPlaceholder: 'Sin foto',
     openToday: (hours: string) => `Abierto hoy ${hours}`,
     closedNow: (hours: string) => `Cerrado ahora · hoy ${hours}`,
     closedToday: 'Cerrado hoy',

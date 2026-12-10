@@ -232,15 +232,6 @@
 }
 
 /* Place detail */
-.photoPlaceholder {
-  display: grid;
-  place-items: center;
-  height: 160px;
-  border-radius: var(--radius-large);
-  background: var(--chip-exterior-background);
-  color: var(--chip-exterior-text);
-}
-
 .placeTags {
   display: flex;
   flex-wrap: wrap;
