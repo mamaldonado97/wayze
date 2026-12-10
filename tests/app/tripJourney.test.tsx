@@ -83,6 +83,17 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(screen.getByText(/^Siguiente · \d{2}:\d{2} · vie, 11 dic$/)).toBeInTheDocument();
   });
 
+  it('opens a place at the top of the page, not where the day was scrolled to', async () => {
+    await openSavedLisbonTrip();
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
+    const timeline = within(await screen.findByRole('list', { name: 'Paradas del día' }));
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+    fireEvent.click(timeline.getByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }));
+    await screen.findByRole('heading', { name: /Castelo de São Jorge/ });
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
   it('shows a day with its facts, stops, tags and transfers', async () => {
     await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));

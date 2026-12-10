@@ -50,8 +50,8 @@ function useDayChanges(currentTrip: CurrentTrip, date: IsoDate) {
 
   const dismissToast = useCallback(() => {
     setToastChangeId(undefined);
-    // So that going back and forth does not show it again.
-    void navigate(location.pathname, { replace: true, state: null });
+    // So that going back and forth does not show it again; the same screen, so it stays where it is.
+    void navigate(location.pathname, { replace: true, state: null, preventScrollReset: true });
   }, [navigate, location.pathname]);
 
   return {
