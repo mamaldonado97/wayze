@@ -64,6 +64,9 @@ export { getTripBase, getTripBaseAddress, type TripBase, type TripBaseSource } f
 export { isValidEmailAddress, normalizeEmailAddress } from './emailAddress';
 export { canEditTrip, canReplaceTripContent } from './tripRepository';
 export type {
+  DayChangeAddition,
+  DayChangeRemoval,
+  DayChangesReset,
   MealSelectionChange,
   BookingChange,
   ShareRole,

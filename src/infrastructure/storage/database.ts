@@ -19,6 +19,8 @@ export const storedTripRecordSchema = z.object({
   bookings: z
     .record(z.string(), z.object({ time: z.string().optional(), note: z.string().optional() }))
     .default({}),
+  // Day changes by date (ADR 0016), read leniently by readStoredDayChanges.
+  dayChanges: z.unknown().optional(),
   savedAt: z.string(),
 });
 export type StoredTripRecord = z.infer<typeof storedTripRecordSchema>;

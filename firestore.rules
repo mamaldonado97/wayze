@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Who can see and change what (docs/adr/0007-firebase-backend.md).
 //
-// trips/{tripId}                       a trip: owner, the validated prompt output, shared meal choices
+// trips/{tripId}                       a trip: owner, the validated prompt output, shared choices
+//                                      (meals, bookings, day changes)
 // trips/{tripId}/members/{email}       a person the trip is shared with, keyed by lowercase email
 // trips/{tripId}/userState/{userId}    one person's private state (visited stops)
 // invites/{code}                       a share link: knowing the code lets a signed-in user join
@@ -57,11 +58,12 @@ service cloud.firestore {
 
     function isValidTrip(data) {
       return data.keys().hasAll(['ownerId', 'ownerEmail', 'title', 'sourceText', 'mealSelections', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'ownerEmail', 'title', 'destination', 'startDate', 'endDate', 'schemaVersion', 'sourceText', 'mealSelections', 'bookings', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ownerEmail', 'title', 'destination', 'startDate', 'endDate', 'schemaVersion', 'sourceText', 'mealSelections', 'bookings', 'dayChanges', 'createdAt', 'updatedAt'])
         && data.title is string && data.title.size() <= 200
         && data.sourceText is string && data.sourceText.size() <= 900000
         && data.mealSelections is map
-        && (!('bookings' in data) || data.bookings is map);
+        && (!('bookings' in data) || data.bookings is map)
+        && (!('dayChanges' in data) || data.dayChanges is map);
     }
 
     match /trips/{tripId} {
@@ -75,13 +77,14 @@ service cloud.firestore {
         && isValidTrip(request.resource.data);
 
       // The owner may replace the trip (e.g. a corrected import); writers may only choose
-      // meals and mark reservations as booked.
+      // meals, mark reservations as booked and adjust the days (delays, stops skipped).
+      // Readers change nothing.
       allow update: if isValidTrip(request.resource.data) && (
         (isOwner(tripId)
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.ownerEmail == resource.data.ownerEmail
           && request.resource.data.createdAt == resource.data.createdAt)
-        || (isWriter(tripId) && changesOnly(['mealSelections', 'bookings', 'updatedAt']))
+        || (isWriter(tripId) && changesOnly(['mealSelections', 'bookings', 'dayChanges', 'updatedAt']))
       );
 
       allow delete: if isOwner(tripId);

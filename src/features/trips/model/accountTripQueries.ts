@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { parseIsoDate } from '../../../domain/schedule';
 import type { StoredTrip, TripRepository } from '../../../domain/trip';
 import { tripQueryKeys } from './tripQueries';
 import { useDeviceTripRepository, useTripRepository } from './TripRepositoryContext';
@@ -22,7 +23,7 @@ export function useTripLiveUpdates(tripId: string): void {
   );
 }
 
-/** Copies one device trip, with its meal choices and visited stops, into the account. */
+/** Copies one device trip, with its meal choices, bookings, day changes and visits, into the account. */
 async function uploadDeviceTrip(params: {
   readonly storedTrip: StoredTrip;
   readonly account: TripRepository;
@@ -42,6 +43,13 @@ async function uploadDeviceTrip(params: {
     ...Object.entries(storedTrip.bookings).map(([reservationId, booking]) =>
       account.setBooking({ tripId, reservationId, booking }),
     ),
+    // Started in order, so each day keeps its changes oldest first.
+    ...Object.entries(storedTrip.dayChanges).flatMap(([dateText, changes]) => {
+      const date = parseIsoDate(dateText);
+      return date.ok
+        ? changes.map((change) => account.addDayChange({ tripId, date: date.value, change }))
+        : [];
+    }),
   ]);
   await device.deleteTrip(storedTrip.tripId);
   return true;

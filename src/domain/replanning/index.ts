@@ -5,6 +5,15 @@ export {
   type DayDecisions,
   type StopMode,
 } from './dayAdjustments';
+export {
+  appendDayChange,
+  clearDayChanges,
+  findLastDayChange,
+  listDayAdjustments,
+  removeDayChange,
+  type DayChange,
+  type DayChangesByDate,
+} from './dayChanges';
 export { buildDayScheduleInput } from './dayScheduleInput';
 export { DELAY_STEP_MINUTES, getDelayContext, type DelayContext } from './delayEstimate';
 export {

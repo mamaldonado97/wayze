@@ -1,4 +1,5 @@
-// The trip format the AI answers in (ADR 0012): field formats, enums, ids and the v4 contracts.
+// The trip format the AI answers in (ADR 0012): field formats, enums, ids and the v4 contracts;
+// and how the travellers' stored day changes are read back (ADR 0016).
 export {
   GUIDE_SECTION_TOPICS_IN_ORDER,
   guideSectionTopicEnum,
@@ -36,4 +37,5 @@ export {
   type ColumnPresence,
   type SectionName,
 } from './sectionDefinition';
+export { readStoredDayChanges, toStoredDayChange, type StoredDayChange } from './storedDayChanges';
 export * from './v4';

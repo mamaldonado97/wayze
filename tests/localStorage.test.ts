@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { DayChange } from '../src/domain/replanning';
+import type { IsoDate } from '../src/domain/schedule';
 import { buildTripDocumentText, parseStoredTrip } from '../src/features/import';
 import {
   createImportDraftStore,
@@ -106,7 +108,36 @@ describe('trip repository on this device', () => {
     });
     const storedTrip = await createRepository({ database }).getTrip('old');
     expect(storedTrip?.visitedStopIds).toEqual([]);
+    expect(storedTrip?.dayChanges).toEqual({});
     expect(storedTrip?.storage).toEqual({ kind: 'device' });
+  });
+
+  it('keeps the changes made to each day, undoes one and clears a day', async () => {
+    const database = createTestDatabase();
+    const repository = createRepository({ database });
+    await repository.saveTrip(lisbonText);
+    const date = '2026-12-13' as IsoDate;
+    const change = (changeId: string, minutes: number): DayChange => ({
+      changeId,
+      createdAt: '2026-12-13T14:50:00Z',
+      createdBy: undefined,
+      adjustments: [{ kind: 'delay', stopId: '3-3', minutes }],
+    });
+    await repository.addDayChange({ tripId: 'trip-1', date, change: change('first', 10) });
+    await repository.addDayChange({ tripId: 'trip-1', date, change: change('second', 15) });
+    // Read again through a new repository, as after reopening the app.
+    const reopened = createRepository({ database });
+    expect((await reopened.getTrip('trip-1'))?.dayChanges).toEqual({
+      [date]: [change('first', 10), change('second', 15)],
+    });
+
+    await repository.removeDayChange({ tripId: 'trip-1', date, changeId: 'second' });
+    expect((await reopened.getTrip('trip-1'))?.dayChanges).toEqual({
+      [date]: [change('first', 10)],
+    });
+
+    await repository.clearDayChanges({ tripId: 'trip-1', date });
+    expect((await reopened.getTrip('trip-1'))?.dayChanges).toEqual({});
   });
 
   it('ignores rows that are corrupt or no longer validate, and deletes trips', async () => {

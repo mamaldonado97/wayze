@@ -1,10 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  appendDayChange,
+  clearDayChanges,
+  removeDayChange,
+  type DayAdjustment,
+  type DayChange,
+} from '../../../domain/replanning';
+import {
   applyBookingChange,
   applyStopVisitChange,
   readStoredBookings,
   type MealSelectionChange,
   type BookingChange,
+  type DayChangeAddition,
+  type DayChangeRemoval,
+  type DayChangesReset,
   type StopVisitChange,
   type StoredTrip,
   type TripSourceChange,
@@ -131,6 +141,52 @@ export function useSetStopVisited() {
     apply: (storedTrip, change) => ({
       ...storedTrip,
       visitedStopIds: applyStopVisitChange(storedTrip.visitedStopIds, change),
+    }),
+  });
+}
+
+/** A new change to a day, made now, with the adjustments of one tap. */
+export function createDayChange(adjustments: readonly DayAdjustment[]): DayChange {
+  return {
+    changeId: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    createdBy: undefined,
+    adjustments,
+  };
+}
+
+/** Adds a change to a day: a delay, or the stops chosen to recover time. */
+export function useAddDayChange() {
+  const repository = useTripRepository();
+  return useOptimisticTripChange<DayChangeAddition>({
+    save: (addition) => repository.addDayChange(addition),
+    apply: (storedTrip, { date, change }) => ({
+      ...storedTrip,
+      dayChanges: appendDayChange(storedTrip.dayChanges, { date, change }),
+    }),
+  });
+}
+
+/** Takes one change of a day back («Deshacer»). */
+export function useRemoveDayChange() {
+  const repository = useTripRepository();
+  return useOptimisticTripChange<DayChangeRemoval>({
+    save: (removal) => repository.removeDayChange(removal),
+    apply: (storedTrip, { date, changeId }) => ({
+      ...storedTrip,
+      dayChanges: removeDayChange(storedTrip.dayChanges, { date, changeId }),
+    }),
+  });
+}
+
+/** Takes every change of a day back («Volver al plan original»). */
+export function useClearDayChanges() {
+  const repository = useTripRepository();
+  return useOptimisticTripChange<DayChangesReset>({
+    save: (reset) => repository.clearDayChanges(reset),
+    apply: (storedTrip, { date }) => ({
+      ...storedTrip,
+      dayChanges: clearDayChanges(storedTrip.dayChanges, date),
     }),
   });
 }

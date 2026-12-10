@@ -24,11 +24,13 @@ import { z } from 'zod';
 import {
   readStoredBookings,
   toStoredBooking,
+  type DayChangeRemoval,
   type ShareRole,
   type StoredTrip,
   type Trip,
   type TripRepository,
 } from '../../domain/trip';
+import { readStoredDayChanges, toStoredDayChange } from '../../schema';
 import { fail, succeed } from '../../shared/lib';
 import type { AccountUser } from './accountSession';
 import { INVITES, MEMBERS, memberDocumentSchema, TRIPS, USER_STATE } from './firestoreCollections';
@@ -43,6 +45,8 @@ const tripDocumentSchema = z.object({
   bookings: z
     .record(z.string(), z.object({ time: z.string().optional(), note: z.string().optional() }))
     .default({}),
+  // By date: a list of changes each (ADR 0016), read leniently by readStoredDayChanges.
+  dayChanges: z.record(z.string(), z.array(z.unknown())).default({}),
   updatedAt: z.string(),
 });
 type TripDocument = z.infer<typeof tripDocumentSchema>;
@@ -127,6 +131,7 @@ export function createCloudTripRepository(
           sourceText: params.document.sourceText,
           mealSelections: params.document.mealSelections,
           bookings: readStoredBookings(params.document.bookings),
+          dayChanges: readStoredDayChanges(params.document.dayChanges),
           visitedStopIds: params.visitedStopIds,
           savedAt: params.document.updatedAt,
           storage: { kind: 'cloud', role: params.role, ownerEmail: params.document.ownerEmail },
@@ -181,6 +186,30 @@ export function createCloudTripRepository(
     await batch.commit();
   }
 
+  /**
+   * Removes one change of a day as it is stored, so that `arrayRemove` leaves
+   * alone whatever others added meanwhile. Works offline from the cached copy.
+   */
+  async function removeStoredDayChange({ tripId, date, changeId }: DayChangeRemoval) {
+    const parsed = tripDocumentSchema.safeParse(
+      (await readDocument(tripReference(tripId)))?.data(),
+    );
+    const storedChange = parsed.success
+      ? parsed.data.dayChanges[date]?.find(
+          (change) => z.object({ changeId: z.literal(changeId) }).safeParse(change).success,
+        )
+      : undefined;
+    if (storedChange !== undefined) {
+      await updateDoc(
+        tripReference(tripId),
+        new FieldPath('dayChanges', date),
+        arrayRemove(storedChange),
+        'updatedAt',
+        timestamp(),
+      );
+    }
+  }
+
   async function listTripIds(): Promise<string[]> {
     const [owned, sharedWithMe] = await Promise.all([
       getDocs(query(collection(firestore, TRIPS), where('ownerId', '==', user.uid))),
@@ -226,6 +255,7 @@ export function createCloudTripRepository(
         sourceText,
         mealSelections: {},
         bookings: {},
+        dayChanges: {},
         createdAt: now,
         updatedAt: now,
       };
@@ -237,6 +267,7 @@ export function createCloudTripRepository(
           sourceText,
           mealSelections: {},
           bookings: {},
+          dayChanges: {},
           visitedStopIds: [],
           savedAt: now,
           storage: { kind: 'cloud', role: 'owner', ownerEmail: user.email },
@@ -291,6 +322,38 @@ export function createCloudTripRepository(
           tripReference(tripId),
           new FieldPath('bookings', reservationId),
           booking === undefined ? deleteField() : toStoredBooking(booking),
+          'updatedAt',
+          timestamp(),
+        ),
+      );
+      return Promise.resolve();
+    },
+
+    // One array per date, written by field: arrayUnion keeps changes others add at the same time.
+    addDayChange: ({ tripId, date, change }) => {
+      queueWrite(
+        updateDoc(
+          tripReference(tripId),
+          new FieldPath('dayChanges', date),
+          arrayUnion(toStoredDayChange({ ...change, createdBy: change.createdBy ?? user.email })),
+          'updatedAt',
+          timestamp(),
+        ),
+      );
+      return Promise.resolve();
+    },
+
+    removeDayChange: (removal) => {
+      queueWrite(removeStoredDayChange(removal));
+      return Promise.resolve();
+    },
+
+    clearDayChanges: ({ tripId, date }) => {
+      queueWrite(
+        updateDoc(
+          tripReference(tripId),
+          new FieldPath('dayChanges', date),
+          deleteField(),
           'updatedAt',
           timestamp(),
         ),

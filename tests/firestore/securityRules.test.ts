@@ -206,6 +206,30 @@ describe('changing trips', () => {
     );
   });
 
+  it('lets a writer adjust the days, as a map, and a reader not', async () => {
+    const dayChange = {
+      changeId: 'change-1',
+      createdAt: '2026-12-13T14:50:00Z',
+      createdBy: luis.email,
+      adjustments: [{ kind: 'delay', stopId: '3-4', minutes: 25 }],
+    };
+    await assertSucceeds(
+      updateDoc(doc(databaseFor(luis), 'trips', TRIP_ID), {
+        'dayChanges.2026-12-13': [dayChange],
+        updatedAt: '2026-12-13T14:50:00Z',
+      }),
+    );
+    await assertSucceeds(updateDoc(doc(databaseFor(ana), 'trips', TRIP_ID), { dayChanges: {} }));
+    await assertFails(
+      updateDoc(doc(databaseFor(luis), 'trips', TRIP_ID), { dayChanges: [dayChange] }),
+    );
+    await assertFails(
+      updateDoc(doc(databaseFor(marta), 'trips', TRIP_ID), {
+        'dayChanges.2026-12-13': [dayChange],
+      }),
+    );
+  });
+
   it('lets a writer choose meals and nothing else', async () => {
     const database = databaseFor(luis);
     await assertSucceeds(

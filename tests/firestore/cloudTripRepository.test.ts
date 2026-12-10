@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { IsoDate } from '../../src/domain/schedule';
 import type { TripRepository } from '../../src/domain/trip';
 import { buildTripDocumentText, parseStoredTrip } from '../../src/features/import';
 import { createCloudTripRepository, type AccountUser } from '../../src/infrastructure/firebase';
@@ -177,6 +178,68 @@ describe('the account trip repository against firestore.rules', () => {
     expect((await repositoryFor(ana).repository.getTrip(owner.tripId))?.bookings).toEqual({
       'Reserva la cena. Sábado': { time: undefined, note: 'Mesa para 2' },
     });
+  });
+
+  it('shares day changes, keeps those made at the same time and undoes one', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'writer');
+    const member = repositoryFor(luis);
+    const date = '2026-12-13' as IsoDate;
+    const delay = {
+      changeId: 'delay',
+      createdAt: NOW.toISOString(),
+      createdBy: undefined,
+      adjustments: [{ kind: 'delay', stopId: '3-3', minutes: 25 }] as const,
+    };
+    const recovery = {
+      changeId: 'recovery',
+      createdAt: NOW.toISOString(),
+      createdBy: undefined,
+      adjustments: [
+        { kind: 'stopMode', stopId: '3-6', mode: 'passingBy' },
+        { kind: 'stopMode', stopId: '3-7', mode: 'skipped' },
+      ] as const,
+    };
+
+    // Each person writes only their own change: the other one is kept, in the order they arrive.
+    await member.repository.addDayChange({ tripId: owner.tripId, date, change: delay });
+    await waitForPendingWrites(member.firestore);
+    await owner.repository.addDayChange({ tripId: owner.tripId, date, change: recovery });
+    await waitForPendingWrites(owner.firestore);
+    expect([...member.errors, ...owner.errors]).toEqual([]);
+    expect((await owner.repository.getTrip(owner.tripId))?.dayChanges).toEqual({
+      [date]: [
+        { ...delay, createdBy: luis.email },
+        { ...recovery, createdBy: ana.email },
+      ],
+    });
+
+    await member.repository.removeDayChange({ tripId: owner.tripId, date, changeId: 'recovery' });
+    await waitForPendingWrites(member.firestore);
+    await expect
+      .poll(async () => (await owner.repository.getTrip(owner.tripId))?.dayChanges[date])
+      .toEqual([{ ...delay, createdBy: luis.email }]);
+
+    await owner.repository.clearDayChanges({ tripId: owner.tripId, date });
+    await waitForPendingWrites(owner.firestore);
+    expect((await member.repository.getTrip(owner.tripId))?.dayChanges).toEqual({});
+  });
+
+  it('does not let a reader adjust the days', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'reader');
+    const reader = repositoryFor(luis);
+    await reader.repository.addDayChange({
+      tripId: owner.tripId,
+      date: '2026-12-13' as IsoDate,
+      change: {
+        changeId: 'delay',
+        createdAt: NOW.toISOString(),
+        createdBy: undefined,
+        adjustments: [],
+      },
+    });
+    await expect.poll(() => reader.errors.length).toBe(1);
   });
 
   it('does not let a reader choose meals', async () => {

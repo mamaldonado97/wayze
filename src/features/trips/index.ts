@@ -1,8 +1,12 @@
 // Public API of the trips feature. Other modules may only import from this file.
 export { buildTripCardModel, type TripCardModel } from './model/tripCard';
 export {
+  createDayChange,
   tripQueryKeys,
+  useAddDayChange,
+  useClearDayChanges,
   useDeleteTrip,
+  useRemoveDayChange,
   useReplaceTripSource,
   useSaveTrip,
   useSelectMealOption,

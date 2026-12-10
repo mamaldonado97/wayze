@@ -1,4 +1,10 @@
 import {
+  appendDayChange,
+  clearDayChanges,
+  removeDayChange,
+  type DayChangesByDate,
+} from '../../domain/replanning';
+import {
   applyBookingChange,
   applyStopVisitChange,
   readStoredBookings,
@@ -6,6 +12,7 @@ import {
   type Trip,
   type TripRepository,
 } from '../../domain/trip';
+import { readStoredDayChanges } from '../../schema';
 import { fail, succeed } from '../../shared/lib';
 import { storedTripRecordSchema, type EasyTravelDatabase, type StoredTripRecord } from './database';
 
@@ -41,6 +48,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
       sourceText: record.data.sourceText,
       mealSelections: record.data.mealSelections,
       bookings: readStoredBookings(record.data.bookings),
+      dayChanges: readStoredDayChanges(record.data.dayChanges),
       visitedStopIds: record.data.visitedStopIds,
       savedAt: record.data.savedAt,
       storage: { kind: 'device' },
@@ -50,6 +58,19 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
   async function readRecord(tripId: string): Promise<StoredTripRecord | undefined> {
     const record = storedTripRecordSchema.safeParse(await database.trips.get(tripId));
     return record.success ? record.data : undefined;
+  }
+
+  async function changeDays(
+    tripId: string,
+    change: (dayChanges: DayChangesByDate) => DayChangesByDate,
+  ): Promise<void> {
+    const record = await readRecord(tripId);
+    if (record !== undefined) {
+      await database.trips.put({
+        ...record,
+        dayChanges: change(readStoredDayChanges(record.dayChanges)),
+      });
+    }
   }
 
   return {
@@ -86,6 +107,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
         mealSelections: {},
         visitedStopIds: [],
         bookings: {},
+        dayChanges: {},
         savedAt: timestamp(),
       };
       await database.trips.put(record);
@@ -113,6 +135,12 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
         });
       }
     },
+    addDayChange: ({ tripId, date, change }) =>
+      changeDays(tripId, (dayChanges) => appendDayChange(dayChanges, { date, change })),
+    removeDayChange: ({ tripId, date, changeId }) =>
+      changeDays(tripId, (dayChanges) => removeDayChange(dayChanges, { date, changeId })),
+    clearDayChanges: ({ tripId, date }) =>
+      changeDays(tripId, (dayChanges) => clearDayChanges(dayChanges, date)),
     setStopVisited: async (change) => {
       const record = await readRecord(change.tripId);
       if (record !== undefined) {

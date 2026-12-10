@@ -1,6 +1,6 @@
 # 0016 · Reservas con hora y replanificación del día
 
-- **Estado:** en curso (fase 1 de 4: dominio)
+- **Estado:** en curso (fases 1 y 2 de 4: dominio y persistencia)
 - **Fecha:** 2026-12-10
 
 ## Contexto
@@ -25,8 +25,18 @@ El itinerario planifica una parada a una hora, pero la reserva real es a otra, y
 - **La parada en curso** la da el reloj del destino. Si quien viaja ya ha marcado visitas ese día, es la primera sin marcar que el reloj ha pasado.
 - **Avisos de horario:** solo de lo que la replanificación ha movido. El plan importado ya se aceptó.
 - **Imprescindibles:** el plan aún no los marca (`isMustSee` es siempre falso). Se añadirán a `lugares` en la fase 4, junto a `franjas_reserva`.
+- **Persistencia (fase 2):**
+  - `StoredTrip.dayChanges` guarda los cambios de cada día. Un `DayChange` reúne los ajustes de un toque (un retraso, o las paradas elegidas para recuperar tiempo), con `changeId`, `createdAt` y `createdBy`, y se deshace entero.
+  - El repositorio ofrece `addDayChange`, `removeDayChange` y `clearDayChanges`.
+  - En Firestore se guardan en `dayChanges.<fecha>`, una lista por día. Añadir usa `arrayUnion`; deshacer usa `arrayRemove` del cambio tal como está guardado. Así no se pisa lo que otra persona añade a la vez, y funciona sin conexión desde la copia local.
+  - `createdBy` lo pone el repositorio con el correo de la cuenta.
+  - Los editores y el propietario pueden escribirlos; los lectores no (`firestore.rules`).
+  - Al subir un viaje del dispositivo a la cuenta, sus cambios van con él.
+- **Lectura tolerante** (`readStoredDayChanges`, en `schema/`, que usan los dos repositorios): un cambio que no se entiende, por ejemplo uno escrito por una versión más nueva, se descarta sin dejar el viaje ilegible.
+- **El orden** de los cambios es el de llegada al servidor, no el del reloj de cada móvil.
 
 ## Consecuencias
 
-- Pendiente: persistencia (fase 2), interfaz (fase 3), y prompt y validador (fase 4).
+- Hay que desplegar las reglas nuevas: `npx firebase deploy --only firestore`.
+- Pendiente: interfaz (fase 3), y prompt y validador (fase 4).
 - `stopId` sigue siendo `día-orden`, como en las comidas elegidas: si una corrección reordena las paradas, los ajustes de ese día pueden quedar en otra parada.

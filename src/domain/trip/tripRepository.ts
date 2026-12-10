@@ -1,4 +1,6 @@
 import type { Result } from '../../shared/lib';
+import type { DayChange, DayChangesByDate } from '../replanning';
+import type { IsoDate } from '../schedule';
 import type { MealSelections } from './itineraryQueries';
 import type { Booking, Bookings } from './reservations';
 import type { Trip } from './trip';
@@ -23,6 +25,8 @@ export interface StoredTrip {
   readonly mealSelections: MealSelections;
   /** Reservations already made (see `listReservations`). Shared with everyone on the trip. */
   readonly bookings: Bookings;
+  /** How the days were adjusted (delays, stops seen on the way or skipped). Shared. */
+  readonly dayChanges: DayChangesByDate;
   /** Stops the traveller ticked off as visited, by `paradaId`. Private to each person. */
   readonly visitedStopIds: readonly string[];
   /** ISO timestamp of the last time this copy was saved or synchronised. */
@@ -64,6 +68,26 @@ export interface StopVisitChange {
   readonly isVisited: boolean;
 }
 
+/** Adds a change to a day of the trip. */
+export interface DayChangeAddition {
+  readonly tripId: string;
+  readonly date: IsoDate;
+  readonly change: DayChange;
+}
+
+/** Takes one change back («Deshacer»). */
+export interface DayChangeRemoval {
+  readonly tripId: string;
+  readonly date: IsoDate;
+  readonly changeId: string;
+}
+
+/** Takes every change of a day back («Volver al plan original»). */
+export interface DayChangesReset {
+  readonly tripId: string;
+  readonly date: IsoDate;
+}
+
 /**
  * Where trips live: this device, or the signed-in user's account. Reads
  * answer from this device straight away, also offline.
@@ -84,6 +108,14 @@ export interface TripRepository {
   setStopVisited(change: StopVisitChange): Promise<void>;
   setBooking(change: BookingChange): Promise<void>;
   /**
+   * Day changes are shared, like bookings: whoever can edit the trip makes
+   * them, and each one is added or removed on its own so that changes made at
+   * the same time by others are kept.
+   */
+  addDayChange(addition: DayChangeAddition): Promise<void>;
+  removeDayChange(removal: DayChangeRemoval): Promise<void>;
+  clearDayChanges(reset: DayChangesReset): Promise<void>;
+  /**
    * Calls `onChange` whenever the trip changes elsewhere (another device, a
    * member of the trip), with `undefined` if it stops being available.
    * Only repositories with live data offer it.
@@ -96,7 +128,7 @@ export interface TripRepository {
 
 /**
  * Whether this person may change what everyone on the trip shares: meal
- * choices and reservations. Someone who can only look cannot.
+ * choices, reservations and day changes. Someone who can only look cannot.
  */
 export function canEditTrip(storage: TripStorage): boolean {
   return storage.kind === 'device' || storage.role !== 'reader';

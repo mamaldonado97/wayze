@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DayChange } from '../../src/domain/replanning';
+import type { IsoDate } from '../../src/domain/schedule';
 import { getStopId } from '../../src/domain/trip';
 import { parseStoredTrip } from '../../src/features/import';
 import { createTripRepository, type EasyTravelDatabase } from '../../src/infrastructure/storage';
@@ -114,7 +116,7 @@ describe('trips in the account', () => {
 });
 
 describe('uploading device trips to the account', () => {
-  it('moves them with their meal choices, reservations and visited stops', async () => {
+  it('moves them with their meal choices, reservations, day changes and visited stops', async () => {
     const database = createTestDatabase();
     const { device, tripId } = await saveDeviceTrip(database);
     const stopId = findBreakfastStopId();
@@ -125,6 +127,13 @@ describe('uploading device trips to the account', () => {
       reservationId: 'L11',
       booking: { time: '10:30', note: undefined },
     });
+    const dayChange: DayChange = {
+      changeId: 'delay',
+      createdAt: '2026-12-13T14:50:00Z',
+      createdBy: undefined,
+      adjustments: [{ kind: 'delay', stopId: '3-3', minutes: 25 }],
+    };
+    await device.addDayChange({ tripId, date: '2026-12-13' as IsoDate, change: dayChange });
     const { services, cloud } = signedInAs(ANA);
     renderApp('/', { database, accountServices: services });
 
@@ -140,6 +149,9 @@ describe('uploading device trips to the account', () => {
     expect(uploaded?.mealSelections).toEqual({ [stopId]: 'R02' });
     expect(uploaded?.visitedStopIds.get(ANA.uid)).toEqual([stopId]);
     expect(uploaded?.bookings).toEqual({ L11: { time: '10:30' } });
+    expect(uploaded?.dayChanges).toEqual({
+      '2026-12-13': [{ ...dayChange, createdBy: ANA.email }],
+    });
   });
 
   it('is not offered without an account', async () => {

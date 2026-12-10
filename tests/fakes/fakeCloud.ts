@@ -1,4 +1,10 @@
 import {
+  appendDayChange,
+  clearDayChanges,
+  removeDayChange,
+  type DayChangesByDate,
+} from '../../src/domain/replanning';
+import {
   applyBookingChange,
   applyStopVisitChange,
   readStoredBookings,
@@ -20,6 +26,7 @@ interface CloudTrip {
   sourceText: string;
   mealSelections: Record<string, string>;
   bookings: Record<string, StoredBooking>;
+  dayChanges: DayChangesByDate;
   updatedAt: string;
   /** Email → role, as the `members` subcollection. */
   readonly members: Map<string, ShareRole>;
@@ -90,6 +97,7 @@ export function newCloudTrip(owner: AccountUser, sourceText: string): CloudTrip 
     sourceText,
     mealSelections: {},
     bookings: {},
+    dayChanges: {},
     updatedAt: FIXED_TIMESTAMP,
     members: new Map(),
     visitedStopIds: new Map(),
@@ -120,10 +128,22 @@ function createFakeCloudRepository(params: {
       sourceText: cloudTrip.sourceText,
       mealSelections: { ...cloudTrip.mealSelections },
       bookings: readStoredBookings(cloudTrip.bookings),
+      dayChanges: cloudTrip.dayChanges,
       visitedStopIds: [...(cloudTrip.visitedStopIds.get(user.uid) ?? [])],
       savedAt: cloudTrip.updatedAt,
       storage: { kind: 'cloud', role, ownerEmail: cloudTrip.ownerEmail },
     };
+  }
+
+  /** Shared changes, which only the owner and writers may make (firestore.rules). */
+  function changeAsEditor(tripId: string, change: (trip: CloudTrip) => void): Promise<void> {
+    const trip = cloud.trips.get(tripId);
+    const role = trip === undefined ? undefined : roleOf(trip);
+    if (trip !== undefined && (role === 'owner' || role === 'writer')) {
+      change(trip);
+      cloud.notify(tripId);
+    }
+    return Promise.resolve();
   }
 
   function listTrips() {
@@ -186,6 +206,21 @@ function createFakeCloudRepository(params: {
       }
       return Promise.resolve();
     },
+    addDayChange: ({ tripId, date, change }) =>
+      changeAsEditor(tripId, (trip) => {
+        trip.dayChanges = appendDayChange(trip.dayChanges, {
+          date,
+          change: { ...change, createdBy: change.createdBy ?? user.email },
+        });
+      }),
+    removeDayChange: ({ tripId, date, changeId }) =>
+      changeAsEditor(tripId, (trip) => {
+        trip.dayChanges = removeDayChange(trip.dayChanges, { date, changeId });
+      }),
+    clearDayChanges: ({ tripId, date }) =>
+      changeAsEditor(tripId, (trip) => {
+        trip.dayChanges = clearDayChanges(trip.dayChanges, date);
+      }),
     setStopVisited: (change) => {
       const trip = cloud.trips.get(change.tripId);
       if (trip !== undefined && roleOf(trip) !== undefined) {
