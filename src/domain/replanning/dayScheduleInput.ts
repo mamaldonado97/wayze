@@ -118,8 +118,7 @@ function buildPlannedStop(
     coordinates: getStopCoordinates(context.trip, stop, context.mealSelections),
     openingIntervals: getStopOpeningIntervals(context, stop),
     recommendation: place?.recommendation,
-    // The plan does not mark must-see places yet.
-    isMustSee: false,
+    isMustSee: place?.isMustSee ?? false,
     hasBooking: findStopBooking(context, stop) !== undefined,
     mealAlternatives: stop.kind === 'meal' ? listMealAlternatives(context, stop) : [],
   };

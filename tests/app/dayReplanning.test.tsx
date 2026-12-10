@@ -76,6 +76,11 @@ describe('Voy con retraso', () => {
     const jeronimos = within(screen.getByRole('group', { name: `Qué hacer con ${JERONIMOS}` }));
     expect(jeronimos.getByRole('button', { name: /^De paso/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Ajustar igualmente' })).toBeInTheDocument();
+    // A must-see can still be skipped, but the screen says what it is.
+    fireEvent.click(jeronimos.getByRole('button', { name: /^Saltar/ }));
+    expect(screen.getByText('Es uno de vuestros imprescindibles.')).toBeInTheDocument();
+    fireEvent.click(jeronimos.getByRole('button', { name: /^Visitar/ }));
+    expect(screen.queryByText('Es uno de vuestros imprescindibles.')).not.toBeInTheDocument();
 
     fireEvent.click(
       within(screen.getByRole('group', { name: `Qué hacer con ${PASTEIS}` })).getByRole('button', {
@@ -128,6 +133,16 @@ describe('a booking at another time', () => {
         name: `Hora y nota de la reserva de ${JERONIMOS} (opcionales)`,
       }),
     );
+    // The monastery books by 30-minute slots: the one nearest to the plan is offered.
+    expect(
+      editor.getByText(
+        'Se reserva por franjas de 30 min: la más cercana a lo planificado es a las 14:00.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(editor.getByRole('button', { name: 'Usar las 14:00' }));
+    expect(editor.getByLabelText('Hora')).toHaveValue('14:00');
+    expect(editor.queryByRole('button', { name: 'Usar las 14:00' })).not.toBeInTheDocument();
+
     fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });
     expect(editor.getByText('30 min más tarde de lo planificado.')).toBeInTheDocument();
 

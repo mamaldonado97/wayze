@@ -164,3 +164,16 @@
   margin: 0;
   color: var(--color-error-text);
 }
+
+.slotSuggestion {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-medium);
+  background: var(--color-tint-background);
+}
+
+.slotText {
+  margin: 0;
+  color: var(--color-primary-text);
+}

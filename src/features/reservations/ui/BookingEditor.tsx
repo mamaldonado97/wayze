@@ -2,7 +2,7 @@ import { useId, useState, type SubmitEvent } from 'react';
 import type { Booking } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import { Button, ButtonLink, Icon } from '../../../shared/ui';
-import { describeBookingTimeChange } from '../model/reservationsView';
+import { describeBookingTimeChange, type SuggestedSlot } from '../model/reservationsView';
 import styles from './reservations.module.css';
 
 interface BookingEditorProps {
@@ -16,6 +16,8 @@ interface BookingEditorProps {
   readonly onSecondary: () => void;
   /** The time the itinerary planned: a different time shows how much it moves. */
   readonly plannedTime: string | undefined;
+  /** For a place that books by slots: offered until the time is that slot. */
+  readonly suggestedSlot: SuggestedSlot | undefined;
   /** «Ver cómo queda el día» for the typed time and note. */
   readonly buildPreviewLink: (booking: { readonly time: string; readonly note?: string }) => string;
 }
@@ -75,6 +77,21 @@ export function BookingEditor(props: BookingEditorProps) {
           />
         </label>
       </div>
+      {props.suggestedSlot !== undefined && props.suggestedSlot.time !== time && (
+        <div className={styles.slotSuggestion}>
+          <p className={styles.slotText}>{props.suggestedSlot.text}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (props.suggestedSlot !== undefined) {
+                setTime(props.suggestedSlot.time);
+              }
+            }}
+          >
+            {es.reservations.useSlot(props.suggestedSlot.time)}
+          </Button>
+        </div>
+      )}
       {timeChange !== undefined && (
         <div className={styles.timeChange}>
           <p id={changeId} className={styles.timeChangeText}>

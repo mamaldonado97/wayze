@@ -24,7 +24,7 @@ El itinerario planifica una parada a una hora, pero la reserva real es a otra, y
 - **Sugerencia:** antes ver de paso que saltar, y antes gratis que exterior y que de pago. Los imprescindibles nunca se sugieren. A igual pérdida, la parada que menos visita quita. Con «la que más ahorra», el plan habría sugerido saltar la parada más larga del día.
 - **La parada en curso** la da el reloj del destino. Si quien viaja ya ha marcado visitas ese día, es la primera sin marcar que el reloj ha pasado.
 - **Avisos de horario:** solo de lo que la replanificación ha movido. El plan importado ya se aceptó.
-- **Imprescindibles:** el plan aún no los marca (`isMustSee` es siempre falso). Se añadirán a `lugares` en la fase 4, junto a `franjas_reserva`.
+- **Imprescindibles:** los marca la IA con `imprescindible` en `lugares` (fase 4). Nunca se sugieren para saltar; si quien viaja los salta igualmente, «Recuperar tiempo» se lo recuerda.
 - **Persistencia (fase 2):**
   - `StoredTrip.dayChanges` guarda los cambios de cada día. Un `DayChange` reúne los ajustes de un toque (un retraso, o las paradas elegidas para recuperar tiempo), con `changeId`, `createdAt` y `createdBy`, y se deshace entero.
   - El repositorio ofrece `addDayChange`, `removeDayChange` y `clearDayChanges`.
@@ -41,9 +41,12 @@ El itinerario planifica una parada a una hora, pero la reserva real es a otra, y
   - El retraso y lo elegido para recuperarlo se guardan como un solo cambio, y se deshacen juntos.
   - «Cambios en este día», al final del día, lista las reservas que mueven el día y los ajustes, con «Volver a añadir» para una parada saltada, «Deshacer el último cambio» y «Volver al plan original».
   - En Reservas, una hora distinta de la planificada avisa de cuánto se mueve y enlaza a «Así quedaría el día» (`reservas/:id/vista-previa?hora&nota`), que no guarda nada hasta «Guardar reserva».
+- **Prompt (fase 4):** dos campos opcionales en `lugares`, sin cambiar la versión del formato (un plan anterior sigue valiendo):
+  - `imprescindible` (`true` solo en los pocos que no deben perderse) pasa a `Place.isMustSee`.
+  - `franja_reserva_min`, los minutos entre franjas de entrada, pasa a `Place.entrySlotMinutes` (0 equivale a no tener franjas). Las franjas de menos de una hora empiezan en cada hora en punto (xx:00, xx:45); las de una hora o más, a medianoche. Al reservar, el formulario sugiere la franja más cercana a la hora planificada (`findNearestEntrySlot`; si hay dos igual de cerca, la más tarde, porque nadie entra antes de llegar) con «Usar las 14:00».
+  - El validador no avisa de nada nuevo: los dos campos son opcionales y no hay nada que comprobar.
 
 ## Consecuencias
 
 - Hay que desplegar las reglas nuevas: `npx firebase deploy --only firestore`.
-- Pendiente: prompt y validador (fase 4).
 - `stopId` sigue siendo `día-orden`, como en las comidas elegidas: si una corrección reordena las paradas, los ajustes de ese día pueden quedar en otra parada.

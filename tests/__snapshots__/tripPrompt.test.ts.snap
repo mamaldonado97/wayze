@@ -102,10 +102,12 @@ lugares: una lista; ids L01, L02… sin huecos; cada lugar con
   - precio_adulto [verificable]: un número sin moneda, por ejemplo 12.5 — 0 si es gratis
   - requiere_reserva [verificable]: true o false
   - url_entradas [opcional]: una URL completa que empiece por https://
+  - franja_reserva_min [opcional]: un número entero mayor o igual que 0 — si la entrada se reserva por franjas horarias, los minutos entre una y otra (15, 30, 60…); omítelo si no hay franjas
   - recomendacion: uno de: pagar, exterior, gratis — pagar, exterior o gratis, según el criterio de entradas
   - motivo_recomendacion [opcional]: un texto — una frase que lo justifique
   - duracion_min: un número entero mayor o igual que 0 — duración recomendada de la visita
   - mejor_momento [verificable]: uno de: mañana, mediodia, tarde, atardecer, noche, cualquiera
+  - imprescindible [opcional]: true o false — true solo en los pocos lugares que el viajero no debería perderse según sus intereses; si el día se retrasa, la app nunca propondrá saltarlos. Omítelo en los demás
   - fuente [verificable]: una URL completa que empiece por https:// — la fuente más fiable consultada
   - campos_sin_verificar [opcional]: una lista de nombres de campo, por ejemplo ["telefono", "precio_pp_max"]
 restaurantes: una lista; ids R01, R02… sin huecos; cada uno con

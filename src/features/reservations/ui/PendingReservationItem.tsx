@@ -41,6 +41,7 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
           finishLabel={es.reservations.done}
           secondaryLabel={es.reservations.undo}
           plannedTime={item.plannedTime}
+          suggestedSlot={item.suggestedSlot}
           buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
           onFinish={(booking) => {
             props.onFinish(item.reservationId, booking);

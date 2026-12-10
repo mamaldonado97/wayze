@@ -147,10 +147,14 @@ export interface Place extends VerifiedLocation {
   readonly adultPrice: number | undefined;
   readonly requiresReservation: boolean | undefined;
   readonly ticketsUrl: string | undefined;
+  /** Minutes between booking slots, counted from the hour; `undefined` without slots. */
+  readonly entrySlotMinutes: number | undefined;
   readonly recommendation: TicketRecommendation;
   readonly recommendationReason: string | undefined;
   readonly durationMinutes: number;
   readonly bestTime: BestTimeOfDay | undefined;
+  /** One the travellers should not miss: never suggested for skipping. */
+  readonly isMustSee: boolean;
 }
 
 export interface GuideSection {

@@ -19,6 +19,7 @@ import {
   getStopCoordinates,
   getStopId,
   getStopPlaceQuery,
+  findNearestEntrySlot,
   findReservationForStop,
   listReservations,
   listStopsChangedByVisit,
@@ -122,8 +123,25 @@ describe('listReservations', () => {
         date: '2026-12-13',
         startTime: 14 * 60,
         pricePerPerson: { minimum: 18, maximum: 18 },
+        entrySlotMinutes: 30,
       },
     ]);
+  });
+
+  it('suggests the booking slot nearest to the planned time, the later one on a tie', () => {
+    const slot = (startTime: number | undefined, entrySlotMinutes: number | undefined) =>
+      findNearestEntrySlot({ startTime, entrySlotMinutes });
+    expect(slot(14 * 60, 30)).toBe(14 * 60);
+    expect(slot(14 * 60 + 10, 30)).toBe(14 * 60);
+    expect(slot(14 * 60 + 15, 30)).toBe(14 * 60 + 30);
+    expect(slot(14 * 60 + 50, 30)).toBe(15 * 60);
+    // Shorter than an hour: they start again at every hour.
+    expect(slot(14 * 60 + 55, 45)).toBe(15 * 60);
+    expect(slot(14 * 60 + 40, 45)).toBe(14 * 60 + 45);
+    // An hour or longer: counted from midnight.
+    expect(slot(14 * 60 + 40, 120)).toBe(14 * 60);
+    expect(slot(14 * 60, undefined)).toBeUndefined();
+    expect(slot(undefined, 30)).toBeUndefined();
   });
 
   it('finds the reservation a stop needs: its place, or the chosen restaurant only', () => {

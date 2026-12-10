@@ -212,10 +212,13 @@ function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
     adultPrice: place.precio_adulto,
     requiresReservation: place.requiere_reserva,
     ticketsUrl: place.url_entradas,
+    // Zero minutes between slots means no slots.
+    entrySlotMinutes: place.franja_reserva_min === 0 ? undefined : place.franja_reserva_min,
     recommendation: place.recomendacion,
     recommendationReason: place.motivo_recomendacion,
     durationMinutes: place.duracion_min,
     bestTime: place.mejor_momento,
+    isMustSee: place.imprescindible ?? false,
     sourceUrl: place.fuente,
     verifiedOn,
     unverifiedFields: listUnverifiedFields(planPlaceRecord, place),

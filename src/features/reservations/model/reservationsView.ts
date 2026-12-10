@@ -1,5 +1,6 @@
 import { formatTimeOfDay, parseTimeOfDay, type IsoDate } from '../../../domain/schedule';
 import {
+  findNearestEntrySlot,
   listReservations,
   type Bookings,
   type PricePerPerson,
@@ -27,6 +28,26 @@ export interface ReservationItemView {
   readonly price: string | undefined;
   /** "10:00": the time the itinerary planned, when it has a day and a time. */
   readonly plannedTime: string | undefined;
+  /** The booking slot nearest to the planned time, for a place that books by slots. */
+  readonly suggestedSlot: SuggestedSlot | undefined;
+}
+
+export interface SuggestedSlot {
+  /** `HH:MM`, to fill the time with. */
+  readonly time: string;
+  readonly text: string;
+}
+
+function suggestSlot(reservation: Reservation): SuggestedSlot | undefined {
+  const slot = findNearestEntrySlot(reservation);
+  if (slot === undefined || reservation.entrySlotMinutes === undefined) {
+    return undefined;
+  }
+  const time = formatTimeOfDay(slot);
+  return {
+    time,
+    text: es.reservations.slotSuggestion(formatDuration(reservation.entrySlotMinutes), time),
+  };
 }
 
 /** How a booked time differs from the planned one, said before saving it. */
@@ -92,6 +113,7 @@ function buildItemView(params: {
       date === undefined || reservation.startTime === undefined
         ? undefined
         : formatTimeOfDay(reservation.startTime),
+    suggestedSlot: date === undefined ? undefined : suggestSlot(reservation),
   };
 }
 

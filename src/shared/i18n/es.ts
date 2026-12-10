@@ -581,6 +581,9 @@ export const es = {
     timeChangeDetail: (plannedTime: string) =>
       `Estaba planificada a las ${plannedTime}. La parada quedará fija a la hora de la reserva y el resto del día se recolocará a su alrededor.`,
     previewDay: 'Ver cómo queda el día',
+    slotSuggestion: (interval: string, time: string) =>
+      `Se reserva por franjas de ${interval}: la más cercana a lo planificado es a las ${time}.`,
+    useSlot: (time: string) => `Usar las ${time}`,
     navLabel: (count: number) => `Reservas, ${pluralize(count, 'pendiente', 'pendientes')}`,
   },
 

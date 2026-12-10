@@ -656,10 +656,12 @@
       "precio_adulto": 18,
       "requiere_reserva": false,
       "url_entradas": "https://www.museusemonumentos.pt/",
+      "franja_reserva_min": 30,
       "recomendacion": "pagar",
       "motivo_recomendacion": "El claustro de dos pisos es la joya del monasterio y solo se ve con entrada; la iglesia es gratis.",
       "duracion_min": 80,
       "mejor_momento": "tarde",
+      "imprescindible": true,
       "fuente": "https://www.visitlisboa.com/",
       "campos_sin_verificar": []
     },

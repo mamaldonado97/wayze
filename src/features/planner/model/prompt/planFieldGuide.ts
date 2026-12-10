@@ -163,9 +163,13 @@ const PLACE = documentRecord({
       'el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce',
     cierre_temporal: 'obras o cierres parciales que afecten a las fechas',
     precio_adulto: '0 si es gratis',
+    franja_reserva_min:
+      'si la entrada se reserva por franjas horarias, los minutos entre una y otra (15, 30, 60…); omítelo si no hay franjas',
     recomendacion: 'pagar, exterior o gratis, según el criterio de entradas',
     motivo_recomendacion: 'una frase que lo justifique',
     duracion_min: 'duración recomendada de la visita',
+    imprescindible:
+      'true solo en los pocos lugares que el viajero no debería perderse según sus intereses; si el día se retrasa, la app nunca propondrá saltarlos. Omítelo en los demás',
     fuente: 'la fuente más fiable consultada',
   },
 });

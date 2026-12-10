@@ -1,4 +1,4 @@
-import type { IsoDate, MinutesOfDay } from '../schedule';
+import { MINUTES_PER_HOUR, type IsoDate, type MinutesOfDay } from '../schedule';
 import {
   findPlace,
   findRestaurant,
@@ -27,6 +27,8 @@ export interface Reservation {
   readonly date: IsoDate | undefined;
   readonly startTime: MinutesOfDay | undefined;
   readonly pricePerPerson: PricePerPerson | undefined;
+  /** Minutes between booking slots, from the hour, when the place books by slots. */
+  readonly entrySlotMinutes: number | undefined;
 }
 
 /** A reservation marked as made, with what the traveller noted about it. */
@@ -54,6 +56,7 @@ function describeReference(trip: Trip, refId: string | undefined) {
       title: place.name,
       placeId: place.id,
       bookingUrl: place.ticketsUrl,
+      entrySlotMinutes: place.entrySlotMinutes,
       pricePerPerson:
         place.adultPrice === undefined
           ? undefined
@@ -69,6 +72,7 @@ function describeReference(trip: Trip, refId: string | undefined) {
     title: restaurant.name,
     placeId: undefined,
     bookingUrl: restaurant.reservationUrl,
+    entrySlotMinutes: undefined,
     pricePerPerson:
       minimumPricePerPerson === undefined || maximumPricePerPerson === undefined
         ? undefined
@@ -93,7 +97,39 @@ function buildReservation(params: {
     date: stop?.date,
     startTime: stop?.startTime,
     pricePerPerson: reference?.pricePerPerson,
+    entrySlotMinutes: reference?.entrySlotMinutes,
   };
+}
+
+/** Slots shorter than an hour start again at every hour (xx:00, xx:45); longer ones, at midnight. */
+function listSlotsAround(time: MinutesOfDay, slotMinutes: number): MinutesOfDay[] {
+  if (slotMinutes >= MINUTES_PER_HOUR) {
+    const earlier = Math.floor(time / slotMinutes) * slotMinutes;
+    return [earlier, earlier + slotMinutes];
+  }
+  const hourStart = Math.floor(time / MINUTES_PER_HOUR) * MINUTES_PER_HOUR;
+  const slotsInHour = Math.ceil(MINUTES_PER_HOUR / slotMinutes);
+  return [
+    ...Array.from({ length: slotsInHour }, (_, index) => hourStart + index * slotMinutes),
+    hourStart + MINUTES_PER_HOUR,
+  ];
+}
+
+/**
+ * The booking slot nearest to the planned time, for a place that books by
+ * slots. Between two as near, the later one: nobody goes in before arriving.
+ * `undefined` without slots or without a planned time.
+ */
+export function findNearestEntrySlot(
+  reservation: Pick<Reservation, 'startTime' | 'entrySlotMinutes'>,
+): MinutesOfDay | undefined {
+  const { startTime, entrySlotMinutes } = reservation;
+  if (startTime === undefined || entrySlotMinutes === undefined || entrySlotMinutes <= 0) {
+    return undefined;
+  }
+  return listSlotsAround(startTime, entrySlotMinutes).reduce((nearest, slot) =>
+    Math.abs(slot - startTime) <= Math.abs(nearest - startTime) ? slot : nearest,
+  );
 }
 
 /**

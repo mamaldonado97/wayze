@@ -90,6 +90,7 @@ export {
   applyBookingChange,
   countPendingReservations,
   toStoredBooking,
+  findNearestEntrySlot,
   findReservationForStop,
   listReservations,
   readStoredBookings,

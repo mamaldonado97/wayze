@@ -67,6 +67,22 @@ describe('buildDayScheduleInput', () => {
     expect(lunch?.mealAlternatives.map((option) => option.restaurantId)).toEqual(['R13', 'R15']);
   });
 
+  it('takes the must-see places and booking slots from the plan', () => {
+    const trip = loadLisbonTrip();
+    expect(trip.places.find((place) => place.id === 'L11')).toMatchObject({
+      isMustSee: true,
+      entrySlotMinutes: 30,
+    });
+    expect(trip.places.find((place) => place.id === 'L12')).toMatchObject({
+      isMustSee: false,
+      entrySlotMinutes: undefined,
+    });
+    const mustSeeIds = buildLastDay()
+      .stops.filter((stop) => stop.isMustSee)
+      .map((stop) => stop.stopId);
+    expect(mustSeeIds).toEqual([JERONIMOS_STOP_ID]);
+  });
+
   it('ignores the opening hours of a place seen only from outside', () => {
     const padrao = buildLastDay().stops.find((stop) => stop.stopId === '3-6');
     expect(padrao?.recommendation).toBe('exteriorOnly');

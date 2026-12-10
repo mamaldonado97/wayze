@@ -120,10 +120,14 @@ export const planPlaceRecord = defineJsonRecord({
   precio_adulto: unverifiableField(jsonDecimalFormat),
   requiere_reserva: unverifiableField(jsonBooleanFormat),
   url_entradas: optionalField(jsonUrlFormat),
+  // Entry slots every so many minutes from the hour: the booking form suggests the nearest one.
+  franja_reserva_min: optionalField(jsonNonNegativeIntegerFormat),
   recomendacion: requiredField(createJsonEnumFormat(ticketRecommendationEnum)),
   motivo_recomendacion: optionalField(jsonTextFormat),
   duracion_min: requiredField(jsonNonNegativeIntegerFormat),
   mejor_momento: unverifiableField(createJsonEnumFormat(bestTimeOfDayEnum)),
+  // Never suggested for skipping when the day runs late.
+  imprescindible: optionalField(jsonBooleanFormat),
   fuente: unverifiableField(jsonUrlFormat),
   campos_sin_verificar: optionalField(jsonColumnNameListFormat),
 });

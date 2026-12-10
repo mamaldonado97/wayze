@@ -40,6 +40,7 @@ export function BookedReservationItem(props: BookedReservationItemProps) {
           finishLabel={es.reservations.save}
           secondaryLabel={es.reservations.cancel}
           plannedTime={item.plannedTime}
+          suggestedSlot={item.suggestedSlot}
           buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
           onFinish={(booking) => {
             props.onSave(item.reservationId, booking);
