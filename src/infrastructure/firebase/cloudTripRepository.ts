@@ -189,6 +189,8 @@ export function createCloudTripRepository(
   /**
    * Removes one change of a day as it is stored, so that `arrayRemove` leaves
    * alone whatever others added meanwhile. Works offline from the cached copy.
+   * Resolves once the write is in the local copy, like the other changes: the
+   * app reads the trip again then, and must not find the change still there.
    */
   async function removeStoredDayChange({ tripId, date, changeId }: DayChangeRemoval) {
     const parsed = tripDocumentSchema.safeParse(
@@ -200,12 +202,14 @@ export function createCloudTripRepository(
         )
       : undefined;
     if (storedChange !== undefined) {
-      await updateDoc(
-        tripReference(tripId),
-        new FieldPath('dayChanges', date),
-        arrayRemove(storedChange),
-        'updatedAt',
-        timestamp(),
+      queueWrite(
+        updateDoc(
+          tripReference(tripId),
+          new FieldPath('dayChanges', date),
+          arrayRemove(storedChange),
+          'updatedAt',
+          timestamp(),
+        ),
       );
     }
   }
@@ -343,10 +347,7 @@ export function createCloudTripRepository(
       return Promise.resolve();
     },
 
-    removeDayChange: (removal) => {
-      queueWrite(removeStoredDayChange(removal));
-      return Promise.resolve();
-    },
+    removeDayChange: (removal) => removeStoredDayChange(removal).catch(reportWriteError),
 
     clearDayChanges: ({ tripId, date }) => {
       queueWrite(
@@ -375,8 +376,16 @@ export function createCloudTripRepository(
     },
 
     subscribeToTrip: (tripId, onChange) => {
+      // Each snapshot reads the trip again; a slow read must not overwrite a newer one.
+      let latestReadNumber = 0;
       const refresh = () => {
-        void readTrip(tripId, true).then(onChange);
+        latestReadNumber += 1;
+        const readNumber = latestReadNumber;
+        void readTrip(tripId, true).then((storedTrip) => {
+          if (readNumber === latestReadNumber) {
+            onChange(storedTrip);
+          }
+        });
       };
       const stopTrip = onSnapshot(tripReference(tripId), refresh, () => {
         onChange(undefined);

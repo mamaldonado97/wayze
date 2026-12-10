@@ -73,7 +73,7 @@ export function useDeleteTrip() {
   });
 }
 
-const TRIP_CHANGE_MUTATION_KEY = ['tripChange'] as const;
+export const TRIP_CHANGE_MUTATION_KEY = ['tripChange'] as const;
 
 /**
  * Applies a change to the cached trip straight away and saves it in the

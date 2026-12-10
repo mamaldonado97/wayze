@@ -2,14 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { parseIsoDate } from '../../../domain/schedule';
 import type { StoredTrip, TripRepository } from '../../../domain/trip';
-import { tripQueryKeys } from './tripQueries';
+import { TRIP_CHANGE_MUTATION_KEY, tripQueryKeys } from './tripQueries';
 import { useDeviceTripRepository, useTripRepository } from './TripRepositoryContext';
 
 const deviceTripsQueryKey = ['deviceTrips'] as const;
 
 /**
  * Shows changes made elsewhere (another device, someone the trip is shared
- * with) as soon as they arrive, for repositories with live data.
+ * with) as soon as they arrive, for repositories with live data. Not while a
+ * change of ours is being saved: the screen already shows it, a snapshot from
+ * an earlier write would briefly undo it, and the trip is read again once saved.
  */
 export function useTripLiveUpdates(tripId: string): void {
   const repository = useTripRepository();
@@ -17,7 +19,9 @@ export function useTripLiveUpdates(tripId: string): void {
   useEffect(
     () =>
       repository.subscribeToTrip?.(tripId, (storedTrip) => {
-        queryClient.setQueryData(tripQueryKeys.detail(tripId), storedTrip ?? null);
+        if (queryClient.isMutating({ mutationKey: TRIP_CHANGE_MUTATION_KEY }) === 0) {
+          queryClient.setQueryData(tripQueryKeys.detail(tripId), storedTrip ?? null);
+        }
       }),
     [repository, queryClient, tripId],
   );
