@@ -21,11 +21,11 @@ const ROUTE_TRAVEL_MODES: Record<TransferMode, RouteTravelMode | undefined> = {
   none: undefined,
 };
 
-/** The leg that reaches `stop`: the transfer of the stop before it on the same day. */
-function findLegModeTo(trip: Trip, stop: ItineraryStop): TransferMode | undefined {
+/** The stop before `stop` on the same day, whose transfer is the leg that reaches it. */
+export function findStopBefore(trip: Trip, stop: ItineraryStop): ItineraryStop | undefined {
   const dayStops = trip.itinerary.filter((candidate) => candidate.date === stop.date);
   const index = dayStops.indexOf(stop);
-  return index > 0 ? dayStops[index - 1]?.transferToNext.mode : undefined;
+  return index > 0 ? dayStops[index - 1] : undefined;
 }
 
 /**
@@ -47,7 +47,7 @@ export function buildNextStopDirectionsUrl(params: {
   if (placeQuery === undefined) {
     return undefined;
   }
-  const legMode = findLegModeTo(trip, stop);
+  const legMode = findStopBefore(trip, stop)?.transferToNext.mode;
   return buildGoogleMapsDirectionsUrl(
     placeQuery,
     legMode === undefined ? undefined : ROUTE_TRAVEL_MODES[legMode],

@@ -104,6 +104,103 @@
   height: 18px;
 }
 
+/* «Sal a las 12:00 · 15 min de trayecto»: what to do about the next stop, right under its name. */
+.leaveHint {
+  color: var(--color-primary-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* «Ahora: LX Factory · Terminé», under the actions: the stop the travellers are leaving. */
+.currentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-featured-border);
+}
+
+.currentTitle {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.currentRow > button {
+  flex: none;
+  min-height: var(--touch-target);
+  padding: 0 14px;
+  border-color: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The «Siguiente» card, compact, just above the bottom navigation (60 px), so nothing shows between them. */
+.nextBar {
+  position: fixed;
+  right: 16px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(var(--content-width) - 32px);
+  margin: 0 auto;
+  padding: 4px 6px 4px 14px;
+  border: 1.5px solid var(--card-featured-border);
+  border-radius: var(--radius-large);
+  background: var(--card-featured-background);
+  color: var(--card-featured-text);
+  box-shadow: var(--shadow-popover);
+}
+
+/* Room at the end of the day, so the bar never hides the last stop. */
+.screen:has(.nextBar) {
+  padding-bottom: 72px;
+}
+
+.nextBarText {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.nextBarText {
+  cursor: pointer;
+}
+
+.nextBarText:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.nextBarTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Timeline */
 .timeline {
   display: grid;
@@ -114,6 +211,62 @@
 
 .timelineItem {
   position: relative;
+  /* Brought into view, the stop before it still peeks above. */
+  scroll-margin-top: 88px;
+}
+
+/* The stop the travellers are at or heading to. */
+.focusItem .stop {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+/* The line «ahora» before the stop the travellers are heading to: coral, never with text on it. */
+.nowLine {
+  position: relative;
+  display: block;
+  height: 2px;
+  margin: 4px 0 12px 6px;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.nowLine::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+/* «Ver 4 paradas anteriores»: quiet, dashed like something put away. */
+.earlierToggleItem {
+  margin-bottom: 8px;
+}
+
+.earlierToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--touch-target);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-large);
+  background: transparent;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.earlierToggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .stop {

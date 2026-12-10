@@ -11,6 +11,7 @@ import {
   type Bookings,
   getStopId,
   getStopsOfDate,
+  type ItineraryFocus,
   type ItineraryStop,
   type MealSelections,
   type TransferMode,
@@ -28,8 +29,19 @@ import { describeBooking } from '../../reservations';
 import type { Fact, TabLink } from '../../../shared/ui';
 import { describeTransfer, getStopDescription, getStopTag, type StopTag } from './stopPresentation';
 
+/**
+ * Where the travellers are today: at the stop (`underWay`) or heading to it
+ * (`upcoming`). Only one stop of today has it.
+ */
+export type StopProgress = 'underWay' | 'upcoming';
+
+/** Folding the stops before the current one needs at least this many: folding one saves nothing. */
+export const MIN_FOLDED_STOP_COUNT = 2;
+
 export interface StopView {
   readonly stopId: string;
+  /** The id of its element in the timeline, to scroll to it. */
+  readonly elementId: string;
   readonly title: string;
   /** "Visita · 1 h 15 min", or "Sin pararse · 5 min" for a stop seen on the way. */
   readonly meta: string;
@@ -47,6 +59,7 @@ export interface StopView {
   readonly isVisited: boolean;
   /** For stops that need booking: "Reservado · 14:00" or "Sin reservar". */
   readonly reservation: { readonly label: string; readonly isBooked: boolean } | undefined;
+  readonly progress: StopProgress | undefined;
 }
 
 export interface DayView {
@@ -55,6 +68,10 @@ export interface DayView {
   readonly tabs: readonly TabLink[];
   readonly facts: readonly Fact[];
   readonly stops: readonly StopView[];
+  /** Today, the stop the travellers are at or heading to, if it is on this day. */
+  readonly focusStop: StopView | undefined;
+  /** How many stops before {@link focusStop} start folded away; 0 when none are. */
+  readonly earlierStopCount: number;
 }
 
 /** Visits open their place and meals their options; other stops lead nowhere. */
@@ -73,6 +90,8 @@ interface DayViewParams {
   readonly mealSelections: MealSelections;
   readonly bookings: Bookings;
   readonly dayChanges: DayChangesByDate;
+  /** Where the travellers are; only for today, so other days show no progress. */
+  readonly focus: ItineraryFocus | undefined;
 }
 
 function describeStopReservation(
@@ -98,6 +117,32 @@ function describeStopMeta(stop: ItineraryStop, isPassingBy: boolean): string {
   return [es.stopKinds[stop.kind], duration].filter((part) => part !== undefined).join(' · ');
 }
 
+/**
+ * How many stops stay folded: those folded when the day was opened, so a
+ * stop ticked off now does not vanish under the finger; fewer if the
+ * travellers went back (a stop unticked), never the current one.
+ */
+export function getFoldedStopCount(params: {
+  readonly countAtOpening: number;
+  readonly countNow: number;
+}): number {
+  const count = Math.min(params.countAtOpening, params.countNow);
+  return count >= MIN_FOLDED_STOP_COUNT ? count : 0;
+}
+
+/** The id of a stop's element in the day's timeline. */
+export function getStopElementId(stopId: string): string {
+  return `parada-${stopId}`;
+}
+
+function getStopProgress(params: DayViewParams, stop: ItineraryStop): StopProgress | undefined {
+  const { focus } = params;
+  if (focus === undefined || getStopId(focus.stop) !== getStopId(stop)) {
+    return undefined;
+  }
+  return focus.isUnderWay ? 'underWay' : 'upcoming';
+}
+
 function buildStopView(
   params: DayViewParams & { readonly passingByStopIds: ReadonlySet<string> },
   stop: ItineraryStop,
@@ -107,6 +152,7 @@ function buildStopView(
   const isPassingBy = params.passingByStopIds.has(getStopId(stop));
   return {
     stopId: getStopId(stop),
+    elementId: getStopElementId(getStopId(stop)),
     title: stop.title,
     meta: describeStopMeta(stop, isPassingBy),
     startTime: formatTimeOfDay(stop.startTime),
@@ -119,6 +165,7 @@ function buildStopView(
     canBeVisited,
     isVisited: canBeVisited && visitedStopIds.includes(getStopId(stop)),
     reservation: describeStopReservation(params, stop),
+    progress: getStopProgress(params, stop),
   };
 }
 
@@ -180,14 +227,17 @@ export function buildDayView(params: DayViewParams): DayView {
       detail: formatShortDate(tripDate),
     }),
   );
+  const passingByStopIds = listPassingByStopIds(params);
+  const stopViews = stops.map((stop) => buildStopView({ ...params, passingByStopIds }, stop));
+  const focusIndex = stopViews.findIndex((stop) => stop.progress !== undefined);
   return {
     date,
     dateLabel: formatShortDate(date),
     tabs,
     facts: buildFacts(trip, date, stops),
-    stops: stops.map((stop) =>
-      buildStopView({ ...params, passingByStopIds: listPassingByStopIds(params) }, stop),
-    ),
+    stops: stopViews,
+    focusStop: stopViews[focusIndex],
+    earlierStopCount: focusIndex >= MIN_FOLDED_STOP_COUNT ? focusIndex : 0,
   };
 }
 

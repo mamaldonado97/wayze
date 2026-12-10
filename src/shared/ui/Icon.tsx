@@ -15,6 +15,8 @@ const ICON_PATHS = {
   ferry: 'M4 15l2 5h12l2-5H4Zm3 0V9h10v6M12 4v5',
   arrowLeft: 'M15 5l-7 7 7 7',
   chevronRight: 'M9 5l7 7-7 7',
+  chevronDown: 'M5 9l7 7 7-7',
+  chevronUp: 'M5 15l7-7 7 7',
   play: 'M7 4l13 8-13 8V4Z',
   pause: 'M8 5v14m8-14v14',
   stop: 'M6 6h12v12H6z',

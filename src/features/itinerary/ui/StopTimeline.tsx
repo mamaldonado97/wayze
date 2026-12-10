@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { es } from '../../../shared/i18n';
 import type { TransferMode } from '../../../domain/trip';
 import { Badge, Icon, type IconName } from '../../../shared/ui';
-import type { StopView } from '../model/dayView';
+import { getFoldedStopCount, type StopView } from '../model/dayView';
 import styles from './itinerary.module.css';
 
 const TRANSFER_ICONS: Readonly<Record<TransferMode, IconName>> = {
@@ -19,6 +20,8 @@ const TRANSFER_ICONS: Readonly<Record<TransferMode, IconName>> = {
 
 interface StopTimelineProps {
   readonly stops: readonly StopView[];
+  /** How many stops come before the current one: they start folded behind «Ver N paradas anteriores». */
+  readonly earlierStopCount: number;
   readonly onToggleVisited: (stop: StopView) => void;
 }
 
@@ -37,6 +40,7 @@ function StopContent({ stop }: { readonly stop: StopView }) {
             </Badge>
           )}
           {stop.isVisited && <Badge tone="neutral">{es.day.visited}</Badge>}
+          {stop.progress === 'underWay' && <Badge tone="now">{es.day.nowBadge}</Badge>}
         </span>
         <span className={styles.stopMeta}>{stop.meta}</span>
         {stop.description !== undefined && (
@@ -68,41 +72,96 @@ function VisitedToggle({
   );
 }
 
-/** The stops of a day in order, with the leg to the next stop between them. */
-export function StopTimeline({ stops, onToggleVisited }: StopTimelineProps) {
+function TimelineItem({
+  stop,
+  isLast,
+  onToggleVisited,
+}: {
+  readonly stop: StopView;
+  readonly isLast: boolean;
+  readonly onToggleVisited: (stop: StopView) => void;
+}) {
+  const className = [
+    styles.timelineItem,
+    stop.isVisited ? styles.visited : undefined,
+    stop.progress === undefined ? undefined : styles.focusItem,
+  ]
+    .filter((name) => name !== undefined)
+    .join(' ');
+  return (
+    <li
+      id={stop.elementId}
+      className={className}
+      aria-current={stop.progress === undefined ? undefined : 'step'}
+    >
+      {/* The line «ahora» before the stop the travellers are heading to. */}
+      {stop.progress === 'upcoming' && (
+        <span className={styles.nowLine}>
+          <span className={styles.visuallyHidden}>{es.day.upcomingMarker}</span>
+        </span>
+      )}
+      <div className={styles.stop}>
+        {stop.link === undefined ? (
+          <div className={styles.stopMain}>
+            <StopContent stop={stop} />
+          </div>
+        ) : (
+          <Link to={stop.link} className={`${styles.stopMain ?? ''} ${styles.stopLink ?? ''}`}>
+            <StopContent stop={stop} />
+          </Link>
+        )}
+        {stop.canBeVisited && (
+          <VisitedToggle
+            stop={stop}
+            onToggle={() => {
+              onToggleVisited(stop);
+            }}
+          />
+        )}
+      </div>
+      {stop.transferToNext !== undefined && !isLast && (
+        <p className={styles.transfer}>
+          <Icon name={TRANSFER_ICONS[stop.transferMode]} size={16} />
+          {stop.transferToNext}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The stops of a day in order, with the leg to the next stop between them.
+ * Today, the stops before the current one start folded away.
+ */
+export function StopTimeline({ stops, earlierStopCount, onToggleVisited }: StopTimelineProps) {
+  const [isShowingEarlier, setIsShowingEarlier] = useState(false);
+  const [countAtOpening] = useState(earlierStopCount);
+  const foldedCount = getFoldedStopCount({ countAtOpening, countNow: earlierStopCount });
+  const hiddenCount = isShowingEarlier ? 0 : foldedCount;
   return (
     <ol className={styles.timeline} aria-label={es.day.timelineLabel}>
-      {stops.map((stop, index) => (
-        <li
-          key={stop.stopId}
-          className={`${styles.timelineItem ?? ''} ${stop.isVisited ? (styles.visited ?? '') : ''}`}
-        >
-          <div className={styles.stop}>
-            {stop.link === undefined ? (
-              <div className={styles.stopMain}>
-                <StopContent stop={stop} />
-              </div>
-            ) : (
-              <Link to={stop.link} className={`${styles.stopMain ?? ''} ${styles.stopLink ?? ''}`}>
-                <StopContent stop={stop} />
-              </Link>
-            )}
-            {stop.canBeVisited && (
-              <VisitedToggle
-                stop={stop}
-                onToggle={() => {
-                  onToggleVisited(stop);
-                }}
-              />
-            )}
-          </div>
-          {stop.transferToNext !== undefined && index < stops.length - 1 && (
-            <p className={styles.transfer}>
-              <Icon name={TRANSFER_ICONS[stop.transferMode]} size={16} />
-              {stop.transferToNext}
-            </p>
-          )}
+      {foldedCount > 0 && (
+        <li className={styles.earlierToggleItem}>
+          <button
+            type="button"
+            className={styles.earlierToggle}
+            aria-expanded={isShowingEarlier}
+            onClick={() => {
+              setIsShowingEarlier(!isShowingEarlier);
+            }}
+          >
+            <Icon name={isShowingEarlier ? 'chevronUp' : 'chevronDown'} size={18} />
+            {isShowingEarlier ? es.day.hideEarlierStops : es.day.showEarlierStops(foldedCount)}
+          </button>
         </li>
+      )}
+      {stops.slice(hiddenCount).map((stop, index, shownStops) => (
+        <TimelineItem
+          key={stop.stopId}
+          stop={stop}
+          isLast={index === shownStops.length - 1}
+          onToggleVisited={onToggleVisited}
+        />
       ))}
     </ol>
   );

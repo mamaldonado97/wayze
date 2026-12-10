@@ -5,6 +5,7 @@ import type { IsoDate } from '../../../domain/schedule';
 import {
   canEditTrip,
   getFocusDate,
+  getItineraryFocus,
   getTodayDuringTrip,
   listStopsChangedByVisit,
 } from '../../../domain/trip';
@@ -26,11 +27,12 @@ import { buildDayClosureWarnings, buildDayDeficitView } from '../model/dayDefici
 import { buildDelayAdjustment } from '../model/delaySheetView';
 import { readAdjustedChangeId } from '../model/dayNavigationState';
 import { buildDayView, isTripDate } from '../model/dayView';
+import { buildNextStopView } from '../model/nextStopView';
 import { DayChangesCard } from './DayChangesCard';
 import { DayClosureWarnings } from './DayClosureWarnings';
 import { DayDeficitWarning } from './DayDeficitWarning';
+import { DayNextStop } from './DayNextStop';
 import { DelaySheet } from './DelaySheet';
-import { NextStopCard } from './NextStopCard';
 import { StopTimeline } from './StopTimeline';
 import { TimeZoneNotice } from './TimeZoneNotice';
 import styles from './itinerary.module.css';
@@ -97,10 +99,26 @@ function TripDay({
   const dayChanges = useDayChanges(currentTrip, date);
   const [isDelaySheetOpen, setIsDelaySheetOpen] = useState(false);
   const canChange = canEditTrip(storage);
-  const dayView = buildDayView({ ...currentTrip, date });
-  const changesView = buildDayChangesView({ plannedTrip, date, decisions: currentTrip });
   const isToday = getTodayDuringTrip(trip, now) === date;
+  const focus = getItineraryFocus({ trip, now, visitedStopIds });
+  const dayView = buildDayView({ ...currentTrip, date, focus: isToday ? focus : undefined });
+  const nextStopView = buildNextStopView({
+    trip,
+    tripId,
+    date,
+    now,
+    focus,
+    mealSelections: currentTrip.mealSelections,
+  });
+  const changesView = buildDayChangesView({ plannedTrip, date, decisions: currentTrip });
   const canReportDelay = canChange && isToday && dayView.stops.length > 0;
+  const setVisited = (stopId: string, isVisited: boolean) => {
+    setStopVisited.mutate({
+      tripId,
+      isVisited,
+      stopIds: listStopsChangedByVisit({ trip, stopId, isVisited }),
+    });
+  };
   const warningParams = {
     plannedTrip,
     tripId,
@@ -120,12 +138,13 @@ function TripDay({
       <TabLinks label={es.day.tabsLabel} tabs={dayView.tabs} />
       <FactList layout="strip" facts={dayView.facts} />
       <TimeZoneNotice trip={trip} />
-      <NextStopCard
-        trip={trip}
-        tripId={tripId}
-        date={date}
-        now={now}
-        mealSelections={currentTrip.mealSelections}
+      <DayNextStop
+        dayView={dayView}
+        view={nextStopView}
+        canShowBar={!isDelaySheetOpen && dayChanges.toastChangeId === undefined}
+        onFinishCurrent={(stopId) => {
+          setVisited(stopId, true);
+        }}
         onReportDelay={
           canReportDelay
             ? () => {
@@ -140,14 +159,12 @@ function TripDay({
         <EmptyState message={es.day.noStops} />
       ) : (
         <StopTimeline
+          // A new day starts folded again.
+          key={date}
           stops={dayView.stops}
+          earlierStopCount={dayView.earlierStopCount}
           onToggleVisited={(stop) => {
-            const isVisited = !stop.isVisited;
-            setStopVisited.mutate({
-              tripId,
-              isVisited,
-              stopIds: listStopsChangedByVisit({ trip, stopId: stop.stopId, isVisited }),
-            });
+            setVisited(stop.stopId, !stop.isVisited);
           }}
         />
       )}

@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import styles from './ui.module.css';
 
 export type BadgeTone =
-  'free' | 'exterior' | 'paid' | 'meal' | 'done' | 'error' | 'neutral' | 'passingBy';
+  'free' | 'exterior' | 'paid' | 'meal' | 'done' | 'error' | 'neutral' | 'passingBy' | 'now';
 
 interface BadgeProps {
   readonly tone: BadgeTone;
