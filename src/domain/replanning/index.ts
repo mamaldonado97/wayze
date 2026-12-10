@@ -1,3 +1,4 @@
+export { adjustTripItinerary, rescheduleTripDay, type TripDecisions } from './adjustTrip';
 export {
   MIN_MEAL_MINUTES,
   summarizeDayAdjustments,

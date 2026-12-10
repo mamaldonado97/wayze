@@ -11,7 +11,9 @@ import styles from './guide.module.css';
 
 /** "Guía de los lugares": the prompt for the AI and its answer, added to the saved trip. */
 export function GuideScreen() {
-  const storedTrip = useCurrentTrip();
+  const currentTrip = useCurrentTrip();
+  // The guide covers every place of the plan, also the stops the travellers skipped.
+  const storedTrip: StoredTrip = { ...currentTrip, trip: currentTrip.plannedTrip };
   const draftQuery = useGuideDraft(storedTrip.tripId);
   const backTo = routes.summary(storedTrip.tripId);
   if (!canReplaceTripContent(storedTrip.storage)) {

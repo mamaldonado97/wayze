@@ -179,6 +179,11 @@ export interface Transfer {
   readonly distanceMeters: number;
   readonly costPerPerson: number;
   readonly detail: string | undefined;
+  /**
+   * Worked out by the app (a stop in between was skipped), not by the AI:
+   * shown with «≈».
+   */
+  readonly isEstimated: boolean;
 }
 
 export interface ItineraryStop {

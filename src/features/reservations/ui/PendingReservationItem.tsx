@@ -14,6 +14,11 @@ interface PendingReservationItemProps {
   /** Saves the optional time and note and lets the card move to Hechas. */
   readonly onFinish: (reservationId: string, booking: Booking) => void;
   readonly onUndo: (reservationId: string) => void;
+  /** «Ver cómo queda el día» for a time and note typed in the card. */
+  readonly buildPreviewLink: (
+    reservationId: string,
+    booking: { readonly time: string; readonly note?: string },
+  ) => string;
 }
 
 /**
@@ -35,6 +40,8 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
           booking={{ time: item.time, note: item.note }}
           finishLabel={es.reservations.done}
           secondaryLabel={es.reservations.undo}
+          plannedTime={item.plannedTime}
+          buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
           onFinish={(booking) => {
             props.onFinish(item.reservationId, booking);
           }}

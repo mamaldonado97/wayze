@@ -1,7 +1,8 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import type { Booking } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
-import { Button } from '../../../shared/ui';
+import { Button, ButtonLink, Icon } from '../../../shared/ui';
+import { describeBookingTimeChange } from '../model/reservationsView';
 import styles from './reservations.module.css';
 
 interface BookingEditorProps {
@@ -13,6 +14,10 @@ interface BookingEditorProps {
   readonly secondaryLabel: string;
   readonly onFinish: (booking: Booking) => void;
   readonly onSecondary: () => void;
+  /** The time the itinerary planned: a different time shows how much it moves. */
+  readonly plannedTime: string | undefined;
+  /** «Ver cómo queda el día» for the typed time and note. */
+  readonly buildPreviewLink: (booking: { readonly time: string; readonly note?: string }) => string;
 }
 
 /** Empty text means "not given", so it is stored as nothing. */
@@ -27,6 +32,9 @@ export function BookingEditor(props: BookingEditorProps) {
   const [note, setNote] = useState(props.booking.note ?? '');
   const timeId = useId();
   const noteId = useId();
+  const changeId = useId();
+  const timeChange = describeBookingTimeChange({ plannedTime: props.plannedTime, typedTime: time });
+  const typedNote = toOptionalText(note);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +55,7 @@ export function BookingEditor(props: BookingEditorProps) {
             className={styles.input}
             type="time"
             value={time}
+            aria-describedby={timeChange === undefined ? undefined : changeId}
             onChange={(event) => {
               setTime(event.target.value);
             }}
@@ -66,6 +75,24 @@ export function BookingEditor(props: BookingEditorProps) {
           />
         </label>
       </div>
+      {timeChange !== undefined && (
+        <div className={styles.timeChange}>
+          <p id={changeId} className={styles.timeChangeText}>
+            <Icon name="clock" size={18} />
+            <span>
+              <strong>{timeChange.summary}</strong> {timeChange.detail}
+            </span>
+          </p>
+          <ButtonLink
+            variant="secondary"
+            to={props.buildPreviewLink(
+              typedNote === undefined ? { time } : { time, note: typedNote },
+            )}
+          >
+            {es.reservations.previewDay}
+          </ButtonLink>
+        </div>
+      )}
       <div className={styles.actions}>
         <Button type="submit">{props.finishLabel}</Button>
         <Button variant="ghost" onClick={props.onSecondary}>

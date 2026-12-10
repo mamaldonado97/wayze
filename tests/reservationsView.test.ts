@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { IsoDate } from '../src/domain/schedule';
 import type { Booking, Trip } from '../src/domain/trip';
-import { buildReservationsView } from '../src/features/reservations/model/reservationsView';
+import {
+  buildReservationsView,
+  describeBookingTimeChange,
+} from '../src/features/reservations/model/reservationsView';
 import { loadLisbonTrip } from './fixtures/lisbonTrip';
 
 const lisbon = loadLisbonTrip();
@@ -85,5 +88,26 @@ describe('buildReservationsView', () => {
     expect(view.booked).toEqual([]);
     // Undone elsewhere meanwhile: it is just pending again.
     expect(buildView({}, { justBookedIds: ['L11'] }).pending[1]?.isJustBooked).toBe(false);
+  });
+});
+
+describe('describeBookingTimeChange', () => {
+  it('says how much later or earlier than planned the booking is', () => {
+    expect(describeBookingTimeChange({ plannedTime: '14:00', typedTime: '15:30' })).toEqual({
+      summary: '1 h 30 min más tarde de lo planificado.',
+      detail:
+        'Estaba planificada a las 14:00. La parada quedará fija a la hora de la reserva y el resto del día se recolocará a su alrededor.',
+    });
+    expect(describeBookingTimeChange({ plannedTime: '14:00', typedTime: '13:45' })?.summary).toBe(
+      '15 min antes de lo planificado.',
+    );
+  });
+
+  it('says nothing for the planned time, an unplanned one or a half-typed one', () => {
+    expect(describeBookingTimeChange({ plannedTime: '14:00', typedTime: '14:00' })).toBeUndefined();
+    expect(
+      describeBookingTimeChange({ plannedTime: undefined, typedTime: '15:00' }),
+    ).toBeUndefined();
+    expect(describeBookingTimeChange({ plannedTime: '14:00', typedTime: '' })).toBeUndefined();
   });
 });

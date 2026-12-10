@@ -15,6 +15,11 @@ interface BookedReservationItemProps {
   readonly onCloseEditor: () => void;
   readonly onSave: (reservationId: string, booking: Booking) => void;
   readonly onUnbook: (reservationId: string) => void;
+  /** «Ver cómo queda el día» for a time and note typed in the card. */
+  readonly buildPreviewLink: (
+    reservationId: string,
+    booking: { readonly time: string; readonly note?: string },
+  ) => string;
 }
 
 export function BookedReservationItem(props: BookedReservationItemProps) {
@@ -34,6 +39,8 @@ export function BookedReservationItem(props: BookedReservationItemProps) {
           booking={{ time: item.time, note: item.note }}
           finishLabel={es.reservations.save}
           secondaryLabel={es.reservations.cancel}
+          plannedTime={item.plannedTime}
+          buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
           onFinish={(booking) => {
             props.onSave(item.reservationId, booking);
           }}

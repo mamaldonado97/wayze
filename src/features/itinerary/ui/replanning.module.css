@@ -1,0 +1,461 @@
+/* Day replanning: «Voy con retraso», «Recuperar tiempo», the booking preview and «Cambios en este día». */
+
+.screen {
+  display: grid;
+  gap: 16px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* «Voy con retraso» sheet */
+
+.sheetContext {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.shortcut,
+.optionToggle {
+  min-height: var(--touch-target);
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shortcut[aria-pressed='true'],
+.optionToggle[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.stepperRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stepperLabel {
+  font-weight: 600;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepperValue {
+  display: grid;
+  min-width: 6rem;
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.estimateLabel {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+.panel {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-medium);
+}
+
+.warningPanel {
+  background: var(--color-warning-background);
+  color: var(--color-error-text);
+}
+
+.fitsPanel {
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+/* «Cambios en este día» */
+
+.changesCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px dashed var(--color-secondary);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.changesTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.0625rem;
+}
+
+.changesList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.changeAction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.changeDetail {
+  color: var(--color-text-muted);
+}
+
+.changesActions {
+  display: grid;
+  gap: 8px;
+}
+
+/* «Recuperar tiempo» */
+
+.deficitCard {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: var(--radius-featured);
+  background: var(--card-featured-background);
+  color: var(--card-featured-text);
+}
+
+.deficitLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--card-featured-text-secondary);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.accentDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.deficitTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.375rem;
+}
+
+.deficitText {
+  margin: 0;
+  color: var(--card-featured-text-secondary);
+}
+
+.suggestion {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-large);
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+.suggestionText {
+  display: grid;
+  gap: 2px;
+}
+
+.suggestionText p {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.suggestionTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.recoverSection {
+  display: grid;
+  gap: 10px;
+}
+
+.recoverList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recoverStop {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.recoverStopHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.recoverTime {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recoverTitle {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.0625rem;
+}
+
+.recoverMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.segment {
+  display: grid;
+  gap: 2px;
+  min-height: var(--touch-target);
+  padding: 6px 4px;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segment:first-child {
+  border-left: 0;
+}
+
+.segment[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.segment:disabled {
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.segmentLabel {
+  font-weight: 600;
+}
+
+.segmentDetail {
+  font-size: 0.8125rem;
+}
+
+.reason {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.mustSee {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-error-text);
+  font-size: 0.875rem;
+}
+
+.otherOptions {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.otherOptions summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.otherOptionsBody {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+
+.counter {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-medium);
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+.counterLate {
+  background: var(--color-warning-background);
+  color: var(--color-error-text);
+}
+
+/* Booking preview */
+
+.previewList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previewRow {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.previewFixed {
+  border: 2px solid var(--color-primary);
+}
+
+.previewTimes {
+  display: grid;
+  align-content: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.previewTime {
+  font-weight: 700;
+}
+
+.previousTime {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.previewBody {
+  display: grid;
+  gap: 4px;
+}
+
+.previewTitle {
+  font-weight: 600;
+}
+
+.previewChange {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.previewWarning {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-medium);
+  background: var(--color-warning-background);
+  color: var(--color-error-text);
+  font-size: 0.875rem;
+}
+
+.previewWarning a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.freeTime {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px dashed var(--color-secondary);
+  border-radius: var(--radius-large);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+.freeTimeDetail {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.previewActions {
+  display: grid;
+  gap: 8px;
+}

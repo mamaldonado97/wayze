@@ -34,9 +34,16 @@ El itinerario planifica una parada a una hora, pero la reserva real es a otra, y
   - Al subir un viaje del dispositivo a la cuenta, sus cambios van con él.
 - **Lectura tolerante** (`readStoredDayChanges`, en `schema/`, que usan los dos repositorios): un cambio que no se entiende, por ejemplo uno escrito por una versión más nueva, se descarta sin dejar el viaje ilegible.
 - **El orden** de los cambios es el de llegada al servidor, no el del reloj de cada móvil.
+- **Interfaz (fase 3):**
+  - Las pantallas ven el viaje ajustado: `TripLayout` calcula `adjustTripItinerary` y `useCurrentTrip` da `trip` (ajustado, sin las paradas saltadas) y `plannedTrip` (el plan tal cual). Lo que se mide contra el plan (Reservas, la guía, la vista previa, «Recuperar tiempo») usa `plannedTrip`.
+  - Un tramo estimado lleva `Transfer.isEstimated` y se muestra «≈ 15 min», sin distancia.
+  - «Voy con retraso» está en la tarjeta «Siguiente», solo el día de hoy del viaje y para quien puede editarlo. La hoja propone 10, 15, 30 y 45 min, y la estimación del reloj en «Otro» («según la hora»). Si todo cabe, «Ajustar el día» lo guarda y un aviso ofrece «Deshacer»; si no, «Elegir qué ajustar» abre «Recuperar tiempo» (`dia/:fecha/recuperar?desde&retraso`), que no guarda nada hasta «Ajustar el día».
+  - El retraso y lo elegido para recuperarlo se guardan como un solo cambio, y se deshacen juntos.
+  - «Cambios en este día», al final del día, lista las reservas que mueven el día y los ajustes, con «Volver a añadir» para una parada saltada, «Deshacer el último cambio» y «Volver al plan original».
+  - En Reservas, una hora distinta de la planificada avisa de cuánto se mueve y enlaza a «Así quedaría el día» (`reservas/:id/vista-previa?hora&nota`), que no guarda nada hasta «Guardar reserva».
 
 ## Consecuencias
 
 - Hay que desplegar las reglas nuevas: `npx firebase deploy --only firestore`.
-- Pendiente: interfaz (fase 3), y prompt y validador (fase 4).
+- Pendiente: prompt y validador (fase 4).
 - `stopId` sigue siendo `día-orden`, como en las comidas elegidas: si una corrección reordena las paradas, los ajustes de ese día pueden quedar en otra parada.

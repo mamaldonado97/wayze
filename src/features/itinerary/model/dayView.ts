@@ -1,3 +1,8 @@
+import {
+  listDayAdjustments,
+  summarizeDayAdjustments,
+  type DayChangesByDate,
+} from '../../../domain/replanning';
 import { formatTimeOfDay, listIsoDatesBetween, type IsoDate } from '../../../domain/schedule';
 import {
   canTickOffStop,
@@ -26,11 +31,13 @@ import { describeTransfer, getStopDescription, getStopTag, type StopTag } from '
 export interface StopView {
   readonly stopId: string;
   readonly title: string;
-  readonly kindLabel: string;
+  /** "Visita · 1 h 15 min", or "Sin pararse · 5 min" for a stop seen on the way. */
+  readonly meta: string;
   readonly startTime: string;
-  readonly duration: string | undefined;
   readonly description: string | undefined;
   readonly tag: StopTag | undefined;
+  /** Seen on the way, without stopping (ADR 0016). */
+  readonly isPassingBy: boolean;
   /** Where tapping the stop leads: a visit opens its place, a meal its options. */
   readonly link: string | undefined;
   readonly transferToNext: string | undefined;
@@ -65,6 +72,7 @@ interface DayViewParams {
   readonly visitedStopIds: readonly string[];
   readonly mealSelections: MealSelections;
   readonly bookings: Bookings;
+  readonly dayChanges: DayChangesByDate;
 }
 
 function describeStopReservation(
@@ -82,15 +90,27 @@ function describeStopReservation(
     : { label: describeBooking(booking.time), isBooked: true };
 }
 
-function buildStopView(params: DayViewParams, stop: ItineraryStop): StopView {
+function describeStopMeta(stop: ItineraryStop, isPassingBy: boolean): string {
+  const duration = stop.durationMinutes > 0 ? formatDuration(stop.durationMinutes) : undefined;
+  if (isPassingBy && duration !== undefined) {
+    return es.day.passingByMeta(duration);
+  }
+  return [es.stopKinds[stop.kind], duration].filter((part) => part !== undefined).join(' · ');
+}
+
+function buildStopView(
+  params: DayViewParams & { readonly passingByStopIds: ReadonlySet<string> },
+  stop: ItineraryStop,
+): StopView {
   const { trip, tripId, visitedStopIds, mealSelections } = params;
   const canBeVisited = canTickOffStop(stop);
+  const isPassingBy = params.passingByStopIds.has(getStopId(stop));
   return {
     stopId: getStopId(stop),
     title: stop.title,
-    kindLabel: es.stopKinds[stop.kind],
+    meta: describeStopMeta(stop, isPassingBy),
     startTime: formatTimeOfDay(stop.startTime),
-    duration: stop.durationMinutes > 0 ? formatDuration(stop.durationMinutes) : undefined,
+    isPassingBy,
     description: getStopDescription(trip, stop, mealSelections),
     tag: getStopTag(trip, stop),
     link: getStopLink(tripId, stop),
@@ -139,7 +159,17 @@ function buildFacts(trip: Trip, date: IsoDate, stops: readonly ItineraryStop[]):
   ];
 }
 
-/** Everything the Day screen shows for one date of the trip. */
+function listPassingByStopIds({ dayChanges, date }: DayViewParams): ReadonlySet<string> {
+  const { modeByStopId } = summarizeDayAdjustments(listDayAdjustments(dayChanges, date));
+  return new Set(
+    [...modeByStopId].filter(([, mode]) => mode === 'passingBy').map(([stopId]) => stopId),
+  );
+}
+
+/**
+ * Everything the Day screen shows for one date of the trip. `trip` is the
+ * adjusted one: its times already follow the day changes, skipped stops left out.
+ */
 export function buildDayView(params: DayViewParams): DayView {
   const { trip, tripId, date } = params;
   const stops = getStopsOfDate(trip, date);
@@ -155,7 +185,9 @@ export function buildDayView(params: DayViewParams): DayView {
     dateLabel: formatShortDate(date),
     tabs,
     facts: buildFacts(trip, date, stops),
-    stops: stops.map((stop) => buildStopView(params, stop)),
+    stops: stops.map((stop) =>
+      buildStopView({ ...params, passingByStopIds: listPassingByStopIds(params) }, stop),
+    ),
   };
 }
 

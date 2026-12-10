@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { Navigate, Outlet, useLocation, useParams } from 'react-router';
-import { countPendingReservations, getFocusDate } from '../../../domain/trip';
+import { adjustTripItinerary } from '../../../domain/replanning';
+import { countPendingReservations, getFocusDate, type StoredTrip } from '../../../domain/trip';
 import { useNow, useOnlineStatus } from '../../../shared/hooks';
 import { es, formatTimestamp } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
@@ -13,8 +15,17 @@ import {
 } from '../../../shared/ui';
 import { useTripLiveUpdates } from '../model/accountTripQueries';
 import { useStoredTrip } from '../model/tripQueries';
-import type { TripOutletContext } from '../model/useCurrentTrip';
+import type { CurrentTrip, TripOutletContext } from '../model/useCurrentTrip';
 import styles from './trips.module.css';
+
+/** The trip with the days as they will really go, computed once per change of the stored trip. */
+function buildCurrentTrip(storedTrip: StoredTrip): CurrentTrip {
+  return {
+    ...storedTrip,
+    plannedTrip: storedTrip.trip,
+    trip: adjustTripItinerary(storedTrip.trip, storedTrip),
+  };
+}
 
 const DATE_SEGMENT = /\/(?:dia|mapa)\/(\d{4}-\d{2}-\d{2})$/;
 
@@ -29,6 +40,10 @@ export function TripLayout() {
   const isOnline = useOnlineStatus();
   const tripQuery = useStoredTrip(tripId);
   useTripLiveUpdates(tripId);
+  const currentTrip = useMemo(
+    () => (tripQuery.data ? buildCurrentTrip(tripQuery.data) : undefined),
+    [tripQuery.data],
+  );
 
   if (tripQuery.isPending) {
     return <LoadingState />;
@@ -37,7 +52,7 @@ export function TripLayout() {
     return <ErrorState onRetry={() => void tripQuery.refetch()} />;
   }
   const storedTrip = tripQuery.data;
-  if (storedTrip === null) {
+  if (storedTrip === null || currentTrip === undefined) {
     return (
       <ErrorState title={es.common.notFoundTitle} message={es.common.tripNotFound}>
         <ButtonLink to={routes.home()} variant="secondary">
@@ -77,7 +92,7 @@ export function TripLayout() {
     },
     { to: routes.summary(tripId), label: es.nav.summary, iconName: 'summary' },
   ];
-  const outletContext: TripOutletContext = { storedTrip };
+  const outletContext: TripOutletContext = { currentTrip };
 
   return (
     <div className={styles.tripLayout}>

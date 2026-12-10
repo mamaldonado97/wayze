@@ -3,6 +3,7 @@ import { formatTimeOfDay } from '../../../domain/schedule';
 import { getNextStop, getStopId, type Trip } from '../../../domain/trip';
 import { es, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
+import { Icon } from '../../../shared/ui';
 import styles from './itinerary.module.css';
 
 // Wayzi, the mascot, served from public/ under the app's base path.
@@ -12,10 +13,12 @@ interface NextStopCardProps {
   readonly trip: Trip;
   readonly tripId: string;
   readonly now: Date;
+  /** Opens «¿Cuánto retraso lleváis?»; left out when the day cannot be adjusted. */
+  readonly onReportDelay?: (() => void) | undefined;
 }
 
 /** "Siguiente": the next stop to start, by the clock of the destination. Hidden after the trip. */
-export function NextStopCard({ trip, tripId, now }: NextStopCardProps) {
+export function NextStopCard({ trip, tripId, now, onReportDelay }: NextStopCardProps) {
   const nextStop = getNextStop(trip, now);
   if (nextStop === undefined) {
     return null;
@@ -48,6 +51,15 @@ export function NextStopCard({ trip, tripId, now }: NextStopCardProps) {
         </Link>
       ) : (
         <div className={styles.nextLink}>{content}</div>
+      )}
+      {/* Next to the link, not inside it: a button within a link is not valid nor usable. */}
+      {onReportDelay !== undefined && (
+        <div className={styles.nextActions}>
+          <button type="button" className={styles.lateButton} onClick={onReportDelay}>
+            <Icon name="clock" size={18} />
+            {es.day.lateAction}
+          </button>
+        </div>
       )}
     </div>
   );

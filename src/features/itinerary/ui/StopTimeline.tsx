@@ -30,6 +30,7 @@ function StopContent({ stop }: { readonly stop: StopView }) {
         <span className={styles.stopHeading}>
           <span className={styles.stopTitle}>{stop.title}</span>
           {stop.tag !== undefined && <Badge tone={stop.tag.tone}>{stop.tag.label}</Badge>}
+          {stop.isPassingBy && <Badge tone="passingBy">{es.tags.passingBy}</Badge>}
           {stop.reservation !== undefined && (
             <Badge tone={stop.reservation.isBooked ? 'done' : 'paid'}>
               {stop.reservation.label}
@@ -37,9 +38,7 @@ function StopContent({ stop }: { readonly stop: StopView }) {
           )}
           {stop.isVisited && <Badge tone="neutral">{es.day.visited}</Badge>}
         </span>
-        <span className={styles.stopMeta}>
-          {[stop.kindLabel, stop.duration].filter((part) => part !== undefined).join(' · ')}
-        </span>
+        <span className={styles.stopMeta}>{stop.meta}</span>
         {stop.description !== undefined && (
           <span className={styles.stopDescription}>{stop.description}</span>
         )}

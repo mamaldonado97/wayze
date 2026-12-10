@@ -12,6 +12,17 @@ function pluralize(count: number, singular: string, plural: string): string {
   return `${String(count)} ${count === 1 ? singular : plural}`;
 }
 
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "a", "a y b", "a, b y c". */
+function joinWithAnd(values: readonly string[]): string {
+  return values.length <= 1
+    ? values.join('')
+    : `${values.slice(0, -1).join(', ')} y ${values.at(-1) ?? ''}`;
+}
+
 export const es = {
   appName: 'Wayze',
 
@@ -400,6 +411,9 @@ export const es = {
     transfer: (mode: string, duration: string, distance: string) =>
       [mode, duration, distance].filter((part) => part !== '').join(' · '),
     mealChosen: (restaurantName: string) => `Elegido: ${restaurantName}`,
+    passingByMeta: (duration: string) => `Sin pararse · ${duration}`,
+    estimatedDuration: (duration: string) => `≈ ${duration}`,
+    lateAction: 'Voy con retraso',
   },
 
   stopKinds: {
@@ -416,6 +430,7 @@ export const es = {
     pay: 'De pago',
     meal: 'Comida',
     indoor: 'Cubierto',
+    passingBy: 'De paso',
   },
 
   transferModes: {
@@ -561,7 +576,138 @@ export const es = {
     unbook: 'Desmarcar',
     unbookLabel: (title: string) => `Desmarcar ${title} como reservado`,
     readOnly: 'Solo puedes ver este viaje: quien lo creó marca las reservas.',
+    laterThanPlanned: (duration: string) => `${duration} más tarde de lo planificado.`,
+    earlierThanPlanned: (duration: string) => `${duration} antes de lo planificado.`,
+    timeChangeDetail: (plannedTime: string) =>
+      `Estaba planificada a las ${plannedTime}. La parada quedará fija a la hora de la reserva y el resto del día se recolocará a su alrededor.`,
+    previewDay: 'Ver cómo queda el día',
     navLabel: (count: number) => `Reservas, ${pluralize(count, 'pendiente', 'pendientes')}`,
+  },
+
+  replanning: {
+    anchors: {
+      departureByPlane: 'la salida al aeropuerto',
+      departureByCar: 'la salida',
+      arrival: 'la llegada',
+    },
+    fixedAt: (anchor: string, time: string) =>
+      `Tenéis que estar en ${anchor} a las ${time}: es hora fija.`,
+    latestAt: (anchor: string, time: string) =>
+      `${capitalize(anchor)} tiene que empezar a las ${time} como muy tarde.`,
+    changes: {
+      title: 'Cambios en este día',
+      booking: (title: string, time: string) => `${title} a las ${time}`,
+      bookingDetail: 'por la reserva',
+      delay: (title: string) => `Retraso en ${title}`,
+      delayDetail: (duration: string) => `+${duration}`,
+      passingByDetail: 'de paso',
+      skippedDetail: 'saltada',
+      mealDetail: (duration: string) => `más corta · ${duration}`,
+      restore: 'Volver a añadir',
+      restoreLabel: (title: string) => `Volver a añadir ${title} al día`,
+      undoLast: 'Deshacer el último cambio',
+      resetDay: 'Volver al plan original',
+    },
+    toast: {
+      dayAdjusted: 'Día ajustado',
+      undo: 'Deshacer',
+    },
+    delay: {
+      title: '¿Cuánto retraso lleváis?',
+      currentStop: (title: string, time: string) =>
+        `Ahora: ${title} · planificada hasta las ${time}`,
+      nextStop: (title: string, time: string) => `Antes de ${title} · a las ${time}`,
+      shortcutsLabel: 'Minutos de retraso',
+      minutes: (minutes: number) => `${String(minutes)} min`,
+      byClock: 'según la hora',
+      byClockDetail: (minutes: number) =>
+        `Según la hora lleváis unos ${String(minutes)} min de retraso.`,
+      other: 'Otro',
+      decrease: 'Cinco minutos menos',
+      increase: 'Cinco minutos más',
+      fitsTitle: 'Todo cabe',
+      fitsDetail: (movedCount: number) =>
+        `Se ${movedCount === 1 ? 'mueve' : 'mueven'} ${pluralize(movedCount, 'parada', 'paradas')}.`,
+      fitsMargin: (duration: string, anchor: string) =>
+        `Quedan ${duration} de margen antes de ${anchor}.`,
+      missesTitle: (anchor: string) => `No llegáis a ${anchor}`,
+      missesDetail: (duration: string) =>
+        `Faltan ${duration}: en el siguiente paso eliges qué parada ver de paso o saltar.`,
+      apply: 'Ajustar el día',
+      choose: 'Elegir qué ajustar',
+      close: 'Cerrar',
+      chooseMinutes: 'Elige cuántos minutos de retraso lleváis.',
+    },
+    recover: {
+      title: 'Recuperar tiempo',
+      delayLabel: (duration: string) => `${duration} de retraso`,
+      headline: (anchor: string) => `No llegáis a ${anchor}`,
+      missing: (duration: string) => `Faltan ${duration}: elige qué parada ver de paso o saltar.`,
+      suggestionTitle: 'Sugerencia',
+      suggestionPassingBy: (title: string) => `ver ${title} de paso`,
+      suggestionSkip: (title: string) => `saltar ${title}`,
+      suggestion: (parts: readonly string[]) => `${capitalize(joinWithAnd(parts))}.`,
+      useSuggestion: 'Usar',
+      useSuggestionLabel: 'Usar la sugerencia',
+      noSuggestion:
+        'Ver de paso o saltar visitas no recupera todo el tiempo. Mira las otras opciones.',
+      stopsTitle: (anchor: string) => `Paradas hasta ${anchor}`,
+      stopsHint: 'Las reservas, las comidas y las horas fijas no se tocan aquí.',
+      noStops: 'No queda ninguna visita que se pueda ver de paso o saltar.',
+      choicesLabel: (title: string) => `Qué hacer con ${title}`,
+      visit: 'Visitar',
+      visitDetail: 'tal cual',
+      passingBy: 'De paso',
+      skip: 'Saltar',
+      saves: (duration: string) => `+${duration}`,
+      unavailable: 'no disponible',
+      onTheWay: 'Queda de camino: se puede ver de paso.',
+      offRoute: (duration: string) =>
+        `Fuera de ruta (${duration} de rodeo): no se puede ver de paso.`,
+      notOnFoot: 'Se llega en transporte: no se puede ver de paso.',
+      unknownPosition: 'No se sabe si queda de camino: no se puede ver de paso.',
+      mustSee: 'Es uno de vuestros imprescindibles.',
+      counter: (recovered: string, total: string) => `Recuperas ${recovered} de ${total}`,
+      late: (duration: string) => `Llegaríais ${duration} tarde.`,
+      justInTime: 'Llegáis justos.',
+      margin: (duration: string) => `Con ${duration} de margen.`,
+      apply: 'Ajustar el día',
+      applyAnyway: 'Ajustar igualmente',
+      otherOptions: 'Otras opciones',
+      shortenMeal: (title: string, duration: string) => `Acortar ${title} a ${duration}`,
+      editBooking: 'Cambiar la hora de una reserva',
+      nothingToRecover: 'Con este retraso todo cabe: no hace falta saltar nada.',
+      backToDay: 'Volver al día',
+    },
+    preview: {
+      title: 'Así quedaría el día',
+      facts: {
+        fixed: 'Horas fijas',
+        moved: 'Se mueven',
+        warnings: 'Avisos',
+      },
+      movedValue: (count: number, shift: string | undefined) =>
+        shift === undefined ? String(count) : `${String(count)} · ${shift}`,
+      shift: (duration: string, isLater: boolean) => `${isLater ? '+' : '−'}${duration}`,
+      freeTime: (duration: string) => `${duration} libres`,
+      freeTimeDetail: 'Margen antes de la hora fija',
+      before: (time: string) => `antes ${time}`,
+      unchanged: 'Sin cambios',
+      fixedTime: 'Hora fija',
+      mealClosed: (restaurant: string) =>
+        `${restaurant} cierra antes de que acabéis de comer a la nueva hora.`,
+      otherOptions: (count: number) =>
+        count === 1
+          ? 'Ver la otra opción abierta'
+          : `Ver las otras ${String(count)} opciones abiertas`,
+      noOtherOption: 'Ninguna otra opción está abierta a esa hora.',
+      closedVisit: (title: string) => `${title} estará cerrado a la nueva hora.`,
+      misses: (anchor: string, duration: string) => `No llegáis a ${anchor}: faltan ${duration}.`,
+      save: 'Guardar reserva',
+      changeTime: 'Cambiar hora',
+      notFound: 'Esta reserva ya no está en el viaje.',
+      changesLabel: 'Horas del día con la reserva',
+    },
   },
 
   summary: {

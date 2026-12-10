@@ -1,0 +1,26 @@
+/* Above the bottom navigation (84 px), never over it. */
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: calc(var(--content-width) - 32px);
+  margin: 0 auto;
+  padding: 4px 6px 4px 16px;
+  border-radius: var(--radius-medium);
+  background: var(--card-featured-background);
+  color: var(--card-featured-text);
+  box-shadow: var(--shadow-popover);
+  font-weight: 600;
+}
+
+/* The action sits on the dark toast: light text instead of the usual teal. */
+.toast button {
+  color: var(--card-featured-text);
+  text-decoration: underline;
+}

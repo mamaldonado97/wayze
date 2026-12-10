@@ -19,6 +19,8 @@
   /* Information panels: a teal tint with teal text. */
   --color-tint-background: #e3efee;
   --color-error-text: #a3302a;
+  /* Panels that warn (a time that cannot be reached): --color-error-text on it, 5.7:1. */
+  --color-warning-background: #fbe7de;
   /* Keyboard focus: 3:1 or more against ivory, white and teal surroundings. */
   --color-focus: #2f6c68;
   --shadow-popover: 0 6px 18px rgb(41 59 57 / 16%); /* suggestion lists over the content */

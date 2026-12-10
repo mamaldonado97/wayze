@@ -1,32 +1,102 @@
-import { Navigate, useParams } from 'react-router';
-import { getFocusDate, listStopsChangedByVisit } from '../../../domain/trip';
-import { useCurrentTrip, useSetStopVisited } from '../../trips';
+import { useCallback, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import type { DayChange } from '../../../domain/replanning';
+import type { IsoDate } from '../../../domain/schedule';
+import {
+  canEditTrip,
+  getFocusDate,
+  getTodayDuringTrip,
+  listStopsChangedByVisit,
+} from '../../../domain/trip';
+import {
+  createDayChange,
+  useAddDayChange,
+  useClearDayChanges,
+  useCurrentTrip,
+  useRemoveDayChange,
+  useSetStopVisited,
+  type CurrentTrip,
+} from '../../trips';
 import { useNow } from '../../../shared/hooks';
 import { es, formatLongDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import { EmptyState, FactList, ScreenHeader, TabLinks } from '../../../shared/ui';
+import { EmptyState, FactList, ScreenHeader, TabLinks, Toast } from '../../../shared/ui';
+import { buildDayChangesView } from '../model/dayChangesView';
+import { buildDelayAdjustment } from '../model/delaySheetView';
+import { readAdjustedChangeId } from '../model/dayNavigationState';
 import { buildDayView, isTripDate } from '../model/dayView';
+import { DayChangesCard } from './DayChangesCard';
+import { DelaySheet } from './DelaySheet';
 import { NextStopCard } from './NextStopCard';
 import { StopTimeline } from './StopTimeline';
 import styles from './itinerary.module.css';
 
-/** One day of the trip: day tabs, key facts, the next stop and the timeline. */
+/**
+ * Saving and undoing the changes of one day. The toast offers to undo the
+ * change just made; it may come from another screen (`Recuperar tiempo`).
+ */
+function useDayChanges(currentTrip: CurrentTrip, date: IsoDate) {
+  const { tripId } = currentTrip;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const addDayChange = useAddDayChange();
+  const removeDayChange = useRemoveDayChange();
+  const clearDayChanges = useClearDayChanges();
+  const [toastChangeId, setToastChangeId] = useState(() => readAdjustedChangeId(location.state));
+
+  const dismissToast = useCallback(() => {
+    setToastChangeId(undefined);
+    // So that going back and forth does not show it again.
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [navigate, location.pathname]);
+
+  return {
+    toastChangeId,
+    dismissToast,
+    add: (change: DayChange) => {
+      addDayChange.mutate({ tripId, date, change });
+      setToastChangeId(change.changeId);
+    },
+    remove: (changeId: string) => {
+      removeDayChange.mutate({ tripId, date, changeId });
+    },
+    reset: () => {
+      clearDayChanges.mutate({ tripId, date });
+    },
+  };
+}
+
+/** One day of the trip: day tabs, key facts, the next stop, the timeline and its changes. */
 export function DayScreen() {
-  const { tripId, trip, visitedStopIds, mealSelections, bookings } = useCurrentTrip();
+  const currentTrip = useCurrentTrip();
   const { date = '' } = useParams();
+  const { trip, plannedTrip } = currentTrip;
   const now = useNow();
-  const setStopVisited = useSetStopVisited();
-  if (!isTripDate(trip, date)) {
-    return <Navigate to={routes.day(tripId, getFocusDate(trip, now))} replace />;
+  if (!isTripDate(plannedTrip, date)) {
+    return <Navigate to={routes.day(currentTrip.tripId, getFocusDate(trip, now))} replace />;
   }
-  const dayView = buildDayView({
-    trip,
-    tripId,
-    date,
-    visitedStopIds,
-    mealSelections,
-    bookings,
-  });
+  return <TripDay currentTrip={currentTrip} date={date} now={now} />;
+}
+
+function TripDay({
+  currentTrip,
+  date,
+  now,
+}: {
+  readonly currentTrip: CurrentTrip;
+  readonly date: IsoDate;
+  readonly now: Date;
+}) {
+  const { tripId, trip, plannedTrip, visitedStopIds, storage } = currentTrip;
+  const navigate = useNavigate();
+  const setStopVisited = useSetStopVisited();
+  const dayChanges = useDayChanges(currentTrip, date);
+  const [isDelaySheetOpen, setIsDelaySheetOpen] = useState(false);
+  const canChange = canEditTrip(storage);
+  const dayView = buildDayView({ ...currentTrip, date });
+  const changesView = buildDayChangesView({ plannedTrip, date, decisions: currentTrip });
+  const canReportDelay =
+    canChange && getTodayDuringTrip(trip, now) === date && dayView.stops.length > 0;
   return (
     <div className={styles.screen}>
       <ScreenHeader
@@ -36,7 +106,18 @@ export function DayScreen() {
       />
       <TabLinks label={es.day.tabsLabel} tabs={dayView.tabs} />
       <FactList layout="strip" facts={dayView.facts} />
-      <NextStopCard trip={trip} tripId={tripId} now={now} />
+      <NextStopCard
+        trip={trip}
+        tripId={tripId}
+        now={now}
+        onReportDelay={
+          canReportDelay
+            ? () => {
+                setIsDelaySheetOpen(true);
+              }
+            : undefined
+        }
+      />
       {dayView.stops.length === 0 ? (
         <EmptyState message={es.day.noStops} />
       ) : (
@@ -50,6 +131,49 @@ export function DayScreen() {
               stopIds: listStopsChangedByVisit({ trip, stopId: stop.stopId, isVisited }),
             });
           }}
+        />
+      )}
+      {changesView !== undefined && (
+        <DayChangesCard
+          view={changesView}
+          canChange={canChange}
+          onRestore={(stopId) => {
+            dayChanges.add(createDayChange([{ kind: 'stopMode', stopId, mode: 'normal' }]));
+          }}
+          onUndo={dayChanges.remove}
+          onReset={dayChanges.reset}
+        />
+      )}
+      {isDelaySheetOpen && (
+        <DelaySheet
+          plannedTrip={plannedTrip}
+          decisions={currentTrip}
+          date={date}
+          now={now}
+          visitedStopIds={visitedStopIds}
+          onClose={() => {
+            setIsDelaySheetOpen(false);
+          }}
+          onApply={({ stopId, minutes }) => {
+            dayChanges.add(createDayChange([buildDelayAdjustment(stopId, minutes)]));
+            setIsDelaySheetOpen(false);
+          }}
+          onChooseAdjustments={({ stopId, minutes }) => {
+            void navigate(routes.recoverTime(tripId, { date, fromStopId: stopId, minutes }));
+          }}
+        />
+      )}
+      {dayChanges.toastChangeId !== undefined && (
+        <Toast
+          message={es.replanning.toast.dayAdjusted}
+          actionLabel={es.replanning.toast.undo}
+          onAction={() => {
+            if (dayChanges.toastChangeId !== undefined) {
+              dayChanges.remove(dayChanges.toastChangeId);
+            }
+            dayChanges.dismissToast();
+          }}
+          onDismiss={dayChanges.dismissToast}
         />
       )}
     </div>

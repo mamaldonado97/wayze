@@ -100,6 +100,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Compartir (ADR 0010) va detrás de `TripSharing` (`createCloudTripSharing`), que las pantallas usan con los hooks de `features/sharing`. A diferencia del resto de cambios, compartir espera al servidor y falla con `offline` sin conexión.
 - Quién puede hacer qué lo decide `firestore.rules`; la interfaz solo lo refleja (`canEditTrip`). Las comidas elegidas, las reservas y los cambios del día son del viaje (compartidos); las paradas visitadas son de cada persona. Si cambias las reglas, añade su test en `tests/firestore/` y recuerda desplegarlas (`npx firebase deploy --only firestore`).
 - Las horas ajustadas del día no se guardan: las calcula `rescheduleDay` (`domain/replanning`) a partir del plan, las reservas con hora y los `dayChanges` del viaje ([ADR 0016](docs/adr/0016-day-replanning.md)). Un cambio del día se añade o se quita entero (`addDayChange` / `removeDayChange`), nunca reescribiendo la lista.
+- `useCurrentTrip` da el viaje ajustado (`trip`, sin las paradas saltadas) y el plan tal cual (`plannedTrip`). Las pantallas muestran `trip`; lo que se mide contra el plan (Reservas, la guía, la vista previa de una reserva, «Recuperar tiempo») usa `plannedTrip`.
 
 ### Tests y proceso
 

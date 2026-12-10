@@ -1,4 +1,4 @@
-import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
+import { formatTimeOfDay, parseTimeOfDay, type IsoDate } from '../../../domain/schedule';
 import {
   listReservations,
   type Bookings,
@@ -6,7 +6,13 @@ import {
   type Reservation,
   type Trip,
 } from '../../../domain/trip';
-import { es, formatMoney, formatMoneyRange, formatShortDate } from '../../../shared/i18n';
+import {
+  es,
+  formatDuration,
+  formatMoney,
+  formatMoneyRange,
+  formatShortDate,
+} from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 
 export interface ReservationItemView {
@@ -19,6 +25,14 @@ export interface ReservationItemView {
   readonly when: string | undefined;
   /** "17 € por persona". */
   readonly price: string | undefined;
+  /** "10:00": the time the itinerary planned, when it has a day and a time. */
+  readonly plannedTime: string | undefined;
+}
+
+/** How a booked time differs from the planned one, said before saving it. */
+export interface BookingTimeChange {
+  readonly summary: string;
+  readonly detail: string;
 }
 
 /** A pending one, or one just marked that stays in place until its card is finished. */
@@ -74,6 +88,10 @@ function buildItemView(params: {
           ? formatShortDate(date)
           : es.reservations.whenAt(formatShortDate(date), formatTimeOfDay(reservation.startTime)),
     price: formatPrice(reservation.pricePerPerson, trip.overview.currency),
+    plannedTime:
+      date === undefined || reservation.startTime === undefined
+        ? undefined
+        : formatTimeOfDay(reservation.startTime),
   };
 }
 
@@ -142,4 +160,30 @@ export function buildReservationsView(params: {
 /** "Reservado · 14:00", or just "Reservado". */
 export function describeBooking(time: string | undefined): string {
   return time === undefined ? es.reservations.booked : es.reservations.bookedAt(time);
+}
+
+/**
+ * «1 h 30 min más tarde de lo planificado.» when the typed time is not the
+ * planned one; `undefined` when it is, when either is missing or not a time.
+ */
+export function describeBookingTimeChange(params: {
+  readonly plannedTime: string | undefined;
+  readonly typedTime: string;
+}): BookingTimeChange | undefined {
+  if (params.plannedTime === undefined) {
+    return undefined;
+  }
+  const planned = parseTimeOfDay(params.plannedTime);
+  const typed = parseTimeOfDay(params.typedTime);
+  if (!planned.ok || !typed.ok || planned.value === typed.value) {
+    return undefined;
+  }
+  const difference = formatDuration(Math.abs(typed.value - planned.value));
+  return {
+    summary:
+      typed.value > planned.value
+        ? es.reservations.laterThanPlanned(difference)
+        : es.reservations.earlierThanPlanned(difference),
+    detail: es.reservations.timeChangeDetail(params.plannedTime),
+  };
 }

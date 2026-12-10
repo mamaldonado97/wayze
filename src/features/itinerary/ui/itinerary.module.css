@@ -71,6 +71,35 @@
   font-size: 0.875rem;
 }
 
+/* «Voy con retraso»: an outlined button on the dark card. */
+.nextActions {
+  padding: 0 18px 16px;
+}
+
+.nextCard:has(.nextActions) .nextLink {
+  padding-bottom: 8px;
+}
+
+.lateButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 0 16px;
+  border: 1px solid var(--card-featured-text-secondary);
+  border-radius: var(--radius-medium);
+  background: transparent;
+  color: var(--card-featured-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lateButton:focus-visible {
+  outline: 3px solid var(--card-featured-text);
+  outline-offset: 2px;
+}
+
 /* Timeline */
 .timeline {
   display: grid;

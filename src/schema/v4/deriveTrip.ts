@@ -398,6 +398,7 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
           distanceMeters: estimateDistanceAfter(stopIndex, context),
           costPerPerson: stop.traslado_coste_pp,
           detail: stop.traslado_detalle,
+          isEstimated: false,
         },
         notes: stop.notas,
       };
@@ -467,6 +468,7 @@ function endTripTransfers(stops: readonly ItineraryStop[]): ItineraryStop[] {
             distanceMeters: 0,
             costPerPerson: 0,
             detail: undefined,
+            isEstimated: false,
           },
         }
       : stop,

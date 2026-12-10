@@ -12,7 +12,8 @@ import styles from './reservations.module.css';
 
 /** What to book: pending ones to tick off, and the ones done, with their time and note. */
 export function ReservationsScreen() {
-  const { tripId, trip, bookings, storage } = useCurrentTrip();
+  // Measured against the plan: the adjusted day already moves the booked stops.
+  const { tripId, plannedTrip: trip, bookings, storage } = useCurrentTrip();
   const setBooking = useSetBooking();
   const now = useNow();
   // Marked in this visit and not finished yet: they stay where they are among the pending.
@@ -26,6 +27,13 @@ export function ReservationsScreen() {
     today: getTodayDuringTrip(trip, now),
     justBookedIds,
   });
+
+  function buildPreviewLink(
+    reservationId: string,
+    booking: { readonly time: string; readonly note?: string },
+  ) {
+    return routes.bookingPreview(tripId, { reservationId, ...booking });
+  }
 
   function release(reservationId: string) {
     setJustBookedIds((ids) => ids.filter((id) => id !== reservationId));
@@ -66,6 +74,7 @@ export function ReservationsScreen() {
                       setBooking.mutate({ tripId, reservationId, booking });
                       release(reservationId);
                     }}
+                    buildPreviewLink={buildPreviewLink}
                     onUndo={(reservationId) => {
                       setBooking.mutate({ tripId, reservationId, booking: undefined });
                       release(reservationId);
@@ -97,6 +106,7 @@ export function ReservationsScreen() {
                       setBooking.mutate({ tripId, reservationId, booking });
                       setEditingId(undefined);
                     }}
+                    buildPreviewLink={buildPreviewLink}
                     onUnbook={(reservationId) => {
                       setBooking.mutate({ tripId, reservationId, booking: undefined });
                     }}

@@ -49,9 +49,16 @@ export function describeTransfer(transfer: Transfer): string | undefined {
   if (transfer.mode === 'none' || transfer.minutes === 0) {
     return undefined;
   }
-  return es.day.transfer(
-    es.transferModes[transfer.mode],
-    formatDuration(transfer.minutes),
-    formatDistance(transfer.distanceMeters),
-  );
+  // An estimated leg (a stop in between was skipped) gives only its rough time.
+  return transfer.isEstimated
+    ? es.day.transfer(
+        es.transferModes[transfer.mode],
+        es.day.estimatedDuration(formatDuration(transfer.minutes)),
+        '',
+      )
+    : es.day.transfer(
+        es.transferModes[transfer.mode],
+        formatDuration(transfer.minutes),
+        formatDistance(transfer.distanceMeters),
+      );
 }

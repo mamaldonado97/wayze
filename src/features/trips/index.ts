@@ -22,6 +22,6 @@ export {
   useTripRepository,
 } from './model/TripRepositoryContext';
 export { useDeviceTripUpload, useTripLiveUpdates } from './model/accountTripQueries';
-export { useCurrentTrip, type TripOutletContext } from './model/useCurrentTrip';
+export { useCurrentTrip, type CurrentTrip, type TripOutletContext } from './model/useCurrentTrip';
 export { TripLayout } from './ui/TripLayout';
 export { TripsScreen } from './ui/TripsScreen';

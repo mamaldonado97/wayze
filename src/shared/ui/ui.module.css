@@ -46,6 +46,13 @@
   color: var(--color-text-muted);
 }
 
+/* Outlined, not filled: a light visit, told apart from the filled chips next to it. */
+.badge-passingBy {
+  border: 1px solid var(--color-secondary);
+  background: var(--color-surface);
+  color: var(--chip-meal-text);
+}
+
 /* Cards */
 .card {
   padding: 16px;

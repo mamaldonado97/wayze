@@ -11,6 +11,23 @@ export const routes = {
   map: (tripId: string, date: string) => `/viaje/${encodeURIComponent(tripId)}/mapa/${date}`,
   summary: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/resumen`,
   reservations: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/reservas`,
+  /** «Así quedaría el día» with a booking at `time` (and its note), before saving it. */
+  bookingPreview: (
+    tripId: string,
+    booking: { readonly reservationId: string; readonly time: string; readonly note?: string },
+  ) =>
+    `/viaje/${encodeURIComponent(tripId)}/reservas/${encodeURIComponent(booking.reservationId)}/vista-previa?${new URLSearchParams(
+      { hora: booking.time, ...(booking.note === undefined ? {} : { nota: booking.note }) },
+    ).toString()}`,
+  /** «Recuperar tiempo» for a delay of `minutes` after the stop `fromStopId`. */
+  recoverTime: (
+    tripId: string,
+    delay: { readonly date: string; readonly fromStopId: string; readonly minutes: number },
+  ) =>
+    `/viaje/${encodeURIComponent(tripId)}/dia/${delay.date}/recuperar?${new URLSearchParams({
+      desde: delay.fromStopId,
+      retraso: String(delay.minutes),
+    }).toString()}`,
   guide: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/guia`,
   joinTrip: (code: string) => `/unirse/${encodeURIComponent(code)}`,
   share: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/compartir`,
@@ -27,6 +44,8 @@ export const ROUTE_PATTERNS = {
   map: 'mapa/:date',
   summary: 'resumen',
   reservations: 'reservas',
+  bookingPreview: 'reservas/:reservationId/vista-previa',
+  recoverTime: 'dia/:date/recuperar',
   guide: 'guia',
   joinTrip: '/unirse/:code',
   share: 'compartir',

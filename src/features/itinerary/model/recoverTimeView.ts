@@ -1,0 +1,320 @@
+import {
+  buildDayScheduleInput,
+  evaluateRecoveryChoice,
+  listDayAdjustments,
+  listRecoverableStops,
+  MIN_MEAL_MINUTES,
+  rescheduleDay,
+  suggestRecoveryChoice,
+  type DayAdjustment,
+  type DayScheduleInput,
+  type RecoverableStop,
+  type ScheduleDeficit,
+  type ScheduledStop,
+  type StopMode,
+  type TripDecisions,
+} from '../../../domain/replanning';
+import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
+import { findStopById, type Trip } from '../../../domain/trip';
+import { es, formatDuration } from '../../../shared/i18n';
+import { describeAnchor } from './anchorName';
+import { buildDelayAdjustment } from './delaySheetView';
+import { getStopTag, type StopTag } from './stopPresentation';
+
+export interface RecoverChoiceView {
+  readonly mode: StopMode;
+  readonly label: string;
+  readonly detail: string;
+  readonly isAvailable: boolean;
+}
+
+export interface RecoverStopView {
+  readonly stopId: string;
+  readonly title: string;
+  readonly time: string;
+  readonly tag: StopTag | undefined;
+  readonly meta: string;
+  readonly choices: readonly RecoverChoiceView[];
+  readonly selectedMode: StopMode;
+  /** Why it can or cannot be seen on the way. */
+  readonly reason: string;
+  readonly mustSeeWarning: string | undefined;
+}
+
+export interface RecoverMealView {
+  readonly stopId: string;
+  readonly label: string;
+  readonly isShortened: boolean;
+}
+
+export interface RecoverTimeView {
+  readonly delayLabel: string;
+  readonly headline: string;
+  readonly anchorDeadline: string;
+  readonly missing: string;
+  readonly stopsTitle: string;
+  readonly suggestion:
+    { readonly text: string; readonly modes: ReadonlyMap<string, StopMode> } | undefined;
+  readonly stops: readonly RecoverStopView[];
+  readonly meals: readonly RecoverMealView[];
+  readonly counter: string;
+  readonly outcome: string;
+  readonly coversDeficit: boolean;
+  /** What «Ajustar el día» saves, as one change. */
+  readonly adjustments: readonly DayAdjustment[];
+}
+
+export interface RecoverTimeParams {
+  readonly plannedTrip: Trip;
+  readonly decisions: TripDecisions;
+  readonly date: IsoDate;
+  readonly fromStopId: string;
+  readonly delayMinutes: number;
+  /** The travellers' choice so far; a stop left out keeps its current mode. */
+  readonly chosenModes: ReadonlyMap<string, StopMode>;
+  readonly shortenedMealIds: ReadonlySet<string>;
+}
+
+function buildDelayedInput(params: RecoverTimeParams): DayScheduleInput {
+  const { plannedTrip, decisions, date, fromStopId, delayMinutes } = params;
+  const delay = delayMinutes > 0 ? [buildDelayAdjustment(fromStopId, delayMinutes)] : [];
+  return buildDayScheduleInput({
+    trip: plannedTrip,
+    date,
+    ...decisions,
+    adjustments: [...listDayAdjustments(decisions.dayChanges, date), ...delay],
+  });
+}
+
+/** The first fixed time after the stop under way that the day no longer reaches. */
+function findDeficitAfter(params: {
+  readonly input: DayScheduleInput;
+  readonly fromStopId: string;
+}): { deficit: ScheduleDeficit; scheduledStops: readonly ScheduledStop[] } | undefined {
+  const schedule = rescheduleDay(params.input);
+  const fromIndex = schedule.scheduledStops.findIndex(
+    (scheduled) => scheduled.stop.stopId === params.fromStopId,
+  );
+  const laterIds = new Set(
+    schedule.scheduledStops.slice(fromIndex + 1).map((scheduled) => scheduled.stop.stopId),
+  );
+  const deficit = schedule.deficits.find((candidate) => laterIds.has(candidate.anchorStopId));
+  return deficit === undefined ? undefined : { deficit, scheduledStops: schedule.scheduledStops };
+}
+
+function describeReason(stop: RecoverableStop): string {
+  const { recover } = es.replanning;
+  switch (stop.passingByUnavailableReason) {
+    case undefined:
+      return recover.onTheWay;
+    case 'offRoute':
+      return recover.offRoute(formatDuration(stop.passingByDetourMinutes ?? 0));
+    case 'notOnFoot':
+      return recover.notOnFoot;
+    case 'unknownPosition':
+      return recover.unknownPosition;
+  }
+}
+
+function buildChoices(stop: RecoverableStop): RecoverChoiceView[] {
+  const { recover } = es.replanning;
+  const passingBy = stop.minutesSavedByMode.passingBy;
+  return [
+    { mode: 'normal', label: recover.visit, detail: recover.visitDetail, isAvailable: true },
+    {
+      mode: 'passingBy',
+      label: recover.passingBy,
+      detail: passingBy === null ? recover.unavailable : recover.saves(formatDuration(passingBy)),
+      isAvailable: passingBy !== null,
+    },
+    {
+      mode: 'skipped',
+      label: recover.skip,
+      detail: recover.saves(formatDuration(stop.minutesSavedByMode.skipped)),
+      isAvailable: true,
+    },
+  ];
+}
+
+function buildStopView(params: {
+  readonly trip: Trip;
+  readonly recoverable: RecoverableStop;
+  readonly scheduled: ScheduledStop | undefined;
+  readonly selectedMode: StopMode;
+}): RecoverStopView {
+  const { trip, recoverable, scheduled, selectedMode } = params;
+  const stop = findStopById(trip, recoverable.stopId);
+  return {
+    stopId: recoverable.stopId,
+    title: stop?.title ?? recoverable.stopId,
+    time: scheduled === undefined ? '' : formatTimeOfDay(scheduled.start),
+    tag: stop === undefined ? undefined : getStopTag(trip, stop),
+    meta: [es.stopKinds.activity, formatDuration(recoverable.visitMinutes)].join(' · '),
+    choices: buildChoices(recoverable),
+    selectedMode,
+    reason: describeReason(recoverable),
+    mustSeeWarning:
+      recoverable.isMustSee && selectedMode !== 'normal'
+        ? es.replanning.recover.mustSee
+        : undefined,
+  };
+}
+
+function describeSuggestion(
+  trip: Trip,
+  modes: ReadonlyMap<string, StopMode> | null,
+): RecoverTimeView['suggestion'] {
+  if (modes === null) {
+    return undefined;
+  }
+  const { recover } = es.replanning;
+  const parts = [...modes].flatMap(([stopId, mode]) => {
+    const title = findStopById(trip, stopId)?.title ?? stopId;
+    if (mode === 'passingBy') {
+      return [recover.suggestionPassingBy(title)];
+    }
+    return mode === 'skipped' ? [recover.suggestionSkip(title)] : [];
+  });
+  return { text: recover.suggestion(parts), modes };
+}
+
+function describeDeadline(input: DayScheduleInput, trip: Trip, anchorStopId: string): string {
+  const anchor = describeAnchor(trip, anchorStopId);
+  const fixedStart = input.fixedStartByStopId.get(anchorStopId);
+  return fixedStart === undefined
+    ? es.replanning.latestAt(
+        anchor,
+        formatTimeOfDay(input.latestStartByStopId.get(anchorStopId) ?? 0),
+      )
+    : es.replanning.fixedAt(anchor, formatTimeOfDay(fixedStart));
+}
+
+/** Meals between the stop under way and the fixed time, which can be made shorter. */
+function listShortenableMeals(
+  input: DayScheduleInput,
+  deficit: ScheduleDeficit,
+  params: RecoverTimeParams,
+): RecoverMealView[] {
+  const fromIndex = deficit.segmentStopIds.indexOf(params.fromStopId);
+  const segment = new Set(deficit.segmentStopIds.slice(fromIndex + 1));
+  return input.stops
+    .filter(
+      (stop) =>
+        segment.has(stop.stopId) &&
+        stop.kind === 'meal' &&
+        !stop.hasBooking &&
+        stop.durationMinutes > MIN_MEAL_MINUTES,
+    )
+    .map((stop) => ({
+      stopId: stop.stopId,
+      label: es.replanning.recover.shortenMeal(
+        findStopById(params.plannedTrip, stop.stopId)?.title ?? stop.stopId,
+        formatDuration(MIN_MEAL_MINUTES),
+      ),
+      isShortened: params.shortenedMealIds.has(stop.stopId),
+    }));
+}
+
+function buildChosenAdjustments(params: {
+  readonly recoverableStops: readonly RecoverableStop[];
+  readonly selectedModes: ReadonlyMap<string, StopMode>;
+  readonly shortenedMealIds: ReadonlySet<string>;
+}): DayAdjustment[] {
+  const modes: DayAdjustment[] = params.recoverableStops.flatMap((stop) => {
+    const mode = params.selectedModes.get(stop.stopId) ?? stop.currentMode;
+    return mode === stop.currentMode ? [] : [{ kind: 'stopMode', stopId: stop.stopId, mode }];
+  });
+  const meals: DayAdjustment[] = [...params.shortenedMealIds].map((stopId) => ({
+    kind: 'mealDuration',
+    stopId,
+    minutes: MIN_MEAL_MINUTES,
+  }));
+  return [...modes, ...meals];
+}
+
+function describeOutcome(evaluation: { remainingDeficit: number; marginAfter: number }): string {
+  const { recover } = es.replanning;
+  if (evaluation.remainingDeficit > 0) {
+    return recover.late(formatDuration(evaluation.remainingDeficit));
+  }
+  return evaluation.marginAfter === 0
+    ? recover.justInTime
+    : recover.margin(formatDuration(evaluation.marginAfter));
+}
+
+/**
+ * «Recuperar tiempo»: the fixed time a delay makes them miss, the visits that
+ * can give the time back, the suggestion and what the current choice
+ * recovers. `undefined` when the delay fits and nothing needs recovering.
+ */
+export function buildRecoverTimeView(params: RecoverTimeParams): RecoverTimeView | undefined {
+  const input = buildDelayedInput(params);
+  const found = findDeficitAfter({ input, fromStopId: params.fromStopId });
+  if (found === undefined) {
+    return undefined;
+  }
+  const { deficit, scheduledStops } = found;
+  const { plannedTrip } = params;
+  const recoverableStops = listRecoverableStops({
+    schedule: rescheduleDay(input),
+    deficit,
+    fromStopId: params.fromStopId,
+  });
+  const selectedModes = new Map(
+    recoverableStops.map((stop) => [
+      stop.stopId,
+      params.chosenModes.get(stop.stopId) ?? stop.currentMode,
+    ]),
+  );
+  const mealAdjustments = [...params.shortenedMealIds].map((stopId): DayAdjustment => ({
+    kind: 'mealDuration',
+    stopId,
+    minutes: MIN_MEAL_MINUTES,
+  }));
+  const evaluation = evaluateRecoveryChoice({
+    input: { ...input, adjustments: [...input.adjustments, ...mealAdjustments] },
+    deficit,
+    chosenModes: selectedModes,
+  });
+  const { recover } = es.replanning;
+  const anchor = describeAnchor(plannedTrip, deficit.anchorStopId);
+  const scheduledById = new Map(
+    scheduledStops.map((scheduled) => [scheduled.stop.stopId, scheduled]),
+  );
+  const delay =
+    params.delayMinutes > 0 ? [buildDelayAdjustment(params.fromStopId, params.delayMinutes)] : [];
+  return {
+    delayLabel: recover.delayLabel(formatDuration(params.delayMinutes)),
+    headline: recover.headline(anchor),
+    anchorDeadline: describeDeadline(input, plannedTrip, deficit.anchorStopId),
+    missing: recover.missing(formatDuration(deficit.minutes)),
+    stopsTitle: recover.stopsTitle(anchor),
+    suggestion: describeSuggestion(
+      plannedTrip,
+      suggestRecoveryChoice({ input, deficit, recoverableStops }),
+    ),
+    stops: recoverableStops.map((recoverable) =>
+      buildStopView({
+        trip: plannedTrip,
+        recoverable,
+        scheduled: scheduledById.get(recoverable.stopId),
+        selectedMode: selectedModes.get(recoverable.stopId) ?? recoverable.currentMode,
+      }),
+    ),
+    meals: listShortenableMeals(input, deficit, params),
+    counter: recover.counter(
+      formatDuration(evaluation.minutesRecovered),
+      formatDuration(deficit.minutes),
+    ),
+    outcome: describeOutcome(evaluation),
+    coversDeficit: evaluation.remainingDeficit === 0,
+    adjustments: [
+      ...delay,
+      ...buildChosenAdjustments({
+        recoverableStops,
+        selectedModes,
+        shortenedMealIds: params.shortenedMealIds,
+      }),
+    ],
+  };
+}
