@@ -11,3 +11,22 @@ export function getLocalDateTimeInZone(instant: Date, timeZone: string): LocalDa
     minutesOfDay: zonedDate.getHours() * MINUTES_PER_HOUR + zonedDate.getMinutes(),
   };
 }
+
+/**
+ * How many minutes `timeZone`'s clock is ahead of `referenceTimeZone`'s at `instant`:
+ * Lisbon against Madrid is -60. Daylight saving time is taken into account.
+ */
+export function getTimeZoneDifferenceMinutes(params: {
+  readonly instant: Date;
+  readonly timeZone: string;
+  readonly referenceTimeZone: string;
+}): number {
+  return (
+    getUtcOffsetMinutes(params.instant, params.timeZone) -
+    getUtcOffsetMinutes(params.instant, params.referenceTimeZone)
+  );
+}
+
+function getUtcOffsetMinutes(instant: Date, timeZone: string): number {
+  return -new TZDate(instant.getTime(), timeZone).getTimezoneOffset();
+}

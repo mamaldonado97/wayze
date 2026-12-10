@@ -17,6 +17,7 @@ const ARRIVAL_LABELS: Readonly<Record<TravelMode, JourneyEndLabels>> = {
   flight: {
     date: fields.arrivalDate,
     time: fields.arrivalTime,
+    timeHint: fields.flightArrivalTimeHint,
     airport: fields.arrivalAirport,
   },
   car: {
@@ -30,6 +31,7 @@ const DEPARTURE_LABELS: Readonly<Record<TravelMode, JourneyEndLabels>> = {
   flight: {
     date: fields.departureDate,
     time: fields.departureTime,
+    timeHint: fields.flightDepartureTimeHint,
     airport: fields.departureAirport,
   },
   car: {

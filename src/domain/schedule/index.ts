@@ -19,7 +19,7 @@ export {
   type VisitInterval,
   type VisitOpeningStatus,
 } from './openingHours';
-export { getLocalDateTimeInZone } from './zonedNow';
+export { getLocalDateTimeInZone, getTimeZoneDifferenceMinutes } from './zonedNow';
 export { calculateSolarTimes, type SolarTimes, type SolarTimesRequest } from './solarTimes';
 export {
   formatDayOpeningHours,

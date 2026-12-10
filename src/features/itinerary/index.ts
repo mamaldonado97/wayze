@@ -7,3 +7,4 @@ export { DayScreen } from './ui/DayScreen';
 export { PlaceScreen } from './ui/PlaceScreen';
 export { AdjustItineraryScreen } from './ui/AdjustItineraryScreen';
 export { BookingPreviewScreen } from './ui/BookingPreviewScreen';
+export { TimeZoneNotice } from './ui/TimeZoneNotice';

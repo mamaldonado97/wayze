@@ -246,11 +246,13 @@ export const es = {
       departureDate: 'Fecha del vuelo de vuelta',
       departureTime: 'Hora del vuelo de vuelta',
       departureAirport: 'Aeropuerto de salida',
-      carArrivalTimeHint: 'Cuando llegas al alojamiento.',
+      flightArrivalTimeHint: 'En hora local del destino, la que pone tu billete.',
+      flightDepartureTimeHint: 'En hora local del destino, la que pone tu billete.',
+      carArrivalTimeHint: 'Cuando llegas al alojamiento, en hora local del destino.',
       carDepartureDate: 'Fecha de salida',
       carDepartureTime: 'Hora de salida',
-      carDepartureTimeHint: 'Cuando te vas del alojamiento.',
-      carDayTripArrivalTimeHint: 'Cuando llegas al destino.',
+      carDepartureTimeHint: 'Cuando te vas del alojamiento, en hora local del destino.',
+      carDayTripArrivalTimeHint: 'Cuando llegas al destino, en su hora local.',
       carDayTripDepartureTimeHint: 'Cuando emprendes la vuelta.',
       accommodationAddress: 'Dirección del alojamiento',
       accommodationAddressHint:
@@ -391,6 +393,10 @@ export const es = {
     lineLabel: 'Línea',
   },
 
+  timeZone: {
+    notice: (params: { destination: string; difference: string; isAhead: boolean }) =>
+      `Horas de ${params.destination} · ${params.difference} ${params.isAhead ? 'más' : 'menos'} que aquí`,
+  },
   day: {
     tabsLabel: 'Días del viaje',
     tabLabel: (dayNumber: number) => `Día ${String(dayNumber)}`,

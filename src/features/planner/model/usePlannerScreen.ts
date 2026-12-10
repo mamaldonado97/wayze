@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getLocalDateTimeInZone, type IsoDate } from '../../../domain/schedule';
 import type { PlannerDraftRecord } from '../../../infrastructure/storage';
 import { serializeTripRequest, toTripRequest, tripRequestSchema } from '../../../schema';
+import { getDeviceTimeZone } from '../../../shared/lib';
 import { useImportDraftStore } from '../../import';
 import { buildTripPrompt } from './prompt/buildTripPrompt';
 import {
@@ -72,8 +73,7 @@ export function canOpenPlannerStep(state: PlannerState, step: PlannerStep): bool
 
 /** Today in the traveller's own calendar: the trip's verification date. */
 function getToday(): IsoDate {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return getLocalDateTimeInZone(new Date(), timeZone).date;
+  return getLocalDateTimeInZone(new Date(), getDeviceTimeZone()).date;
 }
 
 function buildPrompt(requestValue: unknown): string {

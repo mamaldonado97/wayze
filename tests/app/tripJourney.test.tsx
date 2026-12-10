@@ -58,6 +58,24 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(screen.getByText(/^Siguiente · \d{2}:\d{2}$/)).toBeInTheDocument();
   });
 
+  it('says whose clock the times follow while the device keeps another one', async () => {
+    process.env.TZ = 'Europe/Madrid';
+    try {
+      await openSavedLisbonTrip();
+      expect(screen.getByText('Horas de Lisboa · 1 h menos que aquí')).toBeInTheDocument();
+      fireEvent.click(getBottomNav().getByRole('link', { name: 'Resumen' }));
+      await screen.findByRole('heading', { name: 'Resumen' });
+      expect(screen.getByText('Horas de Lisboa · 1 h menos que aquí')).toBeInTheDocument();
+    } finally {
+      process.env.TZ = 'UTC';
+    }
+  });
+
+  it('shows no time zone notice when the device keeps the destination clock', async () => {
+    await openSavedLisbonTrip();
+    expect(screen.queryByText(/^Horas de Lisboa/)).not.toBeInTheDocument();
+  });
+
   it('dates the next stop when it is on another day than the one on screen', async () => {
     await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));

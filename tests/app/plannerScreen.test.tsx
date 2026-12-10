@@ -59,11 +59,15 @@ describe('planning a new trip', () => {
   it('plans a trip by car, with no airports or luggage to fill in', async () => {
     renderApp('/nuevo-viaje');
     await fillLisbonForm();
+    // By plane the times are the local ones of the destination, as on the ticket.
+    expect(screen.getByLabelText('Hora de llegada')).toHaveAccessibleDescription(
+      'En hora local del destino, la que pone tu billete.',
+    );
     fireEvent.change(screen.getByLabelText('Cómo viajas'), { target: { value: 'car' } });
     expect(screen.queryByLabelText('Aeropuerto de llegada')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Equipaje')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Hora de salida')).toHaveAccessibleDescription(
-      'Cuando te vas del alojamiento.',
+      'Cuando te vas del alojamiento, en hora local del destino.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Copiar prompt' }));

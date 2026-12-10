@@ -80,6 +80,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Las dependencias reales se montan en `src/app/appDependencies.ts`. En los tests se monta la app con `tests/app/renderApp.tsx`, que usa un router en memoria y una base de datos IndexedDB falsa nueva en cada test.
 - Las URLs se construyen con `routes` (`src/shared/lib/routes.ts`), nunca a mano.
 - Las fechas, el dinero, las duraciones y las distancias se formatean con `src/shared/i18n/formatters.ts`.
+- Las horas del viaje son siempre las del destino (`zona_horaria`): la hora actual se pasa a esa zona con `getLocalDateTimeInZone`, nunca se compara con la del dispositivo. `TimeZoneNotice` avisa cuando el reloj del dispositivo es otro. Los tests fijan el dispositivo en UTC (`tests/setup.ts`).
 - Los estilos van en CSS Modules junto a cada componente y usan las variables de `src/app/styles.css`.
 - La lógica de cada pantalla va en una función pura `build…View` dentro de `model/`, y el componente solo la pinta.
 

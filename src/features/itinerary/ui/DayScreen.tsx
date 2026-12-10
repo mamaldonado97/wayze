@@ -31,6 +31,7 @@ import { DayDeficitWarning } from './DayDeficitWarning';
 import { DelaySheet } from './DelaySheet';
 import { NextStopCard } from './NextStopCard';
 import { StopTimeline } from './StopTimeline';
+import { TimeZoneNotice } from './TimeZoneNotice';
 import styles from './itinerary.module.css';
 
 /**
@@ -115,6 +116,7 @@ function TripDay({
       />
       <TabLinks label={es.day.tabsLabel} tabs={dayView.tabs} />
       <FactList layout="strip" facts={dayView.facts} />
+      <TimeZoneNotice trip={trip} />
       <NextStopCard
         trip={trip}
         tripId={tripId}

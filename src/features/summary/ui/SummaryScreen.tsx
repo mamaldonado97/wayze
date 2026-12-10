@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { TimeZoneNotice } from '../../itinerary';
 import { useCurrentTrip } from '../../trips';
 import { es, formatDateRange, formatMoney } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
@@ -26,6 +27,7 @@ export function SummaryScreen() {
           ) : undefined
         }
       />
+      <TimeZoneNotice trip={trip} />
       {view.accommodation !== undefined && (
         <Card title={view.accommodation.title}>
           <p className={styles.accommodationAddress}>{view.accommodation.address}</p>
