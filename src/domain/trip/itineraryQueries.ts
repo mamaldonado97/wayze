@@ -114,8 +114,15 @@ export function getStopPlaceQuery(
   }
 }
 
-/** Start of each stop in minutes since the first midnight of the trip, after-midnight stops included. */
-function getStopStartsSinceTripStart(trip: Trip): { stop: ItineraryStop; startMinutes: number }[] {
+/** When a stop starts and ends, in minutes since the first midnight of the trip. */
+export interface StopTimesSinceTripStart {
+  readonly stop: ItineraryStop;
+  readonly startMinutes: number;
+  readonly endMinutes: number;
+}
+
+/** Each stop in visiting order with its times since the trip started, after-midnight stops included. */
+export function listStopTimesSinceTripStart(trip: Trip): StopTimesSinceTripStart[] {
   const stopsByDay = new Map<number, ItineraryStop[]>();
   for (const stop of trip.itinerary) {
     stopsByDay.set(stop.dayNumber, [...(stopsByDay.get(stop.dayNumber) ?? []), stop]);
@@ -128,13 +135,22 @@ function getStopStartsSinceTripStart(trip: Trip): { stop: ItineraryStop; startMi
         durationMinutes: stop.durationMinutes,
         transferMinutes: stop.transferToNext.minutes,
       })),
-    ).map((entry) => ({
-      stop: entry.stop.stop,
-      startMinutes:
-        countDaysBetween(trip.overview.startDate, entry.stop.stop.date) * MINUTES_PER_DAY +
-        entry.startMinutes,
-    })),
+    ).map((entry) => {
+      const dayStartMinutes =
+        countDaysBetween(trip.overview.startDate, entry.stop.stop.date) * MINUTES_PER_DAY;
+      return {
+        stop: entry.stop.stop,
+        startMinutes: dayStartMinutes + entry.startMinutes,
+        endMinutes: dayStartMinutes + entry.endMinutes,
+      };
+    }),
   );
+}
+
+/** The current time in the trip's time zone, in minutes since its first midnight. */
+export function getMinutesSinceTripStart(trip: Trip, now: Date): number {
+  const localNow = getLocalDateTimeInZone(now, trip.overview.timeZone);
+  return getMinutesSinceDate(localNow, trip.overview.startDate);
 }
 
 /**
@@ -151,9 +167,8 @@ export function getNextStopMatching(
   now: Date,
   isWanted: (stop: ItineraryStop) => boolean,
 ): ItineraryStop | undefined {
-  const localNow = getLocalDateTimeInZone(now, trip.overview.timeZone);
-  const nowMinutes = getMinutesSinceDate(localNow, trip.overview.startDate);
-  return getStopStartsSinceTripStart(trip).find(
+  const nowMinutes = getMinutesSinceTripStart(trip, now);
+  return listStopTimesSinceTripStart(trip).find(
     (entry) => entry.startMinutes > nowMinutes && isWanted(entry.stop),
   )?.stop;
 }

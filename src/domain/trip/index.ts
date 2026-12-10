@@ -86,6 +86,7 @@ export type {
   TripSharing,
 } from './tripSharing';
 export { applyStopVisitChange, canTickOffStop, listStopsChangedByVisit } from './visitedStops';
+export { getItineraryFocus, type ItineraryFocus } from './itineraryFocus';
 export {
   applyBookingChange,
   countPendingReservations,

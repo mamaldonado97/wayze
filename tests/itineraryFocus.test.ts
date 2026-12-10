@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { getItineraryFocus, getStopId, listStopsChangedByVisit } from '../src/domain/trip';
+import { atLisbonTime, loadLisbonTrip } from './fixtures/lisbonTrip';
+
+const trip = loadLisbonTrip();
+const LAST_DAY = '2026-12-13';
+
+/** The id of the stop titled `title` on `date`. */
+function findStopIdByTitle(title: string, date = LAST_DAY): string {
+  const stop = trip.itinerary.find(
+    (candidate) => candidate.date === date && candidate.title === title,
+  );
+  if (stop === undefined) {
+    throw new Error(`No stop titled ${title} on ${date}`);
+  }
+  return getStopId(stop);
+}
+
+/** The stops ticked off when `title` is: it and the earlier ones of its day. */
+function tickUpTo(title: string, date = LAST_DAY): string[] {
+  return listStopsChangedByVisit({
+    trip,
+    stopId: findStopIdByTitle(title, date),
+    isVisited: true,
+  });
+}
+
+function focusAt(lisbonTime: string, visitedStopIds: readonly string[] = []) {
+  return getItineraryFocus({ trip, now: atLisbonTime(lisbonTime), visitedStopIds });
+}
+
+describe('getItineraryFocus', () => {
+  it('is the first stop, still to come, before the trip', () => {
+    const focus = focusAt('2026-11-28T10:00');
+    expect(focus?.stop.title).toBe('Llegada al aeropuerto de Lisboa');
+    expect(focus?.isUnderWay).toBe(false);
+  });
+
+  it('follows the clock while nothing is ticked off', () => {
+    const atLxFactory = focusAt(`${LAST_DAY}T11:30`);
+    expect(atLxFactory?.stop.title).toBe('LX Factory');
+    expect(atLxFactory?.isUnderWay).toBe(true);
+    expect(atLxFactory?.followingStop?.title).toBe('Comida en Belém');
+
+    // On the tram, between the two stops.
+    const onTheWay = focusAt(`${LAST_DAY}T12:05`);
+    expect(onTheWay?.stop.title).toBe('Comida en Belém');
+    expect(onTheWay?.isUnderWay).toBe(false);
+  });
+
+  it('stays at the stop not ticked off yet when running late by one stop at most', () => {
+    const focus = focusAt(`${LAST_DAY}T12:20`, tickUpTo('Desayuno'));
+    expect(focus?.stop.title).toBe('LX Factory');
+    expect(focus?.isUnderWay).toBe(true);
+    expect(focus?.followingStop?.title).toBe('Comida en Belém');
+  });
+
+  it('follows the clock again when the ticks lag further: one was forgotten', () => {
+    expect(focusAt(`${LAST_DAY}T14:30`, tickUpTo('Desayuno'))?.stop.title).toBe(
+      'Mosteiro dos Jerónimos',
+    );
+  });
+
+  it('moves ahead of the clock when the travellers are', () => {
+    const focus = focusAt(`${LAST_DAY}T11:00`, tickUpTo('LX Factory'));
+    expect(focus?.stop.title).toBe('Comida en Belém');
+    expect(focus?.isUnderWay).toBe(false);
+  });
+
+  it('goes on to a stop that cannot be ticked off once the last one that can is', () => {
+    const focus = focusAt(`${LAST_DAY}T18:30`, tickUpTo('Cena temprana en Belém'));
+    expect(focus?.stop.title).toBe('Aeropuerto y vuelo de vuelta');
+    expect(focus?.followingStop).toBeUndefined();
+  });
+
+  it('ignores ticks on a later day than the clock', () => {
+    expect(focusAt('2026-12-12T10:00', tickUpTo('LX Factory'))?.stop.date).toBe('2026-12-12');
+  });
+
+  it('is undefined after the trip', () => {
+    expect(focusAt('2026-12-14T12:00')).toBeUndefined();
+  });
+});

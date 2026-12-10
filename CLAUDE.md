@@ -102,6 +102,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Quién puede hacer qué lo decide `firestore.rules`; la interfaz solo lo refleja (`canEditTrip`). Las comidas elegidas, las reservas y los cambios del día son del viaje (compartidos); las paradas visitadas son de cada persona. Si cambias las reglas, añade su test en `tests/firestore/` y recuerda desplegarlas (`npx firebase deploy --only firestore`).
 - Las horas ajustadas del día no se guardan: las calcula `rescheduleDay` (`domain/replanning`) a partir del plan, las reservas con hora y los `dayChanges` del viaje ([ADR 0016](docs/adr/0016-day-replanning.md)). Un cambio del día se añade o se quita entero (`addDayChange` / `removeDayChange`), nunca reescribiendo la lista.
 - `useCurrentTrip` da el viaje ajustado (`trip`, sin las paradas saltadas) y el plan tal cual (`plannedTrip`). Las pantallas muestran `trip`; lo que se mide contra el plan (Reservas, la guía, «Ajustar itinerario») usa `plannedTrip`.
+- La parada en la que están quienes viajan, o hacia la que van, la decide `getItineraryFocus` (`domain/trip`), a partir de la hora del destino y de las paradas marcadas ([ADR 0017](docs/adr/0017-itinerary-focus.md)). La card «Siguiente», la barra compacta, la marca «Ahora» y el scroll al abrir el día la usan. No vuelvas a elegir la parada solo por la hora.
 
 ### Tests y proceso
 
