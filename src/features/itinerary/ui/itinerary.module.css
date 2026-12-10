@@ -111,31 +111,6 @@
   font-weight: 600;
 }
 
-/* «Ahora: LX Factory · Terminé», under the actions: the stop the travellers are leaving. */
-.currentRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--card-featured-border);
-}
-
-.currentTitle {
-  min-width: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.currentRow > button {
-  flex: none;
-  min-height: var(--touch-target);
-  padding: 0 14px;
-  border-color: transparent;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 /* The «Siguiente» card, compact, just above the bottom navigation (60 px), so nothing shows between them. */
 .nextBar {
   position: fixed;

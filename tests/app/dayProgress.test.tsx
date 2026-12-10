@@ -34,18 +34,16 @@ function findTimelineItem(title: string): HTMLElement {
 }
 
 describe('the stop the travellers are at', () => {
-  it('names it on the card, with when to leave for the next one, and ticks it off', async () => {
+  it('marks it «Ahora» while the card points to the next one, with when to leave', async () => {
     const { timeline } = await openLastDayAt('11:30');
-    expect(screen.getByText('Ahora: LX Factory')).toBeInTheDocument();
+    expect(screen.getByText('Comida en Belém', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByText('Sal a las 12:00 · 15 min de trayecto')).toBeInTheDocument();
     expect(findTimelineItem('LX Factory')).toHaveAttribute('aria-current', 'step');
     expect(within(findTimelineItem('LX Factory')).getByText('Ahora')).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Terminé en LX Factory: marcarla como visitada' }),
-    );
+    fireEvent.click(timeline.getByRole('button', { name: 'Marcar LX Factory como visitada' }));
     await waitFor(() => {
-      expect(screen.queryByText('Ahora: LX Factory')).not.toBeInTheDocument();
+      expect(findTimelineItem('Comida en Belém')).toHaveAttribute('aria-current', 'step');
     });
     // Ticked off, and with it the breakfast before; it stays in sight, not folded away.
     expect(
@@ -56,7 +54,6 @@ describe('the stop the travellers are at', () => {
       'true',
     );
     // Now on the way to lunch: the line «ahora» stands before it.
-    expect(findTimelineItem('Comida en Belém')).toHaveAttribute('aria-current', 'step');
     expect(
       within(findTimelineItem('Comida en Belém')).getByText('Vais hacia aquí'),
     ).toBeInTheDocument();

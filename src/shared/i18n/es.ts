@@ -425,9 +425,6 @@ export const es = {
     directionsLabel: (title: string) => `Cómo llegar a ${title} en Google Maps`,
     /** The last stop of the trip, under way: there is no next one. */
     nowLabel: (time: string) => `Ahora · ${time}`,
-    currentStop: (title: string) => `Ahora: ${title}`,
-    finishAction: 'Terminé',
-    finishLabel: (title: string) => `Terminé en ${title}: marcarla como visitada`,
     leaveAt: (time: string, duration: string) => `Sal a las ${time} · ${duration} de trayecto`,
     leaveNow: (duration: string) => `Sal ya · ${duration} de trayecto`,
     nowBadge: 'Ahora',

@@ -1,6 +1,5 @@
 import { formatTimeOfDay, getLocalDateTimeInZone, type IsoDate } from '../../../domain/schedule';
 import {
-  canTickOffStop,
   getStopId,
   type ItineraryFocus,
   type ItineraryStop,
@@ -10,14 +9,6 @@ import {
 import { es, formatDuration, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { buildNextStopDirectionsUrl, findStopBefore } from './nextStopDirections';
-
-/** The stop the travellers are at, above the next one: «Ahora: LX Factory · Terminé». */
-export interface CurrentStopView {
-  readonly stopId: string;
-  readonly title: string;
-  /** Visits and meals can be ticked off from the card; the accommodation cannot. */
-  readonly canBeFinished: boolean;
-}
 
 /** The «Siguiente» card of the Day screen, and the compact bar that repeats it. */
 export interface NextStopView {
@@ -31,7 +22,6 @@ export interface NextStopView {
   readonly directionsUrl: string | undefined;
   /** "Sal a las 12:00 · 15 min de trayecto", when there is a leg to it today. */
   readonly leaveHint: string | undefined;
-  readonly current: CurrentStopView | undefined;
 }
 
 function getStopLink(tripId: string, stop: ItineraryStop): string | undefined {
@@ -65,8 +55,8 @@ function describeLeaveTime(params: {
 
 /**
  * What the «Siguiente» card shows. While the travellers are at a stop, the
- * card already points to the one after it (where «Cómo llegar» is useful)
- * and names the current one above, to tick it off; on the last stop of the
+ * card already points to the one after it, where «Cómo llegar» is useful
+ * (the timeline marks the current one «Ahora»); on the last stop of the
  * trip, it shows that one. `undefined` once the trip is over.
  */
 export function buildNextStopView(params: {
@@ -104,12 +94,5 @@ export function buildNextStopView(params: {
       now,
     }),
     leaveHint: describeLeaveTime({ trip, stop, now }),
-    current: isGoingOn
-      ? {
-          stopId: getStopId(focus.stop),
-          title: focus.stop.title,
-          canBeFinished: canTickOffStop(focus.stop),
-        }
-      : undefined,
   };
 }

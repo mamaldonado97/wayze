@@ -142,9 +142,6 @@ function TripDay({
         dayView={dayView}
         view={nextStopView}
         canShowBar={!isDelaySheetOpen && dayChanges.toastChangeId === undefined}
-        onFinishCurrent={(stopId) => {
-          setVisited(stopId, true);
-        }}
         onReportDelay={
           canReportDelay
             ? () => {

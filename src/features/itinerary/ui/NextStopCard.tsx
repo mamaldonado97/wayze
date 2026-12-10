@@ -12,38 +12,12 @@ interface NextStopCardProps {
   readonly view: NextStopView;
   /** The card's element, so the screen knows when it has scrolled out of sight. */
   readonly ref?: Ref<HTMLDivElement>;
-  /** Ticks off the stop under way; left out when the card cannot. */
-  readonly onFinishCurrent?: (() => void) | undefined;
   /** Opens «¿Cuánto retraso lleváis?»; left out when the day cannot be adjusted. */
   readonly onReportDelay?: (() => void) | undefined;
 }
 
-function CurrentStopRow({
-  view,
-  onFinish,
-}: {
-  readonly view: NonNullable<NextStopView['current']>;
-  readonly onFinish: (() => void) | undefined;
-}) {
-  return (
-    <div className={styles.currentRow}>
-      <span className={styles.currentTitle}>{es.day.currentStop(view.title)}</span>
-      {view.canBeFinished && onFinish !== undefined && (
-        <Button
-          variant="secondary"
-          iconName="check"
-          aria-label={es.day.finishLabel(view.title)}
-          onClick={onFinish}
-        >
-          {es.day.finishAction}
-        </Button>
-      )}
-    </div>
-  );
-}
-
 /** "Siguiente": where to go next, by the clock of the destination and the ticks. Hidden after the trip. */
-export function NextStopCard({ view, ref, onFinishCurrent, onReportDelay }: NextStopCardProps) {
+export function NextStopCard({ view, ref, onReportDelay }: NextStopCardProps) {
   const content = (
     <>
       <span className={styles.nextText}>
@@ -85,9 +59,6 @@ export function NextStopCard({ view, ref, onFinishCurrent, onReportDelay }: Next
             </Button>
           )}
         </div>
-      )}
-      {view.current !== undefined && (
-        <CurrentStopRow view={view.current} onFinish={onFinishCurrent} />
       )}
     </div>
   );
