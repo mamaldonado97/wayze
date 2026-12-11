@@ -60,17 +60,29 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     return record.success ? record.data : undefined;
   }
 
-  async function changeDays(
+  /**
+   * Reads and writes the record in one transaction: two changes made at once
+   * (a booking and a change to its day) must not overwrite each other.
+   */
+  function changeRecord(
+    tripId: string,
+    change: (record: StoredTripRecord) => Partial<StoredTripRecord>,
+  ): Promise<void> {
+    return database.transaction('rw', database.trips, async () => {
+      const record = await readRecord(tripId);
+      if (record !== undefined) {
+        await database.trips.put({ ...record, ...change(record) });
+      }
+    });
+  }
+
+  function changeDays(
     tripId: string,
     change: (dayChanges: DayChangesByDate) => DayChangesByDate,
   ): Promise<void> {
-    const record = await readRecord(tripId);
-    if (record !== undefined) {
-      await database.trips.put({
-        ...record,
-        dayChanges: change(readStoredDayChanges(record.dayChanges)),
-      });
-    }
+    return changeRecord(tripId, (record) => ({
+      dayChanges: change(readStoredDayChanges(record.dayChanges)),
+    }));
   }
 
   return {
@@ -117,38 +129,23 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     deleteTrip: async (tripId) => {
       await database.trips.delete(tripId);
     },
-    selectMealOption: async ({ tripId, stopId, restaurantId }) => {
-      const record = await readRecord(tripId);
-      if (record !== undefined) {
-        await database.trips.put({
-          ...record,
-          mealSelections: { ...record.mealSelections, [stopId]: restaurantId },
-        });
-      }
-    },
-    setBooking: async ({ tripId, reservationId, booking }) => {
-      const record = await readRecord(tripId);
-      if (record !== undefined) {
-        await database.trips.put({
-          ...record,
-          bookings: applyBookingChange(record.bookings, { reservationId, booking }),
-        });
-      }
-    },
+    selectMealOption: ({ tripId, stopId, restaurantId }) =>
+      changeRecord(tripId, (record) => ({
+        mealSelections: { ...record.mealSelections, [stopId]: restaurantId },
+      })),
+    setBooking: ({ tripId, reservationId, booking }) =>
+      changeRecord(tripId, (record) => ({
+        bookings: applyBookingChange(record.bookings, { reservationId, booking }),
+      })),
     addDayChange: ({ tripId, date, change }) =>
       changeDays(tripId, (dayChanges) => appendDayChange(dayChanges, { date, change })),
     removeDayChange: ({ tripId, date, changeId }) =>
       changeDays(tripId, (dayChanges) => removeDayChange(dayChanges, { date, changeId })),
     clearDayChanges: ({ tripId, date }) =>
       changeDays(tripId, (dayChanges) => clearDayChanges(dayChanges, date)),
-    setStopVisited: async (change) => {
-      const record = await readRecord(change.tripId);
-      if (record !== undefined) {
-        await database.trips.put({
-          ...record,
-          visitedStopIds: applyStopVisitChange(record.visitedStopIds, change),
-        });
-      }
-    },
+    setStopVisited: (change) =>
+      changeRecord(change.tripId, (record) => ({
+        visitedStopIds: applyStopVisitChange(record.visitedStopIds, change),
+      })),
   };
 }
