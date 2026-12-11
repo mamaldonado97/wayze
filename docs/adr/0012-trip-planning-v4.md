@@ -165,6 +165,8 @@ La mayoría de los errores eran de horarios que no hacían el plan imposible. Ha
 
 ### Pruebas: Marrakech y Vigo (2026-12-02)
 
+- **Datos imposibles.** Un paseo que nadie haría en ese tiempo (un kilómetro en un minuto) lo corrige la app con su estimación y lo marca con «≈». Un traslado imposible por la distancia (un sitio situado en otra ciudad) es un error, `IMPOSSIBLE_TRANSFER`: la app no puede saber cuál de los dos sitios está mal. Los límites son muy holgados (12 km/h a pie, 150 en transporte y 350 en tren, en línea recta). Los viajes ya guardados se abren igualmente.
+- **La hora de llegada es la del formulario**, aunque la IA escriba otra en la parada de llegada. Un viaje ya guardado cuyo plan no cabe con la del formulario conserva la de la IA (`validateSavedPlan`), para que se pueda seguir abriendo.
 - **Hora de las comidas orientativa.** La hora de una comida es un deseo, no una reserva: si la parada anterior termina más tarde, la comida se retrasa (`isFixedTimeFlexible`) en lugar de dar `TIME_CHAINING_VIOLATION`. Las horas de visitas, llegada y salida siguen siendo fijas.
 - **Plan vacío.** Un plan sin ninguna visita es el error `EMPTY_ITINERARY`, el único que se muestra en ese caso, y la corrección pide la respuesta completa. Una IA sin búsqueda web devolvió un plan vacío que, tras corregir detalles de forma, se llegó a importar.
 - **Datos opcionales:** un día sin `paradas` y unos aeropuertos sin coordenadas. Sin coordenadas, la distancia de esos traslados es 0.
@@ -183,6 +185,14 @@ La mayoría de los errores eran de horarios que no hacían el plan imposible. Ha
 - **Respuesta:** se pide para todos los lugares. Se valida contra el viaje guardado (`validateGuideText`): el viaje entero se vuelve a validar con la guía dentro. La corrección pide la guía completa, o que continúe si se cortó. Se acepta también la lista sin envoltorio.
 - **Guardar:** `TripRepository.replaceTripSource` sustituye el documento del viaje y mantiene comidas elegidas, reservas y visitas. En Firestore solo lo permite al propietario, como ya decían las reglas.
 - **Borrador:** la respuesta pegada se guarda por viaje (`saveGuideDraft`), porque en el iPhone la app puede recargarse al volver de la app de la IA.
+
+### Precisión del prompt (2026-12-11)
+
+- La IA escribe lugares y restaurantes antes que los días, para que las horas salgan de los horarios y no al revés. El orden de las claves al leer sigue dando igual.
+- Cada día con alojamiento empieza con una parada `alojamiento` de 0 min: así la app conoce el primer trayecto y dice cuándo salir. Un viaje sin ella sigue valiendo.
+- El prompt da un método para los minutos a pie (el mismo de `walkingDistance.ts`) y para las duraciones, y pide simular el reloj de cada día antes de responder.
+- Las coordenadas se piden con 5 decimales (cerca de 1 m): 6 aparentaban una precisión que la IA no tiene.
+- El contrato no cambia: ni campos ni versión del formato.
 
 ## Fases
 

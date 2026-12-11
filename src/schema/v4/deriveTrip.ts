@@ -1,4 +1,9 @@
-import { estimateTransferDistanceMeters, buildGoogleMapsPlaceUrl } from '../../domain/routing';
+import {
+  buildGoogleMapsPlaceUrl,
+  correctImpossibleWalk,
+  estimateTransferDistanceMeters,
+  type PlannedLeg,
+} from '../../domain/routing';
 import {
   calculateSolarTimes,
   getWeekdayOfIsoDate,
@@ -17,6 +22,7 @@ import {
   type ItineraryStop,
   type Place,
   type Restaurant,
+  type Transfer,
   type Trip,
   type TripDay,
   type TripBase,
@@ -67,6 +73,11 @@ export interface DerivationInput {
   readonly request: ParsedTripRequest;
   readonly plan: ParsedPlan;
   readonly guide?: readonly ParsedGuidePlace[] | undefined;
+  /**
+   * Keep the arrival time and the walks as the AI wrote them, for trips saved
+   * before the app corrected them.
+   */
+  readonly keepsWrittenTimes?: boolean | undefined;
 }
 
 function toCoordinates(latitude: number, longitude: number): Coordinates {
@@ -300,7 +311,9 @@ interface DayStopsContext {
   readonly dayIndex: number;
   readonly dayNumber: number;
   readonly request: ParsedTripRequest;
+  readonly keepsWrittenTimes: boolean;
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
+  readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
 }
 
@@ -331,11 +344,14 @@ function getOpeningIntervals(
   return hours.kind === 'closed' ? [] : hours.intervals;
 }
 
-/** The arrival stop takes the flight's time when the AI gives none. */
+/** The arrival stop takes the form's time, whatever the AI wrote: the app knows when they land. */
 function getFixedStartTime(stop: ParsedPlanStop, context: DayStopsContext) {
   const arrival = context.request.llegada_fecha_hora;
   const isArrivalOnItsDay = stop.tipo === 'arrival' && arrival.date === context.day.fecha;
-  return stop.hora_inicio ?? (isArrivalOnItsDay ? arrival.minutesOfDay : undefined);
+  const formTime = isArrivalOnItsDay ? arrival.minutesOfDay : undefined;
+  return context.keepsWrittenTimes
+    ? (stop.hora_inicio ?? formTime)
+    : (formTime ?? stop.hora_inicio);
 }
 
 const AIRPORT_IDS: readonly string[] = [ARRIVAL_AIRPORT_ID, DEPARTURE_AIRPORT_ID];
@@ -361,13 +377,49 @@ function estimateDistanceAfter(stopIndex: number, context: DayStopsContext): num
   return from === undefined || to === undefined ? 0 : estimateTransferDistanceMeters(from, to);
 }
 
+/** The walk after a stop, put right when the AI's minutes are impossible. */
+function findCorrectedWalk(stopIndex: number, context: DayStopsContext): PlannedLeg | undefined {
+  const [stop, next] = context.day.paradas.slice(stopIndex, stopIndex + 2);
+  if (stop === undefined || next === undefined || context.keepsWrittenTimes) {
+    return undefined;
+  }
+  const [fromId, toId] = [stop.ref_id, next.ref_id].map((id) =>
+    resolveReferenceId(id, context.travelMode),
+  );
+  if (context.isBaseApproximate && [fromId, toId].includes(ACCOMMODATION_ID)) {
+    return undefined;
+  }
+  const from = context.coordinatesById.get(fromId ?? '');
+  const to = context.coordinatesById.get(toId ?? '');
+  return from === undefined || to === undefined
+    ? undefined
+    : correctImpossibleWalk({ mode: stop.traslado_modo, minutes: stop.traslado_min }, from, to);
+}
+
+function buildTransfer(
+  stop: ParsedPlanStop,
+  stopIndex: number,
+  context: DayStopsContext,
+): Transfer {
+  const correctedWalk = findCorrectedWalk(stopIndex, context);
+  return {
+    mode: correctedWalk?.mode ?? stop.traslado_modo,
+    minutes: correctedWalk?.minutes ?? stop.traslado_min,
+    distanceMeters: estimateDistanceAfter(stopIndex, context),
+    costPerPerson: stop.traslado_coste_pp,
+    detail: stop.traslado_detalle,
+    isEstimated: correctedWalk !== undefined,
+  };
+}
+
 function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DayStartTimeMissing> {
   const stops = context.day.paradas;
+  const transfers = stops.map((stop, stopIndex) => buildTransfer(stop, stopIndex, context));
   const schedule = scheduleDayStops(
-    stops.map((stop) => ({
+    stops.map((stop, stopIndex) => ({
       fixedStartTime: getFixedStartTime(stop, context),
       durationMinutes: stop.duracion_min,
-      transferMinutes: stop.traslado_min,
+      transferMinutes: transfers[stopIndex]?.minutes ?? stop.traslado_min,
       openingIntervals: getOpeningIntervals(stop, context),
       isFixedTimeFlexible: stop.tipo === 'meal',
     })),
@@ -395,14 +447,7 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
         // A meal with no alternatives (a snack, say) still offers its own restaurant.
         mealOptionIds: stop.opciones_ids ?? (stop.tipo === 'meal' ? [stop.ref_id] : []),
         rainPlanPlaceId: stop.plan_b_ref_id,
-        transferToNext: {
-          mode: stop.traslado_modo,
-          minutes: stop.traslado_min,
-          distanceMeters: estimateDistanceAfter(stopIndex, context),
-          costPerPerson: stop.traslado_coste_pp,
-          detail: stop.traslado_detalle,
-          isEstimated: false,
-        },
+        transferToNext: transfers[stopIndex] ?? buildTransfer(stop, stopIndex, context),
         notes: stop.notas,
       };
     }),
@@ -432,9 +477,10 @@ function buildItinerary(params: {
   readonly travelMode: TravelMode;
   readonly sortedDays: readonly IndexedDay[];
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
+  readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
 }): Result<{ stops: ItineraryStop[]; paths: JsonPath[] }, DayStartTimeMissing[]> {
-  const { request } = params.input;
+  const { request, keepsWrittenTimes = false } = params.input;
   const tripDates = listIsoDatesBetween(request.fecha_inicio, request.fecha_fin);
   const stops: ItineraryStop[] = [];
   const paths: JsonPath[] = [];
@@ -446,7 +492,9 @@ function buildItinerary(params: {
       dayIndex,
       dayNumber: getDayNumber(tripDates, day.fecha, sortedIndex),
       request,
+      keepsWrittenTimes,
       coordinatesById: params.coordinatesById,
+      isBaseApproximate: params.isBaseApproximate,
       openingHoursById: params.openingHoursById,
     });
     if (!dayStops.ok) {
@@ -576,6 +624,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
     travelMode: overview.travel.mode,
     sortedDays,
     coordinatesById: buildCoordinatesIndex({ plan, accommodation, places, restaurants }),
+    isBaseApproximate: accommodation.isApproximate,
     openingHoursById: buildOpeningHoursIndex({ places, restaurants }),
   });
   if (!itinerary.ok) {

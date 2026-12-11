@@ -5,7 +5,7 @@ import { buildReport, type ImportValidationReport } from '../validationReport';
 import { extractJsonValue } from './extractJsonValue';
 import { locateInJson } from './jsonIssues';
 import { buildTripDocumentText, readTripDocument } from './tripDocument';
-import { validatePlanValue } from './validatePlan';
+import { validateSavedPlan } from './validatePlan';
 
 const { messages } = es.importValidation;
 
@@ -91,7 +91,7 @@ export function validateGuideText(params: {
       sourceText: undefined,
     };
   }
-  const report = validatePlanValue({
+  const report = validateSavedPlan({
     request: parts.request,
     plan: parts.plan,
     guide: guide.entries,

@@ -64,6 +64,7 @@ export const ISSUE_CODE_DEFINITIONS = {
   EMPTY_ITINERARY: error('businessRules'),
   DAYS_TABLE_DATES_MISMATCH: error('businessRules'),
   TIME_CHAINING_VIOLATION: error('businessRules'),
+  IMPOSSIBLE_TRANSFER: error('businessRules'),
   OPENING_HOURS_DATES_MISMATCH: warning('businessRules'),
   CLOSED_ON_DATE: error('businessRules'),
   OUTSIDE_OPENING_HOURS: error('businessRules'),

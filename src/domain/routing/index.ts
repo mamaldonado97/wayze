@@ -4,6 +4,7 @@ export {
   doesGoogleMapsUrlMatchCoordinates,
   parseGoogleMapsPlaceUrl,
 } from './googleMapsUrls';
+export { correctImpossibleWalk, isImpossibleLeg, type PlannedLeg } from './impossibleLegs';
 export {
   calculateStraightLineMeters,
   estimateTransferDistanceMeters,

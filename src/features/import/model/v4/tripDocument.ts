@@ -6,7 +6,7 @@ import {
   tripRequestSchema,
   type ParsedTripRequest,
 } from '../../../../schema';
-import { validatePlanValue } from './validatePlan';
+import { validateSavedPlan } from './validatePlan';
 
 function readJson(text: string): unknown {
   try {
@@ -52,7 +52,7 @@ export function parseStoredTrip(sourceText: string): Trip | undefined {
   const parts = readTripDocument(sourceText);
   return parts === undefined
     ? undefined
-    : validatePlanValue({ request: parts.request, plan: parts.plan, guide: parts.guide }).trip;
+    : validateSavedPlan({ request: parts.request, plan: parts.plan, guide: parts.guide }).trip;
 }
 
 /** The `sourceText` to save for a validated v4 plan, optionally with its guide. */

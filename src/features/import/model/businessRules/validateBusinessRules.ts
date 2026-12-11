@@ -8,11 +8,14 @@ import { validateItineraryTimes } from './itineraryTimeRules';
 import { validateLocations } from './locationRules';
 import { validateMeals } from './mealRules';
 import { validateOpeningHours } from './openingHoursRules';
+import { validateTransfers } from './transferRules';
 import { validateTripCalendar } from './tripCalendarRules';
 
 export interface BusinessRuleOptions {
   /** v3 always has a guide; in v4 it is optional and only checked once it is there. */
   readonly isGuideExpected: boolean;
+  /** A trip saved before transfers were checked. */
+  readonly areTransfersAccepted?: boolean;
 }
 
 /** Layer 5. Rules of a feasible trip: dates, times, opening hours, departure, meals and guide. */
@@ -33,6 +36,7 @@ export function validateBusinessRules(
   return [
     ...validateTripCalendar(trip),
     ...validateItineraryTimes(timelines),
+    ...(options.areTransfersAccepted === true ? [] : validateTransfers(trip)),
     ...validateOpeningHours(trip, timelines),
     ...validateDeparture(trip, timelines),
     ...validateMeals(trip),

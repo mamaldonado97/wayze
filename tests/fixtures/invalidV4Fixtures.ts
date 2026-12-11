@@ -242,6 +242,14 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
     build: changePlan([...GRACA_STOP, 'hora_inicio'], '10:10'),
     expectedPath: [...GRACA_STOP, 'hora_inicio'],
   },
+  IMPOSSIBLE_TRANSFER: {
+    description: 'the breakfast place located in Porto',
+    build: ({ plan }) => {
+      setAt(plan, ['restaurantes', 0, 'lat'], 41.149612);
+      return { plan: setAt(plan, ['restaurantes', 0, 'lng'], -8.610123) };
+    },
+    expectedPath: [...SATURDAY_BREAKFAST, 'traslado_min'],
+  },
   OPENING_HOURS_DATES_MISMATCH: {
     description: 'opening hours missing the last trip date',
     build: changePlan([...RAIN_PLAN_PLACE, 'horario_dias_viaje'], {

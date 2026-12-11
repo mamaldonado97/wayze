@@ -40,6 +40,8 @@ export interface PlanValidationInput {
   readonly plan: unknown;
   /** The optional guide entries (`guia`), still unchecked. */
   readonly guide?: unknown;
+  /** See `deriveTrip`. */
+  readonly keepsWrittenTimes?: boolean;
 }
 
 function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -135,6 +137,7 @@ function runCrossSectionLayers(params: {
   readonly trip: Trip;
   readonly rowPaths: RowPathIndex;
   readonly hasGuide: boolean;
+  readonly keepsWrittenTimes: boolean;
 }): void {
   const { state, trip, rowPaths } = params;
   state.layersRun.add('references');
@@ -146,7 +149,10 @@ function runCrossSectionLayers(params: {
   state.layersRun.add('businessRules');
   state.issues.push(
     ...locateRuleIssues(
-      validateBusinessRules(trip, { isGuideExpected: params.hasGuide }),
+      validateBusinessRules(trip, {
+        isGuideExpected: params.hasGuide,
+        areTransfersAccepted: params.keepsWrittenTimes,
+      }),
       rowPaths,
     ),
   );
@@ -158,7 +164,12 @@ function validateFullPlan(state: PipelineState, input: PlanValidationInput): Tri
   if (parsed.plan === undefined || state.issues.some(isError)) {
     return undefined;
   }
-  const derived = deriveTrip({ request: input.request, plan: parsed.plan, guide: parsed.guide });
+  const derived = deriveTrip({
+    request: input.request,
+    plan: parsed.plan,
+    guide: parsed.guide,
+    keepsWrittenTimes: input.keepsWrittenTimes,
+  });
   if (!derived.ok) {
     state.issues.push(
       ...derived.error.map((failure) =>
@@ -176,6 +187,7 @@ function validateFullPlan(state: PipelineState, input: PlanValidationInput): Tri
     trip: derived.value.trip,
     rowPaths: derived.value.rowPaths,
     hasGuide: parsed.guide !== undefined,
+    keepsWrittenTimes: input.keepsWrittenTimes ?? false,
   });
   return derived.value.trip;
 }
@@ -209,6 +221,23 @@ export function validatePlanValue(input: PlanValidationInput): ImportValidationR
   }
   const trip = validateFullPlan(state, input);
   return buildReport({ kind, state, trip });
+}
+
+/**
+ * Validates a trip already saved. One imported when the AI's arrival time and
+ * transfers were taken as written, and whose plan does not fit the corrected
+ * ones, keeps the AI's: otherwise the trip could not be opened any more.
+ */
+export function validateSavedPlan(input: PlanValidationInput): ImportValidationReport {
+  const report = validatePlanValue(input);
+  if (report.trip !== undefined) {
+    return report;
+  }
+  const plan = { request: input.request, plan: input.plan };
+  const needsWrittenTimes =
+    validatePlanValue(plan).trip === undefined &&
+    validatePlanValue({ ...plan, keepsWrittenTimes: true }).trip !== undefined;
+  return needsWrittenTimes ? validatePlanValue({ ...input, keepsWrittenTimes: true }) : report;
 }
 
 /** Validates the text pasted from the AI: finds its JSON, then validates it as a plan. */
