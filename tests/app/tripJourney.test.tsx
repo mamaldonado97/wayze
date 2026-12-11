@@ -303,17 +303,37 @@ describe('importing and browsing the Lisbon trip', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/^128,20\s€ – 175,20\s€$/)).toBeInTheDocument();
     expect(screen.getByText('Sin vuelos ni alojamiento.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Alojamiento' })).toBeInTheDocument();
-    expect(screen.getByText('Rua Martim Vaz 80, Lisboa')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute(
+    const directions = screen.getByRole('link', { name: /^Alojamiento.*Cómo llegar$/ });
+    expect(directions).toHaveTextContent('Rua Martim Vaz 80, Lisboa');
+    expect(directions).toHaveAttribute(
       'href',
       'https://www.google.com/maps/dir/?api=1&destination=Rua%20Martim%20Vaz%2080%2C%20Lisboa',
     );
-    expect(screen.getByText(/Compra online la entrada al claustro/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /sáb, 12 dic/ })).toBeInTheDocument();
+  });
+
+  it('opens what takes reading in the summary in a sheet, and closes it', async () => {
+    await openSavedLisbonTrip();
+    fireEvent.click(getBottomNav().getByRole('link', { name: 'Resumen' }));
+    const openSheet = async (name: RegExp) => {
+      fireEvent.click(await screen.findByRole('button', { name }));
+      return screen.findByRole('dialog');
+    };
+
+    const plugs = await openSheet(/^Enchufes$/);
     expect(
-      screen.getByText('Enchufes de tipo F, 230 V, los mismos que en España.'),
+      within(plugs).getByText('Enchufes de tipo F, 230 V, los mismos que en España.'),
     ).toBeInTheDocument();
+    fireEvent.click(within(plugs).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    const notices = await openSheet(/^Avisos/);
+    expect(within(notices).getByText(/Compra online la entrada al claustro/)).toBeInTheDocument();
+    expect(within(notices).getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.keyDown(notices, { key: 'Escape' });
+
+    const pass = await openSheet(/^Bono de transporte/);
+    expect(within(pass).getByText('Dónde conseguirlo')).toBeInTheDocument();
   });
 
   it('lists the trip on "Mis viajes" with countdown and reservations, and deletes it', async () => {

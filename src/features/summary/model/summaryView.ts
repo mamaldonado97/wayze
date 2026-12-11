@@ -1,6 +1,5 @@
 import { calculateTripBudget, type TripBudget } from '../../../domain/budget';
 import { buildGoogleMapsDirectionsUrl } from '../../../domain/routing';
-import { formatTimeOfDay } from '../../../domain/schedule';
 import {
   getAccommodationPlaceQuery,
   getStopsOfDate,
@@ -11,14 +10,20 @@ import {
 } from '../../../domain/trip';
 import { es, formatMoney, formatMoneyRange, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import type { Fact } from '../../../shared/ui';
+import {
+  buildNoticesTopic,
+  buildPassTopics,
+  buildPracticalTopics,
+  type PassTopicView,
+  type TopicView,
+} from './summaryTopics';
 
 export interface DaySummaryView {
   readonly date: string;
   readonly title: string;
   readonly link: string;
-  readonly details: readonly string[];
-  readonly events: string | undefined;
+  readonly detail: string;
+  readonly isHoliday: boolean;
 }
 
 /**
@@ -31,27 +36,58 @@ export interface AccommodationView {
   readonly directionsUrl: string;
 }
 
+export type BudgetPartKind = 'meals' | 'transfers' | 'tickets';
+
+export interface BudgetPartView {
+  readonly kind: BudgetPartKind;
+  readonly label: string;
+  readonly value: string;
+  /** How much of the bar it takes; the meals count with the middle of their range. */
+  readonly amount: number;
+}
+
+export interface BudgetView {
+  readonly total: string;
+  readonly parts: readonly BudgetPartView[];
+  readonly hasUnknownMealPrices: boolean;
+}
+
 export interface SummaryView {
   /** `undefined` on a day trip with no address to go to. */
   readonly accommodation: AccommodationView | undefined;
-  readonly budget: TripBudget;
-  readonly budgetFacts: readonly Fact[];
+  readonly passes: readonly PassTopicView[];
+  readonly notices: TopicView | undefined;
+  readonly budget: BudgetView;
   readonly days: readonly DaySummaryView[];
+  readonly practicalTopics: readonly TopicView[];
 }
 
-function buildBudgetFacts(budget: TripBudget, currency: string): Fact[] {
-  return [
-    {
-      label: es.summary.meals,
-      value: formatMoneyRange(budget.meals.minimum, budget.meals.maximum, currency),
-    },
-    { label: es.summary.transfers, value: formatMoney(budget.transfers, currency) },
-    { label: es.summary.tickets, value: formatMoney(budget.tickets, currency) },
-    {
-      label: es.summary.total,
-      value: formatMoneyRange(budget.total.minimum, budget.total.maximum, currency),
-    },
-  ];
+function buildBudgetView(budget: TripBudget, currency: string): BudgetView {
+  const { meals, transfers, tickets, total } = budget;
+  return {
+    total: formatMoneyRange(total.minimum, total.maximum, currency),
+    parts: [
+      {
+        kind: 'meals',
+        label: es.summary.meals,
+        value: formatMoneyRange(meals.minimum, meals.maximum, currency),
+        amount: (meals.minimum + meals.maximum) / 2,
+      },
+      {
+        kind: 'transfers',
+        label: es.summary.transfers,
+        value: formatMoney(transfers, currency),
+        amount: transfers,
+      },
+      {
+        kind: 'tickets',
+        label: es.summary.tickets,
+        value: formatMoney(tickets, currency),
+        amount: tickets,
+      },
+    ],
+    hasUnknownMealPrices: budget.hasUnknownMealPrices,
+  };
 }
 
 function buildAccommodationView(trip: Trip): AccommodationView | undefined {
@@ -69,15 +105,8 @@ function buildAccommodationView(trip: Trip): AccommodationView | undefined {
   };
 }
 
-/** Budget per person and one card per day; notices and practical info are shown as they come. */
-export function buildSummaryView(params: {
-  trip: Trip;
-  tripId: string;
-  selections: MealSelections;
-}): SummaryView {
-  const { trip, tripId, selections } = params;
-  const budget = calculateTripBudget(trip, selections);
-  const days = trip.days.map((day) => {
+function buildDayViews(trip: Trip, tripId: string): DaySummaryView[] {
+  return trip.days.map((day) => {
     const stopCount = getStopsOfDate(trip, day.date).filter(
       (stop) => stop.kind === 'activity' || stop.kind === 'meal',
     ).length;
@@ -85,18 +114,25 @@ export function buildSummaryView(params: {
       date: day.date,
       title: formatShortDate(day.date),
       link: routes.day(tripId, day.date),
-      details: [
-        es.summary.dayStops(stopCount),
-        ...(day.sunset === undefined ? [] : [es.summary.daySunset(formatTimeOfDay(day.sunset))]),
-        ...(day.isHoliday ? [es.summary.holiday] : []),
-      ],
-      events: day.events,
+      detail: stopCount === 0 ? es.summary.dayWithoutStops : es.summary.dayStops(stopCount),
+      isHoliday: day.isHoliday,
     };
   });
+}
+
+/** The trip at a glance; whatever takes reading is in topics, opened one at a time. */
+export function buildSummaryView(params: {
+  trip: Trip;
+  tripId: string;
+  selections: MealSelections;
+}): SummaryView {
+  const { trip, tripId, selections } = params;
   return {
     accommodation: buildAccommodationView(trip),
-    budget,
-    budgetFacts: buildBudgetFacts(budget, trip.overview.currency),
-    days,
+    passes: buildPassTopics(trip),
+    notices: buildNoticesTopic(trip),
+    budget: buildBudgetView(calculateTripBudget(trip, selections), trip.overview.currency),
+    days: buildDayViews(trip, tripId),
+    practicalTopics: buildPracticalTopics(trip),
   };
 }

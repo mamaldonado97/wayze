@@ -322,12 +322,11 @@ export const es = {
 
   guide: {
     title: 'Guía de los lugares',
-    cardEmpty:
-      'Este viaje aún no tiene guía. La IA puede escribir la explicación de cada lugar, para leerla o escucharla durante la visita.',
+    cardEmpty: 'Este viaje aún no tiene guía.',
     cardReady: (placeCount: number) =>
       `${pluralize(placeCount, 'lugar tiene guía', 'lugares tienen guía')}.`,
     add: 'Añadir guía',
-    regenerate: 'Volver a generar',
+    regenerate: 'Volver a generar la guía',
     placeNotice: 'Este viaje aún no tiene guía de los lugares.',
     steps: { prompt: 'Prompt para tu IA', answer: 'Respuesta de la IA' },
     promptIntro: (placeCount: number) =>
@@ -747,18 +746,17 @@ export const es = {
 
   summary: {
     title: 'Resumen',
+    essentialsTitle: 'Lo esencial',
     accommodationTitle: 'Alojamiento',
     startingPointTitle: 'Punto de llegada',
     directionsToAccommodation: 'Cómo llegar',
     budgetTitle: 'Presupuesto por persona',
-    meals: 'Comidas (opciones elegidas)',
+    meals: 'Comidas',
     transfers: 'Traslados',
-    tickets: 'Entradas de pago',
-    total: 'Total',
+    tickets: 'Entradas',
     excludes: 'Sin vuelos ni alojamiento.',
     unknownMealPrices: 'Algún restaurante no tiene precio: el total de comidas puede ser mayor.',
     noticesTitle: 'Avisos',
-    noNotices: 'No hay avisos.',
     noticeKinds: {
       reserve: 'Reservar',
       contradiction: 'Contradicción',
@@ -767,7 +765,7 @@ export const es = {
     },
     daysTitle: 'Días',
     dayStops: (count: number) => pluralize(count, 'parada', 'paradas'),
-    daySunset: (time: string) => `Atardecer ${time}`,
+    dayWithoutStops: 'Sin visitas',
     holiday: 'Festivo',
     practicalTitle: 'Información práctica',
     practicalCategories: {
@@ -779,8 +777,13 @@ export const es = {
       transport: 'Transporte',
       other: 'Otros',
     },
-    transportTitle: 'Transporte',
+    eventsTitle: 'Eventos',
     recommended: 'Recomendado',
+    transportPassTitle: 'Bono de transporte',
+    touristPassTitle: 'Pase turístico',
+    passWhereToGet: 'Dónde conseguirlo',
+    passMoreInformation: 'Más información',
+    closeSheet: 'Cerrar',
   },
 
   /** Descriptions of what a CSV cell must contain, shown as "expected" in validation issues. */

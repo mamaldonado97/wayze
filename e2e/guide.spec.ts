@@ -14,7 +14,7 @@ test('adds the guide to a planned trip and reads it on a place', async ({ page }
     .getByRole('navigation', { name: 'Secciones del viaje' })
     .getByRole('link', { name: 'Resumen' })
     .click();
-  await page.getByRole('link', { name: 'Añadir guía' }).click();
+  await page.getByRole('link', { name: /Añadir guía/ }).click();
   await page.getByRole('button', { name: 'Introducir la respuesta' }).click();
   await page.getByLabel('Pega aquí la respuesta').fill(lisbonGuide);
   await expect(page.getByText('Todo correcto: el viaje está listo.')).toBeVisible();

@@ -43,7 +43,7 @@ describe('adding the guide to a planned trip', () => {
     await planLisbonTrip();
     await openSummary();
     expect(screen.getByText(/Este viaje aún no tiene guía/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'Añadir guía' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Añadir guía/ }));
 
     expect(await screen.findByRole('heading', { name: 'Guía de los lugares' })).toBeInTheDocument();
     expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('adding the guide to a planned trip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar guía' }));
 
     expect(await screen.findByText('14 lugares tienen guía.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Volver a generar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Volver a generar la guía/ })).toBeInTheDocument();
 
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Día' }));
     fireEvent.click(await screen.findByRole('tab', { name: /Día 2/ }));
@@ -69,7 +69,7 @@ describe('adding the guide to a planned trip', () => {
   it('keeps the pasted answer as a draft, and offers a correction when places are missing', async () => {
     await planLisbonTrip();
     await openSummary();
-    fireEvent.click(screen.getByRole('link', { name: 'Añadir guía' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Añadir guía/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Introducir la respuesta' }));
     await pasteGuide(
       JSON.stringify({ formato: 'wayze-guia-v4', guia: loadV4GuideEntries().slice(1) }),
@@ -118,7 +118,7 @@ describe('the guide on a trip shared with someone else', () => {
   it('is not offered to someone who is not the owner', async () => {
     renderSharedTrip(`/viaje/${TRIP_ID}/resumen`);
     await screen.findByRole('heading', { name: 'Resumen' });
-    expect(screen.queryByRole('link', { name: 'Añadir guía' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Añadir guía/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Este viaje aún no tiene guía/)).not.toBeInTheDocument();
   });
 
