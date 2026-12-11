@@ -101,6 +101,51 @@ describe('buildDayScheduleInput', () => {
     expect(input.stops[1]?.plannedStart).toBe(at('24:35'));
   });
 
+  it('keeps stops more than twelve hours apart on the same day', () => {
+    const trip = loadLisbonTrip();
+    const [first, second] = trip.itinerary.filter((stop) => stop.date === LAST_DAY);
+    if (first === undefined || second === undefined) {
+      throw new Error('The Lisbon fixture changed');
+    }
+    const input = buildDayScheduleInput({
+      trip: {
+        ...trip,
+        itinerary: [
+          { ...first, startTime: at('08:30') },
+          { ...second, startTime: at('21:00') },
+        ],
+      },
+      date: LAST_DAY,
+      bookings: {},
+      mealSelections: {},
+      adjustments: [],
+    });
+    expect(input.stops.map((stop) => stop.plannedStart)).toEqual([at('08:30'), at('21:00')]);
+  });
+
+  it('keeps a booking far from its plan on the day, and an early-hours one that night', () => {
+    const bookAt = (plannedStart: string, time: string) => {
+      const trip = loadLisbonTrip();
+      const input = buildDayScheduleInput({
+        trip: {
+          ...trip,
+          itinerary: trip.itinerary.map((stop) =>
+            stop.refId === 'L11' ? { ...stop, startTime: at(plannedStart) } : stop,
+          ),
+        },
+        date: LAST_DAY,
+        bookings: { L11: { time, note: undefined } },
+        mealSelections: {},
+        adjustments: [],
+      });
+      return input.fixedStartByStopId.get(JERONIMOS_STOP_ID);
+    };
+    expect(bookAt('14:00', '09:00')).toBe(at('09:00'));
+    expect(bookAt('13:30', '23:45')).toBe(at('23:45'));
+    expect(bookAt('09:00', '22:00')).toBe(at('22:00'));
+    expect(bookAt('23:00', '00:30')).toBe(at('24:30'));
+  });
+
   it('keeps the whole Lisbon plan as it is, and absorbs a delay in the departure margin', () => {
     expect(rescheduleDay(buildLastDay()).scheduledStops.map((stop) => stop.shiftMinutes)).toEqual(
       Array.from({ length: 9 }, () => 0),
@@ -153,6 +198,17 @@ describe('getDelayContext', () => {
 
   it('rounds the estimate to 5 minutes', () => {
     expect(contextAt('15:02', { visitedStopIds: visitedBeforeLunch })?.estimatedMinutes).toBe(10);
+  });
+
+  it('estimates nothing while they can still reach the next stop on time', () => {
+    // Breakfast ended at 10:05; the Jerónimos, 55 minutes away, are booked at 11:30.
+    const visitedStopIds = [BELEM_STOPS.breakfast.stopId];
+    expect(contextAt('10:30', { visitedStopIds })?.estimatedMinutes).toBeUndefined();
+    expect(contextAt('10:40', { visitedStopIds })?.estimatedMinutes).toBe(35);
+  });
+
+  it('estimates nothing once the last stop is over', () => {
+    expect(contextAt('23:30')?.estimatedMinutes).toBeUndefined();
   });
 
   it('estimates nothing while the stop under way is on time', () => {

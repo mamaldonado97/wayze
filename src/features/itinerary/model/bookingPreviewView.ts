@@ -2,6 +2,7 @@ import {
   buildDayScheduleInput,
   listDayAdjustments,
   rescheduleDay,
+  type DayAdjustment,
   type DayScheduleResult,
   type ScheduledStop,
   type TripDecisions,
@@ -11,7 +12,7 @@ import { findStopById, listReservations, type Bookings, type Trip } from '../../
 import { es, formatDuration } from '../../../shared/i18n';
 import type { Fact } from '../../../shared/ui';
 import { describeAnchor } from './anchorName';
-import { listStopClosureWarnings, type StopWarning } from './closureWarnings';
+import { listStopClosureWarnings, type RemovableStop, type StopWarning } from './closureWarnings';
 
 export type PreviewWarning = StopWarning;
 
@@ -33,6 +34,8 @@ export interface BookingPreviewView {
   readonly date: IsoDate;
   readonly facts: readonly Fact[];
   readonly rows: readonly PreviewRow[];
+  /** The closed visits taken off the day, not saved yet either. */
+  readonly removedStops: readonly RemovableStop[];
 }
 
 interface PreviewParams {
@@ -42,6 +45,8 @@ interface PreviewParams {
   readonly reservationId: string;
   readonly time: string;
   readonly note: string | undefined;
+  /** Closed visits to take off the day along with saving the booking. */
+  readonly removedStopIds?: readonly string[];
 }
 
 function describeShift(minutes: number): string {
@@ -146,6 +151,7 @@ function rescheduleWithBookings(params: {
   readonly preview: PreviewParams;
   readonly date: IsoDate;
   readonly bookings: Bookings;
+  readonly removals: readonly DayAdjustment[];
 }): DayScheduleResult {
   const { plannedTrip, decisions } = params.preview;
   return rescheduleDay(
@@ -154,9 +160,14 @@ function rescheduleWithBookings(params: {
       date: params.date,
       mealSelections: decisions.mealSelections,
       bookings: params.bookings,
-      adjustments: listDayAdjustments(decisions.dayChanges, params.date),
+      adjustments: [...listDayAdjustments(decisions.dayChanges, params.date), ...params.removals],
     }),
   );
+}
+
+/** The adjustments that take visits off a day. */
+export function buildRemovalAdjustments(stopIds: readonly string[]): DayAdjustment[] {
+  return stopIds.map((stopId) => ({ kind: 'stopMode', stopId, mode: 'skipped' }));
 }
 
 /**
@@ -166,7 +177,7 @@ function rescheduleWithBookings(params: {
  * saved. `undefined` when the reservation is not on the itinerary any more.
  */
 export function buildBookingPreviewView(params: PreviewParams): BookingPreviewView | undefined {
-  const { plannedTrip, decisions, reservationId } = params;
+  const { plannedTrip, decisions, reservationId, removedStopIds = [] } = params;
   const date = listReservations(plannedTrip).find(
     (reservation) => reservation.reservationId === reservationId,
   )?.date;
@@ -176,12 +187,26 @@ export function buildBookingPreviewView(params: PreviewParams): BookingPreviewVi
   const otherBookings = Object.fromEntries(
     Object.entries(decisions.bookings).filter(([bookingId]) => bookingId !== reservationId),
   );
-  const before = rescheduleWithBookings({ preview: params, date, bookings: otherBookings });
+  const before = rescheduleWithBookings({
+    preview: params,
+    date,
+    bookings: otherBookings,
+    removals: [],
+  });
   const schedule = rescheduleWithBookings({
     preview: params,
     date,
     bookings: { ...otherBookings, [reservationId]: { time: params.time, note: params.note } },
+    removals: buildRemovalAdjustments(removedStopIds),
   });
   const rows = buildRows({ ...params, schedule, before });
-  return { date, facts: buildFacts(rows, schedule), rows };
+  return {
+    date,
+    facts: buildFacts(rows, schedule),
+    rows,
+    removedStops: removedStopIds.map((stopId) => ({
+      stopId,
+      title: findStopById(plannedTrip, stopId)?.title ?? stopId,
+    })),
+  };
 }

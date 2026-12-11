@@ -3,7 +3,7 @@ import type { BookingTimeDeficit } from '../../itinerary';
 import { es } from '../../../shared/i18n';
 import { Button, ButtonLink, Icon } from '../../../shared/ui';
 import type { PendingReservationView } from '../model/reservationsView';
-import { BookingEditor } from './BookingEditor';
+import { BookingEditor, type TypedBooking } from './BookingEditor';
 import { ReservationDetails } from './ReservationDetails';
 import styles from './reservations.module.css';
 
@@ -18,10 +18,10 @@ interface PendingReservationItemProps {
   /** Whether a time typed in the card makes the day miss a fixed time. */
   readonly findTimeDeficit: (reservationId: string, time: string) => BookingTimeDeficit | undefined;
   /** «Ver cómo queda el día» for a time and note typed in the card. */
-  readonly buildPreviewLink: (
-    reservationId: string,
-    booking: { readonly time: string; readonly note?: string },
-  ) => string;
+  readonly buildPreviewLink: (reservationId: string, booking: TypedBooking) => string;
+  readonly onPreview: (reservationId: string, booking: TypedBooking) => void;
+  /** What was typed and not saved before «Ver cómo queda el día». */
+  readonly draftBooking: Booking | undefined;
 }
 
 /**
@@ -40,13 +40,16 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
         <ReservationDetails item={item} />
         <BookingEditor
           title={item.title}
-          booking={{ time: item.time, note: item.note }}
+          booking={props.draftBooking ?? { time: item.time, note: item.note }}
           finishLabel={es.reservations.done}
           secondaryLabel={es.reservations.undo}
           plannedTime={item.plannedTime}
           suggestedSlot={item.suggestedSlot}
           findTimeDeficit={(time) => props.findTimeDeficit(item.reservationId, time)}
           buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
+          onPreview={(booking) => {
+            props.onPreview(item.reservationId, booking);
+          }}
           onFinish={(booking) => {
             props.onFinish(item.reservationId, booking);
           }}

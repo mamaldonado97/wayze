@@ -2,6 +2,12 @@ import { addDaysToIsoDate, type IsoDate } from './isoDate';
 import { MINUTES_PER_DAY, type LocalDateTime } from './timeOfDay';
 
 /**
+ * A meal may run a little past closing time: diners already seated finish,
+ * and a few minutes either way is noise in the AI's estimates.
+ */
+export const MEAL_CLOSING_MARGIN_MINUTES = 15;
+
+/**
  * An opening interval on one date. `endMinutes` is always greater than
  * `startMinutes`; it exceeds 1440 when the interval crosses midnight (19:00-02:00 → 1140-1560).
  */

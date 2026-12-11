@@ -1,7 +1,7 @@
 import { buildGoogleMapsDirectionsUrl, type RouteTravelMode } from '../../../domain/routing';
 import {
+  getMinutesUntilStopToday,
   getStopPlaceQuery,
-  getTodayDuringTrip,
   type ItineraryStop,
   type MealSelections,
   type TransferMode,
@@ -40,7 +40,7 @@ export function buildNextStopDirectionsUrl(params: {
   readonly now: Date;
 }): string | undefined {
   const { trip, stop } = params;
-  if (getTodayDuringTrip(trip, params.now) !== stop.date) {
+  if (getMinutesUntilStopToday(trip, stop, params.now) === undefined) {
     return undefined;
   }
   const placeQuery = getStopPlaceQuery(trip, stop, params.mealSelections);

@@ -13,12 +13,27 @@ export interface DelayContext {
   readonly isUnderWay: boolean;
   /**
    * Minutes between the end `stop` has now and the clock, rounded to
-   * {@link DELAY_STEP_MINUTES}; `undefined` when the clock shows no delay.
+   * {@link DELAY_STEP_MINUTES}; `undefined` when the clock shows no delay,
+   * which includes still reaching the next stop on time.
    */
   readonly estimatedMinutes: number | undefined;
 }
 
-function estimateMinutesLate(stop: ScheduledStop, nowMinutes: number): number | undefined {
+/**
+ * Past the end of `stop`, they are only late if setting off now they no longer
+ * reach `next` on time: until then they may be on the way, or have time to spare.
+ */
+function estimateMinutesLate(params: {
+  readonly stop: ScheduledStop;
+  readonly next: ScheduledStop | undefined;
+  readonly nowMinutes: number;
+}): number | undefined {
+  const { stop, next, nowMinutes } = params;
+  const isInTimeForNext =
+    next === undefined || nowMinutes + stop.transferToNext.minutes <= next.start;
+  if (isInTimeForNext) {
+    return undefined;
+  }
   const rounded = Math.round((nowMinutes - stop.end) / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
   return rounded > 0 ? rounded : undefined;
 }
@@ -63,7 +78,11 @@ export function getDelayContext(params: {
     return {
       stop: underWay,
       isUnderWay: true,
-      estimatedMinutes: estimateMinutesLate(underWay, nowMinutes),
+      estimatedMinutes: estimateMinutesLate({
+        stop: underWay,
+        next: scheduledStops[scheduledStops.indexOf(underWay) + 1],
+        nowMinutes,
+      }),
     };
   }
   const first = scheduledStops[0];

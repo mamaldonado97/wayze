@@ -16,7 +16,7 @@ export function DayDeficitWarning({ view, canChange }: DayDeficitWarningProps) {
       <p className={styles.deficitWarningText}>
         <Icon name="alert" size={20} />
         <span>
-          <strong>{view.title}</strong> {canChange && view.detail}
+          <strong>{view.title}</strong> {view.alsoMissed.join(' ')} {canChange && view.detail}
         </span>
       </p>
       {canChange && (

@@ -108,7 +108,14 @@ function buildDelayedInput(
 export function findDeficitAfter(params: {
   readonly input: DayScheduleInput;
   readonly fromStopId: string | undefined;
-}): { deficit: ScheduleDeficit; scheduledStops: readonly ScheduledStop[] } | undefined {
+}):
+  | {
+      deficit: ScheduleDeficit;
+      /** The fixed times missed after that one. */
+      laterDeficits: readonly ScheduleDeficit[];
+      scheduledStops: readonly ScheduledStop[];
+    }
+  | undefined {
   const schedule = rescheduleDay(params.input);
   // Without a stop under way, every stop of the day is still ahead.
   const fromIndex = schedule.scheduledStops.findIndex(
@@ -117,8 +124,12 @@ export function findDeficitAfter(params: {
   const laterIds = new Set(
     schedule.scheduledStops.slice(fromIndex + 1).map((scheduled) => scheduled.stop.stopId),
   );
-  const deficit = schedule.deficits.find((candidate) => laterIds.has(candidate.anchorStopId));
-  return deficit === undefined ? undefined : { deficit, scheduledStops: schedule.scheduledStops };
+  const [deficit, ...laterDeficits] = schedule.deficits.filter((candidate) =>
+    laterIds.has(candidate.anchorStopId),
+  );
+  return deficit === undefined
+    ? undefined
+    : { deficit, laterDeficits, scheduledStops: schedule.scheduledStops };
 }
 
 function describeReason(stop: RecoverableStop): string {
@@ -247,6 +258,29 @@ function listShortenableMeals(
     }));
 }
 
+/** The minutes missing and what can give them back, which may be only a meal. */
+function describeMissing(params: {
+  readonly minutes: number;
+  readonly hasStops: boolean;
+  readonly hasMeals: boolean;
+  readonly canChangeRestaurant: boolean;
+}): string {
+  const { hasStops, hasMeals, canChangeRestaurant } = params;
+  const { recover } = es.replanning;
+  const duration = formatDuration(params.minutes);
+  if (hasStops) {
+    return recover.missing(duration);
+  }
+  if (hasMeals) {
+    return canChangeRestaurant
+      ? recover.missingOnlyMealsOrRestaurant(duration)
+      : recover.missingOnlyMeals(duration);
+  }
+  return canChangeRestaurant
+    ? recover.missingOnlyRestaurant(duration)
+    : recover.missingNothingLeft(duration);
+}
+
 function buildChosenAdjustments(params: {
   readonly recoverableStops: readonly RecoverableStop[];
   readonly selectedModes: ReadonlyMap<string, StopMode>;
@@ -319,6 +353,10 @@ export function buildAdjustItineraryView(
   };
   const anchor = describeDeficitAnchor(anchorParams);
   const closingRestaurant = findClosingRestaurantName(anchorParams);
+  const meals = listShortenableMeals(input, deficit, {
+    ...params,
+    isClosingMeal: closingRestaurant !== undefined,
+  });
   const scheduledById = new Map(
     scheduledStops.map((scheduled) => [scheduled.stop.stopId, scheduled]),
   );
@@ -338,7 +376,12 @@ export function buildAdjustItineraryView(
       closingRestaurant,
       anchorStopId: deficit.anchorStopId,
     }),
-    missing: recover.missing(formatDuration(deficit.minutes)),
+    missing: describeMissing({
+      minutes: deficit.minutes,
+      hasStops: recoverableStops.length > 0,
+      hasMeals: meals.length > 0,
+      canChangeRestaurant: closingRestaurant !== undefined,
+    }),
     stopsTitle: recover.stopsTitle(closingRestaurant ?? anchor),
     suggestion: describeSuggestion(
       plannedTrip,
@@ -352,10 +395,7 @@ export function buildAdjustItineraryView(
         selectedMode: selectedModes.get(recoverable.stopId) ?? recoverable.currentMode,
       }),
     ),
-    meals: listShortenableMeals(input, deficit, {
-      ...params,
-      isClosingMeal: closingRestaurant !== undefined,
-    }),
+    meals,
     counter: recover.counter(
       formatDuration(evaluation.minutesRecovered),
       formatDuration(deficit.minutes),

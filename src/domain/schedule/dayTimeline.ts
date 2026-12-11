@@ -19,7 +19,7 @@ export interface TimelineEntry<Stop extends TimedStopInput> {
 // A late night out ending at 01:30 still belongs to the day it started on.
 // Only times before this hour can roll over to the next calendar day.
 const LATEST_AFTER_MIDNIGHT_HOUR = 6;
-const LATEST_AFTER_MIDNIGHT_MINUTES = LATEST_AFTER_MIDNIGHT_HOUR * MINUTES_PER_HOUR;
+export const LATEST_AFTER_MIDNIGHT_MINUTES = LATEST_AFTER_MIDNIGHT_HOUR * MINUTES_PER_HOUR;
 
 function hasRolledPastMidnight(startTime: number, previousStartMinutes: number): boolean {
   return startTime < previousStartMinutes && startTime < LATEST_AFTER_MIDNIGHT_MINUTES;

@@ -151,7 +151,7 @@ describe('rescheduleDay', () => {
     ]);
   });
 
-  it('leaves out a skipped stop and joins its legs into an estimated one, the longer', () => {
+  it('leaves out a skipped stop and joins its legs into an estimated one', () => {
     const result = rescheduleDay(
       buildBookedBelemDay([
         { kind: 'stopMode', stopId: BELEM_STOPS.torre.stopId, mode: 'skipped' },
@@ -163,6 +163,50 @@ describe('rescheduleDay', () => {
       (scheduled) => scheduled.stop.stopId === BELEM_STOPS.padrao.stopId,
     );
     expect(padrao?.transferToNext).toEqual({ mode: 'tram', minutes: 25, isEstimated: true });
+  });
+
+  it('saves no walking by skipping stops that are on the way', () => {
+    // Lunch, the Padrão and the Torre lie on one line, 10 minutes apart.
+    const result = rescheduleDay(
+      buildBookedBelemDay([
+        { kind: 'stopMode', stopId: BELEM_STOPS.padrao.stopId, mode: 'skipped' },
+      ]),
+    );
+    const lunch = result.scheduledStops.find(
+      (scheduled) => scheduled.stop.stopId === BELEM_STOPS.lunch.stopId,
+    );
+    expect(lunch?.transferToNext).toEqual({ mode: 'walk', minutes: 20, isEstimated: true });
+  });
+
+  it('adds up every leg around skipped stops whose position is unknown', () => {
+    const unknownPadrao: PlannedStop = { ...BELEM_STOPS.padrao, coordinates: undefined };
+    const result = rescheduleDay(
+      buildBelemDay({
+        replacedStops: [unknownPadrao],
+        adjustments: [BELEM_STOPS.padrao, BELEM_STOPS.torre].map((stop) => ({
+          kind: 'stopMode',
+          stopId: stop.stopId,
+          mode: 'skipped',
+        })),
+      }),
+    );
+    const lunch = result.scheduledStops.find(
+      (scheduled) => scheduled.stop.stopId === BELEM_STOPS.lunch.stopId,
+    );
+    expect(lunch?.transferToNext).toEqual({ mode: 'tram', minutes: 45, isEstimated: true });
+  });
+
+  it('runs the rest of the day late after missing a booking, up to the flight', () => {
+    // Booked at 11:30, reached at 12:30: an hour late, against 10 minutes to spare later on.
+    const result = rescheduleDay(
+      buildBookedBelemDay([{ kind: 'delay', stopId: BELEM_STOPS.breakfast.stopId, minutes: 90 }]),
+    );
+    expect(result.deficits).toEqual([
+      expect.objectContaining({ anchorStopId: BELEM_STOPS.jeronimos.stopId, minutes: 60 }),
+      expect.objectContaining({ anchorStopId: BELEM_STOPS.departure.stopId, minutes: 50 }),
+    ]);
+    expect(startOf(result, BELEM_STOPS.jeronimos)).toBe(at('11:30'));
+    expect(startOf(result, BELEM_STOPS.pasteis)).toBe(at('13:50'));
   });
 
   it('passes on the delay reported at a stop that was then skipped', () => {
@@ -227,6 +271,21 @@ describe('rescheduleDay', () => {
       { stopId: lunch.stopId, openAlternativeIds: ['R14', 'R16'] },
     ]);
     expect(rescheduleDay(buildBelemDay({ replacedStops: [lunch] })).mealWarnings).toEqual([]);
+  });
+
+  it.each([
+    ['14:35', 0],
+    ['14:34', 1],
+  ])('lets a moved meal end up to 15 minutes after a %s closing', (closing, warningCount) => {
+    const lunch: PlannedStop = {
+      ...BELEM_STOPS.lunch,
+      openingIntervals: [{ startMinutes: at('12:00'), endMinutes: at(closing) }],
+    };
+    // Moved by the booking: from 13:35 to 14:50.
+    const { mealWarnings } = rescheduleDay(
+      buildBelemDay({ jeronimosBookedAt: at('11:30'), replacedStops: [lunch] }),
+    );
+    expect(mealWarnings).toHaveLength(warningCount);
   });
 
   it('warns about a meal with no option open, offering none', () => {

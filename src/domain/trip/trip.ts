@@ -184,7 +184,8 @@ export interface Transfer {
   readonly costPerPerson: number;
   readonly detail: string | undefined;
   /**
-   * Worked out by the app (a stop in between was skipped), not by the AI:
+   * Worked out by the app (a stop in between was skipped, or a meal
+   * moved to another restaurant), not by the AI:
    * shown with «≈».
    */
   readonly isEstimated: boolean;

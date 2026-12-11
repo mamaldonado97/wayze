@@ -1,4 +1,4 @@
-import type { OpeningInterval } from '../schedule';
+import { MEAL_CLOSING_MARGIN_MINUTES, type OpeningInterval } from '../schedule';
 import type { Coordinates, StopKind, TicketRecommendation, TransferMode } from '../trip';
 import {
   MIN_MEAL_MINUTES,
@@ -7,6 +7,8 @@ import {
   type DayDecisions,
   type StopMode,
 } from './dayAdjustments';
+import { joinLegs } from './joinLegs';
+import type { StopMoment } from './stopMoment';
 
 /** How long a stop seen on the way takes: a look without stopping. */
 export const PASSING_BY_MINUTES = 5;
@@ -16,7 +18,7 @@ export interface Leg {
   readonly minutes: number;
 }
 
-/** A leg the app worked out itself (after leaving a stop out), shown with «≈». */
+/** A leg the app worked out itself (after leaving a stop out or changing restaurant), shown with «≈». */
 export interface ScheduledLeg extends Leg {
   readonly isEstimated: boolean;
 }
@@ -37,7 +39,8 @@ export interface PlannedStop {
   readonly kind: StopKind;
   readonly plannedStart: number;
   readonly durationMinutes: number;
-  readonly transferToNext: Leg;
+  /** Estimated when a meal went to another restaurant than the plan's. */
+  readonly transferToNext: Leg & Partial<Pick<ScheduledLeg, 'isEstimated'>>;
   readonly coordinates: Coordinates | undefined;
   /** When the place (or the meal's chosen restaurant) is open: `undefined` if unknown or always. */
   readonly openingIntervals: readonly OpeningInterval[] | undefined;
@@ -46,6 +49,8 @@ export interface PlannedStop {
   /** Booked, with or without a time: a commitment the app never offers to drop. */
   readonly hasBooking: boolean;
   readonly mealAlternatives: readonly MealAlternative[];
+  /** The sunset or the event it is planned for. */
+  readonly moment?: StopMoment | undefined;
 }
 
 export interface DayScheduleInput {
@@ -63,7 +68,7 @@ export interface DayScheduleInput {
 export interface ScheduledStop {
   readonly stop: PlannedStop;
   readonly start: number;
-  /** Includes the delay reported at this stop. */
+  /** Includes the delay reported at this stop and, at a fixed time missed, how late they arrive. */
   readonly end: number;
   readonly mode: Exclude<StopMode, 'skipped'>;
   /** It has a fixed time or a latest start: it never moves to make room. */
@@ -99,6 +104,13 @@ export interface MealAvailabilityWarning {
   readonly openAlternativeIds: readonly string[];
 }
 
+/** A visit the day now reaches after the sunset or the event it was planned for. */
+export interface MissedMoment {
+  readonly stopId: string;
+  readonly moment: StopMoment;
+  readonly start: number;
+}
+
 export interface DayScheduleResult {
   readonly scheduledStops: readonly ScheduledStop[];
   readonly skippedStopIds: readonly string[];
@@ -108,6 +120,7 @@ export interface DayScheduleResult {
   /** Moved visits that no longer fit in their place's opening hours. */
   readonly openingHourWarningStopIds: readonly string[];
   readonly mealWarnings: readonly MealAvailabilityWarning[];
+  readonly missedMoments: readonly MissedMoment[];
 }
 
 interface MutableScheduledStop extends Omit<ScheduledStop, 'transferToNext'> {
@@ -121,6 +134,8 @@ interface RunningDay {
   readonly margins: TimeMargin[];
   readonly deficits: ScheduleDeficit[];
   segmentStopIds: string[];
+  /** Stops left out since the last one placed, whose legs are still to be joined. */
+  skippedSincePlaced: PlannedStop[];
   /** Delay reported at skipped stops, still to be passed on. */
   carriedDelay: number;
 }
@@ -150,21 +165,33 @@ function getEarliestStart(day: RunningDay): number | undefined {
     : previous.end + previous.transferToNext.minutes + day.carriedDelay;
 }
 
-/**
- * Leaving a stop out joins the legs around it. Without a real route, the new
- * leg is taken to be as long as the longer of the two: never optimistic.
- */
 function skipStop(day: RunningDay, stop: PlannedStop, decisions: DayDecisions): void {
   day.skippedStopIds.push(stop.stopId);
   day.carriedDelay += decisions.delayByStopId.get(stop.stopId) ?? 0;
+  day.skippedSincePlaced.push(stop);
+}
+
+/** Leaving stops out joins the legs around them, up to `next` (`undefined` at the end of the day). */
+function joinSkippedLegs(day: RunningDay, next: PlannedStop | undefined): void {
+  const skipped = day.skippedSincePlaced;
+  day.skippedSincePlaced = [];
   const previous = day.placed.at(-1);
-  if (previous !== undefined) {
-    const longerLeg =
-      stop.transferToNext.minutes > previous.transferToNext.minutes
-        ? stop.transferToNext
-        : previous.transferToNext;
-    previous.transferToNext = { ...longerLeg, isEstimated: true };
+  if (previous === undefined || skipped.length === 0) {
+    return;
   }
+  const leg = joinLegs(
+    [previous.transferToNext, ...skipped.map((stop) => stop.transferToNext)],
+    [previous.stop, ...skipped, next].map((stop) => stop?.coordinates),
+  );
+  previous.transferToNext = { ...leg, isEstimated: true };
+}
+
+/**
+ * How late the travellers reach a stop that cannot wait for them. What comes
+ * after it runs that late too; nothing comes after the departure.
+ */
+function getLateArrivalMinutes(day: RunningDay, stop: PlannedStop, start: number): number {
+  return stop.kind === 'departure' ? 0 : Math.max(0, (getEarliestStart(day) ?? start) - start);
 }
 
 /**
@@ -236,16 +263,21 @@ function placeStop(params: {
     skipStop(day, stop, decisions);
     return;
   }
+  joinSkippedLegs(day, stop);
   const start = startStop(day, stop, input);
+  const lateArrival = getLateArrivalMinutes(day, stop, start);
   const duration = getEffectiveDuration(stop, mode, decisions);
   day.placed.push({
     stop,
     start,
-    end: start + duration + (decisions.delayByStopId.get(stop.stopId) ?? 0),
+    end: start + lateArrival + duration + (decisions.delayByStopId.get(stop.stopId) ?? 0),
     mode,
     isAnchor,
     shiftMinutes: start - stop.plannedStart,
-    transferToNext: { ...stop.transferToNext, isEstimated: false },
+    transferToNext: {
+      ...stop.transferToNext,
+      isEstimated: stop.transferToNext.isEstimated ?? false,
+    },
   });
   day.carriedDelay = 0;
 }
@@ -262,6 +294,17 @@ function fitsOpeningHours(
   );
 }
 
+/** A meal may run a little past closing time, as when importing the trip. */
+function fitsMealHours(
+  intervals: readonly OpeningInterval[] | undefined,
+  { start, end }: ScheduledStop,
+): boolean {
+  return fitsOpeningHours(intervals, {
+    start,
+    end: Math.max(start, end - MEAL_CLOSING_MARGIN_MINUTES),
+  });
+}
+
 /** Only what the replanning changed is checked: the plan's own times were already accepted. */
 function hasChanged(scheduled: ScheduledStop): boolean {
   return (
@@ -276,12 +319,13 @@ function checkOpeningHours(scheduledStops: readonly ScheduledStop[]) {
   const openingHourWarningStopIds: string[] = [];
   const mealWarnings: MealAvailabilityWarning[] = [];
   for (const scheduled of scheduledStops.filter(hasChanged)) {
-    if (fitsOpeningHours(scheduled.stop.openingIntervals, scheduled)) {
+    const fitsHours = scheduled.stop.kind === 'meal' ? fitsMealHours : fitsOpeningHours;
+    if (fitsHours(scheduled.stop.openingIntervals, scheduled)) {
       continue;
     }
     if (scheduled.stop.kind === 'meal') {
       const openAlternativeIds = scheduled.stop.mealAlternatives
-        .filter((alternative) => fitsOpeningHours(alternative.openingIntervals, scheduled))
+        .filter((alternative) => fitsMealHours(alternative.openingIntervals, scheduled))
         .map((alternative) => alternative.restaurantId);
       mealWarnings.push({ stopId: scheduled.stop.stopId, openAlternativeIds });
     } else if (scheduled.stop.kind === 'activity') {
@@ -291,13 +335,22 @@ function checkOpeningHours(scheduledStops: readonly ScheduledStop[]) {
   return { openingHourWarningStopIds, mealWarnings };
 }
 
+function listMissedMoments(scheduledStops: readonly ScheduledStop[]): MissedMoment[] {
+  return scheduledStops.flatMap(({ stop, start, isAnchor }) =>
+    stop.moment === undefined || isAnchor || start <= stop.moment.time
+      ? []
+      : [{ stopId: stop.stopId, moment: stop.moment, start }],
+  );
+}
+
 /**
  * The day as it will really go, from the plan and the travellers' adjustments.
  * Fixed times (bookings, arrival) never move and the departure never goes
  * past its latest start; flexible stops follow the previous one and its
- * transfer, never earlier than planned; skipped stops leave the day. Nothing is shortened to fit: when a fixed time cannot
- * be reached, the missing minutes are reported as a deficit for the
- * travellers to resolve (`listRecoverableStops`).
+ * transfer, never earlier than planned; skipped stops leave the day. Nothing
+ * is shortened to fit: when a fixed time cannot be reached, the missing
+ * minutes are reported as a deficit for the travellers to resolve
+ * (`listRecoverableStops`), and the rest of the day runs that late.
  */
 export function rescheduleDay(input: DayScheduleInput): DayScheduleResult {
   const decisions = summarizeDayAdjustments(input.adjustments);
@@ -308,11 +361,13 @@ export function rescheduleDay(input: DayScheduleInput): DayScheduleResult {
     margins: [],
     deficits: [],
     segmentStopIds: [],
+    skippedSincePlaced: [],
     carriedDelay: 0,
   };
   for (const stop of input.stops) {
     placeStop({ day, stop, input, decisions });
   }
+  joinSkippedLegs(day, undefined);
   return {
     scheduledStops: day.placed,
     skippedStopIds: day.skippedStopIds,
@@ -320,5 +375,6 @@ export function rescheduleDay(input: DayScheduleInput): DayScheduleResult {
     margins: day.margins,
     deficits: day.deficits,
     ...checkOpeningHours(day.placed),
+    missedMoments: listMissedMoments(day.placed),
   };
 }

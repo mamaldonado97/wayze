@@ -11,6 +11,7 @@ import {
   MAX_DELAY_MINUTES,
   MIN_DELAY_MINUTES,
   type DelayImpact,
+  type MissedBooking,
 } from '../model/delaySheetView';
 import { DELAY_STEP_MINUTES } from '../../../domain/replanning';
 import styles from './replanning.module.css';
@@ -32,12 +33,45 @@ interface DelaySheetProps {
   }) => void;
 }
 
+/** The first booking of the day is missed, whatever the rest of the day is like. */
+function MissedBookingPanel(props: {
+  readonly impact: DelayImpact;
+  readonly missedBooking: MissedBooking;
+}) {
+  const { impact, missedBooking } = props;
+  const { delay } = es.replanning;
+  const others =
+    impact.kind === 'misses'
+      ? [delay.alsoMisses(impact.anchor), ...impact.alsoMissed]
+      : impact.closures;
+  return (
+    <div className={`${styles.panel ?? ''} ${styles.warningPanel ?? ''}`}>
+      <strong>{missedBooking.title}</strong>
+      <span>{missedBooking.detail}</span>
+      {others.map((sentence) => (
+        <span key={sentence}>{sentence}</span>
+      ))}
+      <span>
+        {impact.kind === 'misses'
+          ? delay.missesDetail(formatDuration(impact.minutesMissing))
+          : delay.fitsDetail(impact.movedCount)}
+      </span>
+    </div>
+  );
+}
+
 function ImpactPanel({ impact }: { readonly impact: DelayImpact }) {
   const { delay } = es.replanning;
+  if (impact.missedBooking !== undefined) {
+    return <MissedBookingPanel impact={impact} missedBooking={impact.missedBooking} />;
+  }
   if (impact.kind === 'misses') {
     return (
       <div className={`${styles.panel ?? ''} ${styles.warningPanel ?? ''}`}>
         <strong>{delay.missesTitle(impact.anchor)}</strong>
+        {impact.alsoMissed.map((sentence) => (
+          <span key={sentence}>{sentence}</span>
+        ))}
         <span>{delay.missesDetail(formatDuration(impact.minutesMissing))}</span>
       </div>
     );
@@ -124,7 +158,7 @@ export function DelaySheet(props: DelaySheetProps) {
   const impact =
     minutes === undefined
       ? undefined
-      : evaluateDelay({ plannedTrip, tripId, decisions, date, stopId: context.stopId, minutes });
+      : evaluateDelay({ plannedTrip, tripId, decisions, date, ...context, minutes });
   const chosen = minutes === undefined ? undefined : { stopId: context.stopId, minutes };
   return (
     <BottomSheet title={delay.title} closeLabel={delay.close} onClose={props.onClose}>

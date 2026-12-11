@@ -58,10 +58,10 @@ export async function planLisbonTrip(options: { readonly accountServices?: Accou
  * Opens the Lisbon trip, guide included, already saved on this device: the
  * starting point of the screens that show a trip.
  */
-export async function openSavedLisbonTrip() {
+export async function openSavedLisbonTrip(tripText: string = lisbonText) {
   const database = createTestDatabase();
   const saved = await createTripRepository({ database, parseTrip: parseStoredTrip }).saveTrip(
-    lisbonText,
+    tripText,
   );
   if (!saved.ok) {
     throw new Error(`The Lisbon fixture could not be saved: ${saved.error}`);

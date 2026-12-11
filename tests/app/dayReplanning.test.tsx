@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../src/shared/lib';
-import { atLisbonTime } from '../fixtures/lisbonTrip';
+import { atLisbonTime, buildLisbonTextWithEarlyClosing } from '../fixtures/lisbonTrip';
 import { openSavedLisbonTrip } from './lisbonTripSetup';
 
 const LAST_DAY = '2026-12-13';
@@ -129,9 +129,9 @@ describe('Voy tarde', () => {
   });
 });
 
-async function openJeronimosEditor() {
+async function openJeronimosEditor(tripText?: string) {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
-  const app = await openSavedLisbonTrip();
+  const app = await openSavedLisbonTrip(tripText);
   await app.router.navigate(routes.reservations(app.tripId));
   fireEvent.click(
     await screen.findByRole('button', { name: `Marcar ${JERONIMOS} como reservado` }),
@@ -183,6 +183,92 @@ describe('a booking at another time', () => {
     });
   });
 
+  describe.each([
+    ['«Cambiar hora»', () => screen.getByRole('button', { name: 'Cambiar hora' })],
+    ['the back arrow', () => screen.getByRole('link', { name: 'Volver' })],
+  ])('left with %s', (_way, findWayBack) => {
+    it('finds the pending card as it was before the preview', async () => {
+      const { app, editor } = await openJeronimosEditor();
+      fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });
+      fireEvent.change(editor.getByLabelText('Nota'), { target: { value: 'Código 1234' } });
+      fireEvent.click(editor.getByRole('link', { name: 'Ver cómo queda el día' }));
+      await screen.findByRole('heading', { name: 'Así quedaría el día' });
+      fireEvent.click(findWayBack());
+
+      const pending = within(await screen.findByRole('list', { name: 'Pendientes' }));
+      expect(pending.getByLabelText('Hora')).toHaveValue('14:30');
+      expect(pending.getByLabelText('Nota')).toHaveValue('Código 1234');
+      expect(pending.getByRole('link', { name: 'Ver cómo queda el día' })).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Hechas' })).not.toBeInTheDocument();
+      expect(await readBookings(app)).toEqual({ L11: {} });
+
+      // Saved from the preview, going back does not open the card again.
+      fireEvent.click(pending.getByRole('link', { name: 'Ver cómo queda el día' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Guardar reserva' }));
+      await screen.findByRole('list', { name: 'Hechas' });
+      await app.router.navigate(-1);
+      expect(await screen.findByRole('list', { name: 'Hechas' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('Hora')).not.toBeInTheDocument();
+    });
+  });
+
+  it('goes back to the editor of a booking already done with the new time', async () => {
+    const { editor } = await openJeronimosEditor();
+    fireEvent.click(editor.getByRole('button', { name: 'Listo' }));
+    const booked = within(await screen.findByRole('list', { name: 'Hechas' }));
+    fireEvent.click(booked.getByRole('button', { name: `Añadir hora o nota a ${JERONIMOS}` }));
+    fireEvent.change(booked.getByLabelText('Hora'), { target: { value: '14:30' } });
+    fireEvent.click(booked.getByRole('link', { name: 'Ver cómo queda el día' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar hora' }));
+
+    const bookedAgain = within(await screen.findByRole('list', { name: 'Hechas' }));
+    expect(bookedAgain.getByLabelText('Hora')).toHaveValue('14:30');
+    expect(bookedAgain.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
+  });
+
+  it('takes a visit that would be closed off the day when the booking is saved', async () => {
+    const { app, editor } = await openJeronimosEditor(buildLisbonTextWithEarlyClosing());
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });
+    fireEvent.click(editor.getByRole('link', { name: 'Ver cómo queda el día' }));
+    const removeName = `Quitar ${PASTEIS} del itinerario`;
+    fireEvent.click(await screen.findByRole('button', { name: removeName }));
+    expect(screen.getByText(`${PASTEIS}: se quita del día`)).toBeInTheDocument();
+    expect(await readDayChanges(app)).toEqual({});
+
+    fireEvent.click(screen.getByRole('button', { name: `No quitar ${PASTEIS} del día` }));
+    fireEvent.click(screen.getByRole('button', { name: removeName }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar reserva' }));
+    await waitFor(async () => {
+      expect(await readBookings(app)).toEqual({ L11: { time: '14:30' } });
+      expect((await readDayChanges(app))[LAST_DAY]).toHaveLength(1);
+    });
+
+    await app.router.navigate(routes.day(app.tripId, LAST_DAY));
+    const timeline = within(await screen.findByRole('list', { name: 'Paradas del día' }));
+    expect(timeline.queryByText(PASTEIS)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Volver a añadir ${PASTEIS} al día` }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers on the day to take off a visit it leaves closed', async () => {
+    const { app, editor } = await openJeronimosEditor(buildLisbonTextWithEarlyClosing());
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });
+    fireEvent.click(editor.getByRole('button', { name: 'Listo' }));
+    await app.router.navigate(routes.day(app.tripId, LAST_DAY));
+    fireEvent.click(
+      await screen.findByRole('button', { name: `Quitar ${PASTEIS} del itinerario` }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Día ajustado');
+    const timeline = within(screen.getByRole('list', { name: 'Paradas del día' }));
+    await waitFor(() => {
+      expect(timeline.queryByText(PASTEIS)).not.toBeInTheDocument();
+    });
+    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Deshacer' }));
+    expect(await timeline.findByText(PASTEIS)).toBeInTheDocument();
+  });
+
   it('offers only «Ajustar itinerario» when the new time misses the flight', async () => {
     const { app, editor } = await openJeronimosEditor();
     fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '16:00' } });
@@ -209,6 +295,24 @@ describe('a booking at another time', () => {
 });
 
 describe('a day that no longer reaches a fixed time', () => {
+  it('shows what can be done at once when there are no visits to skip', async () => {
+    const { app, editor } = await openJeronimosEditor();
+    // Half an hour after lunch starts: the LX Factory and the breakfast are out of reach to help.
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '13:40' } });
+    fireEvent.click(editor.getByRole('button', { name: 'Ajustar itinerario' }));
+    await app.router.navigate(
+      routes.adjustItinerary(app.tripId, { date: LAST_DAY, fromStopId: '3-2', minutes: 0 }),
+    );
+
+    expect(
+      await screen.findByText(/no hay paradas que saltar, pero se puede acortar una comida/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Paradas hasta/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Qué podéis hacer').closest('details')).toHaveAttribute('open');
+    fireEvent.click(screen.getByRole('button', { name: 'Acortar Comida en Belém a 45 min' }));
+    expect(screen.getByRole('button', { name: 'Ajustar el día' })).toBeInTheDocument();
+  });
+
   it('warns above the stops and leads to «Ajustar itinerario» without any delay', async () => {
     const { app, editor } = await openJeronimosEditor();
     fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '16:00' } });

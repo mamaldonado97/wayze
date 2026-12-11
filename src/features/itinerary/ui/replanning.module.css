@@ -465,6 +465,18 @@
   font-weight: 600;
 }
 
+.removedStop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 4px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-large);
+  color: var(--color-text-muted);
+}
+
 .freeTime {
   display: grid;
   gap: 2px;

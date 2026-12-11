@@ -9,6 +9,7 @@ import {
   type ScheduleDeficit,
   type ScheduledStop,
 } from './rescheduleDay';
+import { joinLegs } from './joinLegs';
 
 /** A stop is on the way when going past it adds at most this much walking. */
 export const MAX_PASSING_BY_DETOUR_MINUTES = 5;
@@ -76,6 +77,22 @@ function describePassingBy(
   };
 }
 
+/** Travel time saved by going straight from the stop before to the one after. */
+function estimateTravelSaved(
+  previous: ScheduledStop | undefined,
+  scheduled: ScheduledStop,
+  next: ScheduledStop | undefined,
+): number {
+  if (previous === undefined) {
+    return 0;
+  }
+  const joinedLeg = joinLegs(
+    [previous.transferToNext, scheduled.transferToNext],
+    [previous, scheduled, next].map((entry) => entry?.stop.coordinates),
+  );
+  return previous.transferToNext.minutes + scheduled.transferToNext.minutes - joinedLeg.minutes;
+}
+
 function describeRecoverableStop(
   scheduledStops: readonly ScheduledStop[],
   index: number,
@@ -86,12 +103,8 @@ function describeRecoverableStop(
   }
   const previous = scheduledStops[index - 1];
   const { stop } = scheduled;
-  const passingBy = describePassingBy(previous, scheduled, scheduledStops[index + 1]);
-  // Leaving it out saves the visit and, conservatively, the shorter of its two legs.
-  const shorterLeg = Math.min(
-    previous?.transferToNext.minutes ?? 0,
-    scheduled.transferToNext.minutes,
-  );
+  const next = scheduledStops[index + 1];
+  const passingBy = describePassingBy(previous, scheduled, next);
   return {
     stopId: stop.stopId,
     currentMode: scheduled.mode,
@@ -101,7 +114,7 @@ function describeRecoverableStop(
         passingBy.reason === undefined
           ? Math.max(0, stop.durationMinutes - PASSING_BY_MINUTES)
           : null,
-      skipped: stop.durationMinutes + shorterLeg,
+      skipped: stop.durationMinutes + estimateTravelSaved(previous, scheduled, next),
     },
     passingByUnavailableReason: passingBy.reason,
     passingByDetourMinutes: passingBy.detourMinutes,

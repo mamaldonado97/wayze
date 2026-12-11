@@ -1,5 +1,7 @@
 import {
+  buildDayTimeline,
   getMinutesSinceDate,
+  LATEST_AFTER_MIDNIGHT_MINUTES,
   MINUTES_PER_DAY,
   parseTimeOfDay,
   type IsoDate,
@@ -22,24 +24,30 @@ import {
 } from '../trip';
 import type { DayAdjustment } from './dayAdjustments';
 import type { DayScheduleInput, MealAlternative, PlannedStop } from './rescheduleDay';
+import { rerouteLeg, type LegPath } from './rerouteLeg';
+import { findStopMoment } from './stopMoment';
 
-const HALF_DAY_MINUTES = MINUTES_PER_DAY / 2;
-
-/** The same clock time on the day axis, in the day closest to `reference` (00:30 after 23:00 is 1470). */
-function placeNear(minutesOfDay: number, reference: number): number {
-  const dayOffset = Math.round((reference - minutesOfDay) / MINUTES_PER_DAY);
-  const placed = minutesOfDay + dayOffset * MINUTES_PER_DAY;
-  return placed < reference - HALF_DAY_MINUTES ? placed + MINUTES_PER_DAY : placed;
+/**
+ * A booking's time on the axis of the day its stop is planned: the early hours
+ * count as that night when closer to the plan (00:30 for a 23:00 plan is 1470).
+ */
+function placeBookedTime(bookedTime: number, plannedStart: number): number {
+  const afterMidnight = bookedTime + MINUTES_PER_DAY;
+  const isThatNight =
+    bookedTime < LATEST_AFTER_MIDNIGHT_MINUTES &&
+    Math.abs(afterMidnight - plannedStart) < Math.abs(bookedTime - plannedStart);
+  return isThatNight ? afterMidnight : bookedTime;
 }
 
 /** Start of each stop on the day axis: times after midnight go past 1440. */
 function listPlannedStarts(stops: readonly ItineraryStop[]): number[] {
-  const starts: number[] = [];
-  for (const stop of stops) {
-    const previous = starts.at(-1);
-    starts.push(previous === undefined ? stop.startTime : placeNear(stop.startTime, previous));
-  }
-  return starts;
+  return buildDayTimeline(
+    stops.map((stop) => ({
+      startTime: stop.startTime,
+      durationMinutes: stop.durationMinutes,
+      transferMinutes: stop.transferToNext.minutes,
+    })),
+  ).map((entry) => entry.startMinutes);
 }
 
 function getOpeningIntervals(
@@ -103,24 +111,60 @@ function findStopBooking(context: StopContext, stop: ItineraryStop) {
     : context.bookings[reservation.reservationId];
 }
 
-function buildPlannedStop(
+function getLegPath(
+  trip: Trip,
+  leg: { readonly stop: ItineraryStop; readonly next: ItineraryStop },
+  selections: MealSelections,
+): LegPath | undefined {
+  const from = getStopCoordinates(trip, leg.stop, selections);
+  const to = getStopCoordinates(trip, leg.next, selections);
+  return from === undefined || to === undefined ? undefined : { from, to };
+}
+
+function goesElsewhere(context: StopContext, stop: ItineraryStop): boolean {
+  return (
+    stop.kind === 'meal' &&
+    getSelectedMealOptionId(stop, context.mealSelections) !== getSelectedMealOptionId(stop, {})
+  );
+}
+
+/** The plan's leg is to and from its main restaurants: choosing another one changes it. */
+function buildTransferToNext(
   context: StopContext,
   stop: ItineraryStop,
-  plannedStart: number,
+  next: ItineraryStop | undefined,
+): PlannedStop['transferToNext'] {
+  const { mode, minutes } = stop.transferToNext;
+  const planned = { mode, minutes };
+  if (next === undefined || !(goesElsewhere(context, stop) || goesElsewhere(context, next))) {
+    return planned;
+  }
+  const before = getLegPath(context.trip, { stop, next }, {});
+  const after = getLegPath(context.trip, { stop, next }, context.mealSelections);
+  return before === undefined || after === undefined
+    ? planned
+    : { ...rerouteLeg(planned, before, after), isEstimated: true };
+}
+
+function buildPlannedStop(
+  { context, stop, plannedStart }: StopAtPlannedStart,
+  next: ItineraryStop | undefined,
 ): PlannedStop {
   const place = stop.kind === 'activity' ? findPlace(context.trip, stop.refId) : undefined;
+  const openingIntervals = getStopOpeningIntervals(context, stop);
   return {
     stopId: getStopId(stop),
     kind: stop.kind,
     plannedStart,
     durationMinutes: stop.durationMinutes,
-    transferToNext: { mode: stop.transferToNext.mode, minutes: stop.transferToNext.minutes },
+    transferToNext: buildTransferToNext(context, stop, next),
     coordinates: getStopCoordinates(context.trip, stop, context.mealSelections),
-    openingIntervals: getStopOpeningIntervals(context, stop),
+    openingIntervals,
     recommendation: place?.recommendation,
     isMustSee: place?.isMustSee ?? false,
     hasBooking: findStopBooking(context, stop) !== undefined,
     mealAlternatives: stop.kind === 'meal' ? listMealAlternatives(context, stop) : [],
+    moment: findStopMoment(context.trip, stop, { plannedStart, openingIntervals }),
   };
 }
 
@@ -137,7 +181,7 @@ function getFixedStart({ context, stop, plannedStart }: StopAtPlannedStart): num
   }
   const bookedTime = findStopBooking(context, stop)?.time;
   const parsedTime = bookedTime === undefined ? undefined : parseTimeOfDay(bookedTime);
-  return parsedTime?.ok === true ? placeNear(parsedTime.value, plannedStart) : undefined;
+  return parsedTime?.ok === true ? placeBookedTime(parsedTime.value, plannedStart) : undefined;
 }
 
 /**
@@ -186,7 +230,7 @@ export function buildDayScheduleInput(params: {
     if (latestStart !== undefined) {
       latestStartByStopId.set(getStopId(stop), latestStart);
     }
-    return buildPlannedStop(context, stop, timing.plannedStart);
+    return buildPlannedStop(timing, stops[index + 1]);
   });
   return { stops: plannedStops, fixedStartByStopId, latestStartByStopId, adjustments };
 }

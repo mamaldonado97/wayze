@@ -7,6 +7,11 @@ import { Button, ButtonLink, Icon } from '../../../shared/ui';
 import { describeBookingTimeChange, type SuggestedSlot } from '../model/reservationsView';
 import styles from './reservations.module.css';
 
+export interface TypedBooking {
+  readonly time: string;
+  readonly note?: string;
+}
+
 interface BookingEditorProps {
   readonly title: string;
   readonly booking: Booking;
@@ -23,7 +28,9 @@ interface BookingEditorProps {
   /** Whether the typed time makes the day miss a fixed time: then saving leads to «Ajustar itinerario». */
   readonly findTimeDeficit: (time: string) => BookingTimeDeficit | undefined;
   /** «Ver cómo queda el día» for the typed time and note, when the day still fits. */
-  readonly buildPreviewLink: (booking: { readonly time: string; readonly note?: string }) => string;
+  readonly buildPreviewLink: (booking: TypedBooking) => string;
+  /** Opens that preview, keeping what was typed for the way back. */
+  readonly onPreview: (booking: TypedBooking) => void;
 }
 
 /** Empty text means "not given", so it is stored as nothing. */
@@ -32,7 +39,7 @@ function toOptionalText(text: string): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-function buildTypedBooking(time: string, note: string) {
+function buildTypedBooking(time: string, note: string): TypedBooking {
   const typedNote = toOptionalText(note);
   return typedNote === undefined ? { time } : { time, note: typedNote };
 }
@@ -117,6 +124,10 @@ export function BookingEditor(props: BookingEditorProps) {
             <ButtonLink
               variant="secondary"
               to={props.buildPreviewLink(buildTypedBooking(time, note))}
+              onClick={(event) => {
+                event.preventDefault();
+                props.onPreview(buildTypedBooking(time, note));
+              }}
             >
               {es.reservations.previewDay}
             </ButtonLink>

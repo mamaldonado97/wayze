@@ -1,5 +1,6 @@
-import { formatTimeOfDay, getLocalDateTimeInZone, type IsoDate } from '../../../domain/schedule';
+import { formatTimeOfDay, MINUTES_PER_DAY, type IsoDate } from '../../../domain/schedule';
 import {
+  getMinutesUntilStopToday,
   getStopId,
   type ItineraryFocus,
   type ItineraryStop,
@@ -42,14 +43,15 @@ function describeLeaveTime(params: {
 }): string | undefined {
   const { trip, stop } = params;
   const legMinutes = findStopBefore(trip, stop)?.transferToNext.minutes ?? 0;
-  const localNow = getLocalDateTimeInZone(params.now, trip.overview.timeZone);
-  if (legMinutes <= 0 || localNow.date !== stop.date) {
+  const minutesUntilStop = getMinutesUntilStopToday(trip, stop, params.now);
+  if (legMinutes <= 0 || minutesUntilStop === undefined) {
     return undefined;
   }
-  const leaveMinutes = stop.startTime - legMinutes;
+  // The evening before for a stop just after midnight.
+  const leaveTime = (stop.startTime - legMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const duration = formatDuration(legMinutes);
-  return leaveMinutes > localNow.minutesOfDay
-    ? es.day.leaveAt(formatTimeOfDay(leaveMinutes), duration)
+  return minutesUntilStop > legMinutes
+    ? es.day.leaveAt(formatTimeOfDay(leaveTime), duration)
     : es.day.leaveNow(duration);
 }
 

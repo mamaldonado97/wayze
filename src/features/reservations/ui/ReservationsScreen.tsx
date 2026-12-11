@@ -8,7 +8,9 @@ import { routes } from '../../../shared/lib';
 import { EmptyState, ScreenHeader } from '../../../shared/ui';
 import { buildReservationsView } from '../model/reservationsView';
 import { BookedReservationItem } from './BookedReservationItem';
+import type { TypedBooking } from './BookingEditor';
 import { PendingReservationItem } from './PendingReservationItem';
+import { useBookingDraft } from './useBookingDraft';
 import styles from './reservations.module.css';
 
 /** What to book: pending ones to tick off, and the ones done, with their time and note. */
@@ -19,8 +21,14 @@ export function ReservationsScreen() {
   const setBooking = useSetBooking();
   const now = useNow();
   // Marked in this visit and not finished yet: they stay where they are among the pending.
-  const [justBookedIds, setJustBookedIds] = useState<readonly string[]>([]);
-  const [editingId, setEditingId] = useState<string | undefined>();
+  const bookingDraft = useBookingDraft(tripId, bookings);
+  const { draft } = bookingDraft;
+  const [justBookedIds, setJustBookedIds] = useState<readonly string[]>(
+    draft?.section === 'pending' ? [draft.reservationId] : [],
+  );
+  const [editingId, setEditingId] = useState<string | undefined>(
+    draft?.section === 'booked' ? draft.reservationId : undefined,
+  );
   const canChange = canEditTrip(storage);
   const view = buildReservationsView({
     trip,
@@ -30,10 +38,7 @@ export function ReservationsScreen() {
     justBookedIds,
   });
 
-  function buildPreviewLink(
-    reservationId: string,
-    booking: { readonly time: string; readonly note?: string },
-  ) {
+  function buildPreviewLink(reservationId: string, booking: TypedBooking) {
     return routes.bookingPreview(tripId, { reservationId, ...booking });
   }
 
@@ -49,11 +54,17 @@ export function ReservationsScreen() {
 
   function release(reservationId: string) {
     setJustBookedIds((ids) => ids.filter((id) => id !== reservationId));
+    bookingDraft.discardDraft();
   }
 
   function markBooked(reservationId: string) {
     setBooking.mutate({ tripId, reservationId, booking: { time: undefined, note: undefined } });
     setJustBookedIds((ids) => [...ids, reservationId]);
+  }
+
+  function changeEditing(reservationId: string | undefined) {
+    setEditingId(reservationId);
+    bookingDraft.discardDraft();
   }
 
   return (
@@ -88,6 +99,10 @@ export function ReservationsScreen() {
                     }}
                     findTimeDeficit={findTimeDeficit}
                     buildPreviewLink={buildPreviewLink}
+                    onPreview={(reservationId, typed) => {
+                      void bookingDraft.openPreview({ reservationId, section: 'pending', typed });
+                    }}
+                    draftBooking={bookingDraft.findDraftBooking(item.reservationId)}
                     onUndo={(reservationId) => {
                       setBooking.mutate({ tripId, reservationId, booking: undefined });
                       release(reservationId);
@@ -111,16 +126,20 @@ export function ReservationsScreen() {
                     item={item}
                     isEditing={editingId === item.reservationId}
                     canChange={canChange}
-                    onEdit={setEditingId}
+                    onEdit={changeEditing}
                     onCloseEditor={() => {
-                      setEditingId(undefined);
+                      changeEditing(undefined);
                     }}
                     onSave={(reservationId, booking) => {
                       setBooking.mutate({ tripId, reservationId, booking });
-                      setEditingId(undefined);
+                      changeEditing(undefined);
                     }}
                     findTimeDeficit={findTimeDeficit}
                     buildPreviewLink={buildPreviewLink}
+                    onPreview={(reservationId, typed) => {
+                      void bookingDraft.openPreview({ reservationId, section: 'booked', typed });
+                    }}
+                    draftBooking={bookingDraft.findDraftBooking(item.reservationId)}
                     onUnbook={(reservationId) => {
                       setBooking.mutate({ tripId, reservationId, booking: undefined });
                     }}

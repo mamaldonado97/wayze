@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBookingPreviewView } from '../src/features/itinerary/model/bookingPreviewView';
-import { loadLisbonTrip } from './fixtures/lisbonTrip';
+import { buildLisbonTextWithEarlyClosing, loadLisbonTrip } from './fixtures/lisbonTrip';
 
 const JERONIMOS_RESERVATION_ID = 'L11';
 
@@ -34,6 +34,45 @@ describe('buildBookingPreviewView', () => {
 
   it('moves nothing when the booking keeps the planned time', () => {
     expect(findJeronimosRow('14:00', undefined)).toMatchObject({ previousTime: undefined });
+  });
+
+  describe('with a visit the new time leaves closed', () => {
+    const PASTEIS = 'Pastéis de Belém';
+    const TORRE = 'Torre de Belém (exterior)';
+
+    function preview(removedStopIds: readonly string[]) {
+      const view = buildBookingPreviewView({
+        plannedTrip: loadLisbonTrip(buildLisbonTextWithEarlyClosing()),
+        tripId: 'trip',
+        decisions: { mealSelections: {}, bookings: {}, dayChanges: {} },
+        reservationId: JERONIMOS_RESERVATION_ID,
+        time: '14:30',
+        note: undefined,
+        removedStopIds,
+      });
+      const findRow = (title: string) =>
+        view?.rows.find((row) => row.kind === 'stop' && row.title === title);
+      return { view, findRow };
+    }
+
+    it('offers to take it off the day, and takes it off', () => {
+      const closedRow = preview([]).findRow(PASTEIS);
+      const stopId = closedRow?.key ?? '';
+      expect(closedRow).toMatchObject({
+        warnings: [
+          {
+            text: `${PASTEIS} estará cerrado a la nueva hora.`,
+            removableStop: { stopId, title: PASTEIS },
+          },
+        ],
+      });
+
+      const { view, findRow } = preview([stopId]);
+      expect(findRow(PASTEIS)).toBeUndefined();
+      expect(view?.removedStops).toEqual([{ stopId, title: PASTEIS }]);
+      // What follows is back at its planned time.
+      expect(findRow(TORRE)).toMatchObject({ time: '16:55', previousTime: undefined });
+    });
   });
 
   it('has nothing to show for a reservation that is not on the itinerary', () => {

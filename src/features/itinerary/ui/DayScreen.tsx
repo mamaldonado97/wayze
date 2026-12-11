@@ -151,7 +151,13 @@ function TripDay({
         }
       />
       {deficitView !== undefined && <DayDeficitWarning view={deficitView} canChange={canChange} />}
-      <DayClosureWarnings warnings={closureWarnings} canChange={canChange} />
+      <DayClosureWarnings
+        warnings={closureWarnings}
+        canChange={canChange}
+        onRemoveStop={(stopId) => {
+          dayChanges.add(createDayChange([{ kind: 'stopMode', stopId, mode: 'skipped' }]));
+        }}
+      />
       {dayView.stops.length === 0 ? (
         <EmptyState message={es.day.noStops} />
       ) : (

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { es } from '../i18n';
 import { ButtonLink } from './ButtonLink';
 import styles from './ui.module.css';
@@ -8,7 +8,7 @@ interface ScreenHeaderProps {
   readonly subtitle?: string;
   readonly backTo?: string;
   /** Runs when the back button is used, before going back. */
-  readonly onBack?: () => void;
+  readonly onBack?: (event: MouseEvent<HTMLAnchorElement>) => void;
   readonly actions?: ReactNode;
   /** `compact` for detail screens whose titles are long (a place, a meal), so they do not wrap. */
   readonly titleSize?: 'large' | 'compact';

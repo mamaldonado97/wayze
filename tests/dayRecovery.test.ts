@@ -56,7 +56,7 @@ describe('listRecoverableStops', () => {
   it('offers seeing a stop on the way only on foot and with a short detour', () => {
     const [padraoChoice, torreChoice, lxChoice] = listFromLunch(buildLateDay(25));
     expect(padraoChoice).toMatchObject({
-      minutesSavedByMode: { passingBy: 10, skipped: 25 },
+      minutesSavedByMode: { passingBy: 10, skipped: 15 },
       passingByUnavailableReason: undefined,
       passingByDetourMinutes: 0,
     });
@@ -64,7 +64,8 @@ describe('listRecoverableStops', () => {
       minutesSavedByMode: { passingBy: null, skipped: 30 },
       passingByUnavailableReason: 'notOnFoot',
     });
-    expect(lxChoice?.minutesSavedByMode).toEqual({ passingBy: null, skipped: 110 });
+    // Where dinner is is unknown: no travel time can be promised, only the visit.
+    expect(lxChoice?.minutesSavedByMode).toEqual({ passingBy: null, skipped: 90 });
   });
 
   it('says a stop away from the route is off route, with its detour', () => {

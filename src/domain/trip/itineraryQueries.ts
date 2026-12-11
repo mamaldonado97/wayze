@@ -1,4 +1,5 @@
 import {
+  addDaysToIsoDate,
   buildDayTimeline,
   countDaysBetween,
   getLocalDateTimeInZone,
@@ -151,6 +152,26 @@ export function listStopTimesSinceTripStart(trip: Trip): StopTimesSinceTripStart
 export function getMinutesSinceTripStart(trip: Trip, now: Date): number {
   const localNow = getLocalDateTimeInZone(now, trip.overview.timeZone);
   return getMinutesSinceDate(localNow, trip.overview.startDate);
+}
+
+/**
+ * Minutes until `stop` starts (negative once it has), if it is a stop of
+ * today; `undefined` otherwise. A day that runs past midnight is still today
+ * until its stop is over.
+ */
+export function getMinutesUntilStopToday(
+  trip: Trip,
+  stop: ItineraryStop,
+  now: Date,
+): number | undefined {
+  const entry = listStopTimesSinceTripStart(trip).find((candidate) => candidate.stop === stop);
+  if (entry === undefined) {
+    return undefined;
+  }
+  const nowMinutes = getMinutesSinceTripStart(trip, now);
+  const today = getTripToday(trip, now);
+  const isThatNight = today === addDaysToIsoDate(stop.date, 1) && nowMinutes < entry.endMinutes;
+  return today === stop.date || isThatNight ? entry.startMinutes - nowMinutes : undefined;
 }
 
 /**

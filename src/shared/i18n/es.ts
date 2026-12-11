@@ -619,7 +619,7 @@ export const es = {
     latestAt: (anchor: string, time: string) =>
       `${capitalize(anchor)} tiene que empezar a las ${time} como muy tarde.`,
     mealLatestAt: (restaurant: string, time: string) =>
-      `Para acabar antes de que cierre ${restaurant} hay que empezar a comer a las ${time} como muy tarde.`,
+      `Para que os dé tiempo en ${restaurant} hay que empezar a comer a las ${time} como muy tarde.`,
     changes: {
       title: 'Cambios en este día',
       booking: (title: string, time: string) => `${title} a las ${time}`,
@@ -635,6 +635,8 @@ export const es = {
     },
     deficit: {
       title: (anchor: string, duration: string) => `No llegáis a ${anchor}: faltan ${duration}.`,
+      alsoMissed: (anchor: string, duration: string) =>
+        `Tampoco llegáis a ${anchor}: faltan ${duration}.`,
       detail: 'Elige qué ver de paso, saltar o acortar para llegar a tiempo.',
       action: 'Ajustar itinerario',
     },
@@ -656,13 +658,16 @@ export const es = {
       decrease: 'Cinco minutos menos',
       increase: 'Cinco minutos más',
       fitsTitle: 'Todo cabe',
-      fitsWithClosuresTitle: 'Cabe, pero hay algo cerrado',
+      fitsWithClosuresTitle: 'Cabe, pero ojo',
       closuresHint: 'Al ajustar el día, el aviso queda en el itinerario para cambiarlo.',
       fitsDetail: (movedCount: number) =>
         `Se ${movedCount === 1 ? 'mueve' : 'mueven'} ${pluralize(movedCount, 'parada', 'paradas')}.`,
       fitsMargin: (duration: string, anchor: string) =>
         `Quedan ${duration} de margen antes de ${anchor}.`,
       missesTitle: (anchor: string) => `No llegáis a ${anchor}`,
+      lateForBooking: (time: string, duration: string) =>
+        `Tenéis la reserva a las ${time} y llegaréis ${duration} tarde. Llamad o cambiadla si podéis.`,
+      alsoMisses: (anchor: string) => `Tampoco llegáis a ${anchor}.`,
       missesDetail: (duration: string) =>
         `Faltan ${duration}: en el siguiente paso eliges qué ver de paso, saltar o acortar.`,
       apply: 'Ajustar el día',
@@ -676,6 +681,14 @@ export const es = {
       fixedTimesLabel: 'Por las horas fijas del día',
       headline: (anchor: string) => `No llegáis a ${anchor}`,
       missing: (duration: string) => `Faltan ${duration}: elige qué parada ver de paso o saltar.`,
+      missingOnlyMeals: (duration: string) =>
+        `Faltan ${duration}: no hay paradas que saltar, pero se puede acortar una comida.`,
+      missingOnlyMealsOrRestaurant: (duration: string) =>
+        `Faltan ${duration}: no hay paradas que saltar, pero se puede acortar una comida o elegir otro restaurante.`,
+      missingOnlyRestaurant: (duration: string) =>
+        `Faltan ${duration}: no hay paradas que saltar, pero se puede elegir otro restaurante.`,
+      missingNothingLeft: (duration: string) =>
+        `Faltan ${duration}, y no hay nada que saltar ni acortar antes. Mira si podéis cambiar la hora de una reserva.`,
       suggestionTitle: 'Sugerencia',
       suggestionPassingBy: (title: string) => `ver ${title} de paso`,
       suggestionSkip: (title: string) => `saltar ${title}`,
@@ -686,7 +699,6 @@ export const es = {
         'Ver de paso o saltar visitas no recupera todo el tiempo. Mira las otras opciones.',
       stopsTitle: (anchor: string) => `Paradas hasta ${anchor}`,
       stopsHint: 'Las reservas, las comidas y las horas fijas no se tocan aquí.',
-      noStops: 'No queda ninguna visita que se pueda ver de paso o saltar.',
       choicesLabel: (title: string) => `Qué hacer con ${title}`,
       visit: 'Visitar',
       visitDetail: 'tal cual',
@@ -707,6 +719,7 @@ export const es = {
       apply: 'Ajustar el día',
       applyAnyway: 'Ajustar igualmente',
       otherOptions: 'Otras opciones',
+      options: 'Qué podéis hacer',
       shortenMeal: (title: string, duration: string) => `Acortar ${title} a ${duration}`,
       editBooking: 'Cambiar la hora de una reserva',
       otherRestaurant: 'Elegir otro restaurante',
@@ -736,6 +749,23 @@ export const es = {
           : `Ver las otras ${String(count)} opciones abiertas`,
       noOtherOption: 'Ninguna otra opción está abierta a esa hora.',
       closedVisit: (title: string) => `${title} estará cerrado a la nueva hora.`,
+      afterSunset: (visit: {
+        readonly title: string;
+        readonly arrival: string;
+        readonly planned: string;
+      }) =>
+        `${visit.title}: llegaréis después del atardecer, a las ${visit.arrival} (el sol se pone a las ${visit.planned}).`,
+      afterEvent: (visit: {
+        readonly title: string;
+        readonly arrival: string;
+        readonly planned: string;
+      }) => `${visit.title}: llegaréis a las ${visit.arrival} y empieza a las ${visit.planned}.`,
+      remove: 'Quitar del itinerario',
+      removeLabel: (title: string) => `Quitar ${title} del itinerario`,
+      removedLabel: 'Lo que quitáis del día',
+      removed: (title: string) => `${title}: se quita del día`,
+      restore: 'Deshacer',
+      restoreLabel: (title: string) => `No quitar ${title} del día`,
       misses: (anchor: string, duration: string) => `No llegáis a ${anchor}: faltan ${duration}.`,
       save: 'Guardar reserva',
       changeTime: 'Cambiar hora',
@@ -833,8 +863,8 @@ export const es = {
   jsonFormats: {
     text: 'un texto',
     decimal: 'un número sin moneda, por ejemplo 12.5',
-    latitude: 'una latitud en grados decimales con 6 decimales, por ejemplo 38.716677',
-    longitude: 'una longitud en grados decimales con 6 decimales, por ejemplo -9.138248',
+    latitude: 'una latitud en grados decimales con 5 decimales, por ejemplo 38.71668',
+    longitude: 'una longitud en grados decimales con 5 decimales, por ejemplo -9.13825',
     boolean: 'true o false',
     restaurantIdList: 'una lista de ids de restaurante, por ejemplo ["R01", "R02", "R03"]',
     columnNameList: 'una lista de nombres de campo, por ejemplo ["telefono", "precio_pp_max"]',
@@ -896,6 +926,12 @@ export const es = {
         `El día ${date} está repetido o fuera de las fechas del viaje.`,
       timeChainingViolation: (earliestStartTime: string) =>
         `La parada empieza antes de terminar la anterior más su traslado; como pronto a las ${earliestStartTime}.`,
+      impossibleTransfer: (leg: {
+        readonly from: string;
+        readonly to: string;
+        readonly distance: string;
+      }) =>
+        `De «${leg.from}» a «${leg.to}» hay ${leg.distance} en línea recta: no da tiempo con ese traslado. Revisa las coordenadas de los dos sitios y el traslado.`,
       openingHoursDatesMismatch: (missingDates: readonly string[], extraDates: readonly string[]) =>
         [
           missingDates.length > 0 ? `Faltan las fechas ${joinWithCommas(missingDates)}.` : '',

@@ -4,14 +4,16 @@ import {
   listDayAdjustments,
   rescheduleDay,
   rescheduleTripDay,
+  summarizeDayAdjustments,
   withMealClosingLimits,
   type DayAdjustment,
+  type DayScheduleInput,
   type DayScheduleResult,
   type TripDecisions,
 } from '../../../domain/replanning';
 import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
 import { findStopById, type Trip } from '../../../domain/trip';
-import { es } from '../../../shared/i18n';
+import { es, formatDuration } from '../../../shared/i18n';
 import { describeDeficitAnchor } from './anchorName';
 import { listClosureWarningsAfter } from './closureWarnings';
 
@@ -32,6 +34,8 @@ interface DelayParams {
 /** Where the delay applies and what the clock suggests. */
 export interface DelaySheetContext {
   readonly stopId: string;
+  /** `false` when the delay is in getting to the first stop of the day. */
+  readonly isUnderWay: boolean;
   /** «Ahora: Comida en Belém · planificada hasta las 14:50». */
   readonly where: string;
   readonly estimatedMinutes: number | undefined;
@@ -56,6 +60,7 @@ export function buildDelaySheetContext(
   const title = findStopById(plannedTrip, stop.stopId)?.title ?? stop.stopId;
   return {
     stopId: stop.stopId,
+    isUnderWay: context.isUnderWay,
     where: context.isUnderWay
       ? es.replanning.delay.currentStop(title, formatTimeOfDay(context.stop.end))
       : es.replanning.delay.nextStop(title, formatTimeOfDay(context.stop.start)),
@@ -63,8 +68,15 @@ export function buildDelaySheetContext(
   };
 }
 
+/** A booking at the first stop of the day, which they set off too late for: nothing before it can give way. */
+export interface MissedBooking {
+  /** «No llegáis a Livraria Lello» */
+  readonly title: string;
+  readonly detail: string;
+}
+
 /** What a delay does to the rest of the day: everything fits, or a fixed time is missed. */
-export type DelayImpact =
+export type DelayImpact = { readonly missedBooking: MissedBooking | undefined } & (
   | {
       readonly kind: 'fits';
       readonly movedCount: number;
@@ -72,7 +84,14 @@ export type DelayImpact =
       /** What the new times leave closed: the restaurant, a visit. */
       readonly closures: readonly string[];
     }
-  | { readonly kind: 'misses'; readonly minutesMissing: number; readonly anchor: string };
+  | {
+      readonly kind: 'misses';
+      readonly minutesMissing: number;
+      readonly anchor: string;
+      /** The other fixed times missed («Tampoco llegáis a…»), one sentence each. */
+      readonly alsoMissed: readonly string[];
+    }
+);
 
 /** The delay as the adjustment the day keeps. */
 export function buildDelayAdjustment(stopId: string, minutes: number): DayAdjustment {
@@ -99,9 +118,33 @@ function listAnchorsAfter(schedule: DayScheduleResult, stopId: string): string[]
     .map((scheduled) => scheduled.stop.stopId);
 }
 
+/** The booking of the first stop of the day, reached as late as the delays reported before it started. */
+function findMissedBooking(
+  trip: Trip,
+  input: DayScheduleInput,
+  stopId: string,
+): MissedBooking | undefined {
+  const bookedStart = input.fixedStartByStopId.get(stopId);
+  const stop = findStopById(trip, stopId);
+  if (bookedStart === undefined || stop === undefined || stop.kind === 'arrival') {
+    return undefined;
+  }
+  const lateMinutes = summarizeDayAdjustments(input.adjustments).delayByStopId.get(stopId) ?? 0;
+  const { missesTitle, lateForBooking } = es.replanning.delay;
+  return {
+    title: missesTitle(stop.title),
+    detail: lateForBooking(formatTimeOfDay(bookedStart), formatDuration(lateMinutes)),
+  };
+}
+
 /** Runs the day with the delay added, without saving anything. */
 export function evaluateDelay(
-  params: DelayParams & { readonly stopId: string; readonly minutes: number },
+  params: DelayParams & {
+    readonly stopId: string;
+    readonly minutes: number;
+    /** `false` when they are late to reach the first stop, not at it. */
+    readonly isUnderWay?: boolean;
+  },
 ): DelayImpact {
   const { plannedTrip, tripId, decisions, date, stopId, minutes } = params;
   const before = rescheduleTripDay(plannedTrip, { ...decisions, date });
@@ -120,6 +163,8 @@ export function evaluateDelay(
     }),
   );
   const after = rescheduleDay(afterInput);
+  const missedBooking =
+    params.isUnderWay === false ? findMissedBooking(plannedTrip, afterInput, stopId) : undefined;
   const nameAnchor = (anchorStopId: string) =>
     describeDeficitAnchor({
       trip: plannedTrip,
@@ -128,12 +173,21 @@ export function evaluateDelay(
       stopId: anchorStopId,
     });
   const anchorIds = listAnchorsAfter(after, stopId);
-  const deficit = after.deficits.find((candidate) => anchorIds.includes(candidate.anchorStopId));
+  const [deficit, ...laterDeficits] = after.deficits.filter((candidate) =>
+    anchorIds.includes(candidate.anchorStopId),
+  );
   if (deficit !== undefined) {
     return {
       kind: 'misses',
+      missedBooking,
       minutesMissing: deficit.minutes,
       anchor: nameAnchor(deficit.anchorStopId),
+      alsoMissed: laterDeficits.map((later) =>
+        es.replanning.deficit.alsoMissed(
+          nameAnchor(later.anchorStopId),
+          formatDuration(later.minutes),
+        ),
+      ),
     };
   }
   const closures = listClosureWarningsAfter({
@@ -147,6 +201,7 @@ export function evaluateDelay(
   const margin = after.margins.find((candidate) => candidate.anchorStopId === nextAnchorId);
   return {
     kind: 'fits',
+    missedBooking,
     movedCount: countMovedStops(before, after),
     margin:
       margin === undefined

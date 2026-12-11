@@ -16,6 +16,7 @@ export {
   getNextStopMatching,
   getTripToday,
   getSelectedMealOptionId,
+  getMinutesUntilStopToday,
   getStopCoordinates,
   getStopId,
   getStopPlaceQuery,

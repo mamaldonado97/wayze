@@ -3,6 +3,7 @@ import {
   formatTimeOfDay,
   getVisitOpeningStatus,
   listIsoDatesBetween,
+  MEAL_CLOSING_MARGIN_MINUTES,
   MINUTES_PER_DAY,
   type IsoDate,
   type VisitInterval,
@@ -61,12 +62,6 @@ function getBestOpeningStatus(location: VerifiedLocation, visit: VisitInterval) 
   });
   return nextDayStatus === 'open' ? nextDayStatus : status;
 }
-
-/**
- * A meal may run a little past closing time: diners already seated finish,
- * and a few minutes either way is noise in the AI's estimates.
- */
-export const MEAL_CLOSING_MARGIN_MINUTES = 15;
 
 interface VisitedLocation {
   readonly location: VerifiedLocation;

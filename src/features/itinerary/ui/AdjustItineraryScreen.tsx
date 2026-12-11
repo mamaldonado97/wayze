@@ -133,6 +133,7 @@ function AdjustItinerary(props: {
     void navigate(backTo, { state: buildDayNavigationState(change.changeId) });
   }
 
+  const hasStops = view.stops.length > 0;
   return (
     <div className={styles.screen}>
       <ScreenHeader title={recover.title} subtitle={view.delayLabel} backTo={backTo} />
@@ -149,7 +150,7 @@ function AdjustItinerary(props: {
         </p>
       </section>
       {view.suggestion === undefined ? (
-        <p className={styles.hint}>{recover.noSuggestion}</p>
+        hasStops && <p className={styles.hint}>{recover.noSuggestion}</p>
       ) : (
         <section className={styles.suggestion} aria-labelledby="suggestion-title">
           <Icon name="star" />
@@ -172,14 +173,12 @@ function AdjustItinerary(props: {
           </Button>
         </section>
       )}
-      <section aria-labelledby="recover-stops-title" className={styles.recoverSection}>
-        <h2 id="recover-stops-title" className={styles.sectionTitle}>
-          {view.stopsTitle}
-        </h2>
-        <p className={styles.hint}>{recover.stopsHint}</p>
-        {view.stops.length === 0 ? (
-          <p className={styles.hint}>{recover.noStops}</p>
-        ) : (
+      {hasStops && (
+        <section aria-labelledby="recover-stops-title" className={styles.recoverSection}>
+          <h2 id="recover-stops-title" className={styles.sectionTitle}>
+            {view.stopsTitle}
+          </h2>
+          <p className={styles.hint}>{recover.stopsHint}</p>
           <ul className={styles.recoverList}>
             {view.stops.map((stop) => (
               <StopChoices
@@ -191,10 +190,10 @@ function AdjustItinerary(props: {
               />
             ))}
           </ul>
-        )}
-      </section>
-      <details className={styles.otherOptions}>
-        <summary>{recover.otherOptions}</summary>
+        </section>
+      )}
+      <details className={styles.otherOptions} open={!hasStops}>
+        <summary>{hasStops ? recover.otherOptions : recover.options}</summary>
         <div className={styles.otherOptionsBody}>
           {view.meals.map((meal) => (
             <button

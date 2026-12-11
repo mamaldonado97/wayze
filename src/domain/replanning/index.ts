@@ -36,6 +36,7 @@ export {
   type Leg,
   type MealAlternative,
   type MealAvailabilityWarning,
+  type MissedMoment,
   type PlannedStop,
   type ScheduledLeg,
   type ScheduledStop,

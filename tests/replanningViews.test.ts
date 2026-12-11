@@ -12,9 +12,12 @@ import {
   buildDayClosureWarnings,
   buildDayDeficitView,
 } from '../src/features/itinerary/model/dayDeficitView';
-import { evaluateDelay } from '../src/features/itinerary/model/delaySheetView';
+import {
+  buildDelaySheetContext,
+  evaluateDelay,
+} from '../src/features/itinerary/model/delaySheetView';
 import { buildAdjustItineraryView } from '../src/features/itinerary/model/adjustItineraryView';
-import { loadLisbonTrip } from './fixtures/lisbonTrip';
+import { atLisbonTime, loadLisbonTrip } from './fixtures/lisbonTrip';
 
 const LAST_DAY = '2026-12-13' as IsoDate;
 const LX_FACTORY_STOP_ID = '3-2';
@@ -116,6 +119,131 @@ describe('the replanning views', () => {
     expect(deficitAt('16:')).toBeUndefined();
   });
 
+  it('also say that a missed booking makes them miss the flight', () => {
+    const params = {
+      plannedTrip,
+      tripId: 'trip',
+      date: LAST_DAY,
+      decisions: {
+        mealSelections: {},
+        bookings: { L11: { time: '14:00', note: undefined } },
+        dayChanges: {},
+      },
+    };
+    const impact = evaluateDelay({ ...params, stopId: '3-3', minutes: 120 });
+    expect(impact).toMatchObject({ kind: 'misses' });
+    const flightWarning: unknown = expect.stringContaining(
+      'Tampoco llegáis a la salida al aeropuerto',
+    );
+    expect(impact).toMatchObject({ alsoMissed: [flightWarning] });
+    const change = {
+      changeId: 'late',
+      createdAt: '2026-12-13T13:00:00.000Z',
+      createdBy: undefined,
+      adjustments: [{ kind: 'delay', stopId: '3-3', minutes: 120 }],
+    } as const;
+    const saved = { ...params.decisions, dayChanges: { [LAST_DAY]: [change] } };
+    expect(buildDayDeficitView({ ...params, decisions: saved, today: undefined })).toMatchObject({
+      alsoMissed: [flightWarning],
+    });
+  });
+
+  describe('«Ajustar itinerario» without visits to skip', () => {
+    // Only lunch (12:15, 90 min) before the monastery, booked too early to reach.
+    const buildView = (options: { time: string; lunchMinutes?: number }) =>
+      buildAdjustItineraryView({
+        plannedTrip: {
+          ...plannedTrip,
+          itinerary: plannedTrip.itinerary
+            .filter((stop) => stop.date !== LAST_DAY || stop.order >= 3)
+            .map((stop) =>
+              stop.date === LAST_DAY && stop.order === 3
+                ? { ...stop, durationMinutes: options.lunchMinutes ?? stop.durationMinutes }
+                : stop,
+            ),
+        },
+        decisions: {
+          mealSelections: {},
+          bookings: { L11: { time: options.time, note: undefined } },
+          dayChanges: {},
+        },
+        date: LAST_DAY,
+        fromStopId: undefined,
+        delayMinutes: 0,
+        chosenModes: new Map(),
+        shortenedMealIds: new Set(),
+      });
+
+    it('says that a meal can be shortened', () => {
+      const view = buildView({ time: '13:40' });
+      expect(view?.stops).toEqual([]);
+      expect(view?.meals).toHaveLength(1);
+      expect(view?.missing).toBe(
+        'Faltan 15 min: no hay paradas que saltar, pero se puede acortar una comida.',
+      );
+    });
+
+    it('says when nothing can give the time back', () => {
+      const view = buildView({ time: '13:00', lunchMinutes: 45 });
+      expect(view?.meals).toEqual([]);
+      expect(view?.missing).toMatch(/^Faltan 10 min, y no hay nada que saltar ni acortar antes\./);
+    });
+  });
+
+  describe('leaving late for a first stop that is booked', () => {
+    // Without the stops before it, the monastery (14:00) is the first of the day.
+    const jeronimosFirst = {
+      ...plannedTrip,
+      itinerary: plannedTrip.itinerary.filter((stop) => stop.date !== LAST_DAY || stop.order >= 4),
+    };
+    const params = {
+      plannedTrip: jeronimosFirst,
+      tripId: 'trip',
+      date: LAST_DAY,
+      decisions: {
+        mealSelections: {},
+        bookings: { L11: { time: '14:00', note: undefined } },
+        dayChanges: {},
+      },
+    };
+    const late = { ...params, stopId: '3-4', minutes: 15, isUnderWay: false };
+
+    it('says it is missed', () => {
+      const context = buildDelaySheetContext({
+        ...params,
+        now: atLisbonTime(`${LAST_DAY}T13:30`),
+        visitedStopIds: [],
+      });
+      expect(context).toMatchObject({ stopId: '3-4', isUnderWay: false });
+      expect(evaluateDelay(late)).toMatchObject({
+        kind: 'fits',
+        missedBooking: {
+          title: 'No llegáis a Mosteiro dos Jerónimos',
+          detail:
+            'Tenéis la reserva a las 14:00 y llegaréis 15 min tarde. Llamad o cambiadla si podéis.',
+        },
+      });
+    });
+
+    it('adds up the delays already reported', () => {
+      const change = {
+        changeId: 'late',
+        createdAt: '2026-12-13T13:00:00.000Z',
+        createdBy: undefined,
+        adjustments: [{ kind: 'delay', stopId: '3-4', minutes: 10 }],
+      } as const;
+      const decisions = { ...params.decisions, dayChanges: { [LAST_DAY]: [change] } };
+      const detail: unknown = expect.stringContaining('llegaréis 25 min tarde');
+      expect(evaluateDelay({ ...late, decisions })).toMatchObject({ missedBooking: { detail } });
+    });
+
+    it('says nothing once they are there, or without a booked time', () => {
+      expect(evaluateDelay({ ...late, isUnderWay: true }).missedBooking).toBeUndefined();
+      const decisions = { ...params.decisions, bookings: {} };
+      expect(evaluateDelay({ ...late, decisions }).missedBooking).toBeUndefined();
+    });
+  });
+
   describe('a delay that pushes dinner past closing time', () => {
     const secondDay = '2026-12-12' as IsoDate;
     const wonderland = plannedTrip.itinerary.find(
@@ -141,13 +269,36 @@ describe('the replanning views', () => {
       });
     });
 
+    it('says when the delay misses the sunset', () => {
+      const viewpoint = plannedTrip.itinerary.find(
+        (stop) => stop.date === secondDay && stop.refId === 'L08',
+      );
+      const chiado = plannedTrip.itinerary.find(
+        (stop) => stop.date === secondDay && stop.refId === 'L07',
+      );
+      if (viewpoint === undefined || chiado === undefined) {
+        throw new Error('The Lisbon fixture changed');
+      }
+      const delayAtChiado = { ...delayParams, stopId: getStopId(chiado) };
+      expect(evaluateDelay({ ...delayAtChiado, minutes: 15 })).toMatchObject({ closures: [] });
+      const sunsetWarning: unknown = expect.stringMatching(
+        /^Miradouro de São Pedro de Alcântara: llegaréis después del atardecer, a las 17:45 /,
+      );
+      // Planned until 16:15, plus the delay and the 10-minute walk.
+      expect(evaluateDelay({ ...delayAtChiado, minutes: 80 })).toMatchObject({
+        kind: 'fits',
+        closures: [sunsetWarning],
+      });
+    });
+
     it('misses the restaurant before it closes, which «Ajustar itinerario» can recover', () => {
       // Wonderland until 00:55 and 15 min by taxi: dinner at 01:10. Cervejaria Ramiro
-      // closes at midnight, so the 90 min dinner had to start by 22:30.
+      // closes at midnight, so the 90 min dinner, which may end 15 min later, had to start by 22:45.
       expect(evaluateDelay({ ...delayParams, minutes: 240 })).toEqual({
         kind: 'misses',
-        minutesMissing: 160,
+        minutesMissing: 145,
         anchor: 'Cervejaria Ramiro antes de que cierre',
+        alsoMissed: [],
       });
     });
 
@@ -158,7 +309,7 @@ describe('the replanning views', () => {
             changeId: 'late',
             createdAt: '2026-12-12T18:25:00.000Z',
             createdBy: undefined,
-            adjustments: [{ kind: 'delay', stopId: wonderlandStopId, minutes: 90 }],
+            adjustments: [{ kind: 'delay', stopId: wonderlandStopId, minutes: 105 }],
           },
         ],
       };
@@ -183,21 +334,21 @@ describe('the replanning views', () => {
         decisions: noDecisions,
         date: secondDay,
         fromStopId: wonderlandStopId,
-        delayMinutes: 90,
+        delayMinutes: 105,
         chosenModes: new Map(),
       };
       const view = buildAdjustItineraryView({ ...adjustParams, shortenedMealIds: new Set() });
       expect(view).toMatchObject({
         headline: 'No llegáis a Cervejaria Ramiro antes de que cierre',
         anchorDeadline:
-          'Para acabar antes de que cierre Cervejaria Ramiro hay que empezar a comer a las 22:30 como muy tarde.',
+          'Para que os dé tiempo en Cervejaria Ramiro hay que empezar a comer a las 22:45 como muy tarde.',
         stopsTitle: 'Paradas hasta Cervejaria Ramiro',
         coversDeficit: false,
       });
       const dinnerStopId = view?.closingMealStopId;
       expect(dinnerStopId).toBeDefined();
       expect(view?.meals.map((meal) => meal.stopId)).toContain(dinnerStopId);
-      // A 45 min dinner can start at 23:15: the 10 min are recovered.
+      // A 45 min dinner can start at 23:30: the 10 min are recovered.
       const shorter = buildAdjustItineraryView({
         ...adjustParams,
         shortenedMealIds: new Set([dinnerStopId ?? '']),

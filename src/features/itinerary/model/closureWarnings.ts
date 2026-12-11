@@ -1,4 +1,5 @@
-import type { DayScheduleResult, TripDecisions } from '../../../domain/replanning';
+import type { DayScheduleResult, MissedMoment, TripDecisions } from '../../../domain/replanning';
+import { formatTimeOfDay } from '../../../domain/schedule';
 import {
   findRestaurant,
   findStopById,
@@ -12,6 +13,13 @@ import { routes } from '../../../shared/lib';
 export interface StopWarning {
   readonly text: string;
   readonly link: { readonly to: string; readonly label: string } | undefined;
+  /** Set for a visit closed or reached too late, and not booked: it can leave the day. */
+  readonly removableStop?: RemovableStop;
+}
+
+export interface RemovableStop {
+  readonly stopId: string;
+  readonly title: string;
 }
 
 export interface ClosureWarningParams {
@@ -43,20 +51,54 @@ function listMealClosureWarnings(params: ClosureWarningParams, stopId: string): 
   ];
 }
 
+function describeMissedMoment(title: string, { moment, start }: MissedMoment): string {
+  const { afterSunset, afterEvent } = es.replanning.preview;
+  const describe = moment.kind === 'sunset' ? afterSunset : afterEvent;
+  return describe({
+    title,
+    arrival: formatTimeOfDay(start),
+    planned: formatTimeOfDay(moment.time),
+  });
+}
+
+/** Why a visit is no longer worth it: it is closed or, if open, what it was planned for is over. */
+function describeVisitProblem(
+  schedule: DayScheduleResult,
+  stopId: string,
+  title: string,
+): string | undefined {
+  if (schedule.openingHourWarningStopIds.includes(stopId)) {
+    return es.replanning.preview.closedVisit(title);
+  }
+  const missed = schedule.missedMoments.find((candidate) => candidate.stopId === stopId);
+  return missed === undefined ? undefined : describeMissedMoment(title, missed);
+}
+
 /**
- * What the new times leave closed at one stop: the meal's restaurant (with
- * the options still open) or the place to visit.
+ * What the new times spoil at one stop: the meal's restaurant closed (with
+ * the options still open), the visit closed, or its sunset or event missed.
  */
 export function listStopClosureWarnings(
   params: ClosureWarningParams,
   stopId: string,
 ): StopWarning[] {
   const { plannedTrip, schedule } = params;
+  const hasBooking = schedule.scheduledStops.some(
+    ({ stop }) => stop.stopId === stopId && stop.hasBooking,
+  );
   const title = findStopById(plannedTrip, stopId)?.title ?? stopId;
-  const closedVisit = schedule.openingHourWarningStopIds.includes(stopId)
-    ? [{ text: es.replanning.preview.closedVisit(title), link: undefined }]
-    : [];
-  return [...listMealClosureWarnings(params, stopId), ...closedVisit];
+  const problem = describeVisitProblem(schedule, stopId, title);
+  const visitWarnings =
+    problem === undefined
+      ? []
+      : [
+          {
+            text: problem,
+            link: undefined,
+            ...(hasBooking ? {} : { removableStop: { stopId, title } }),
+          },
+        ];
+  return [...listMealClosureWarnings(params, stopId), ...visitWarnings];
 }
 
 /**

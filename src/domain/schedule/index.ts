@@ -1,5 +1,10 @@
 export { scheduleDayStops, type PlannedStopTiming } from './dayScheduling';
-export { buildDayTimeline, type TimedStopInput, type TimelineEntry } from './dayTimeline';
+export {
+  buildDayTimeline,
+  LATEST_AFTER_MIDNIGHT_MINUTES,
+  type TimedStopInput,
+  type TimelineEntry,
+} from './dayTimeline';
 export {
   addDaysToIsoDate,
   countDaysBetween,
@@ -12,6 +17,7 @@ export {
 export {
   getVisitOpeningStatus,
   isOpenAt,
+  MEAL_CLOSING_MARGIN_MINUTES,
   type DatedOpeningHours,
   type DayOpeningHours,
   type OpeningHoursByDate,

@@ -7,11 +7,12 @@ import {
 } from '../src/domain/replanning';
 import { at, BELEM_STOPS, buildBelemDay } from './fixtures/belemDay';
 
-// Lunch (13:05, 75 min) at a restaurant open 12:00-15:30: it has to start by 14:15.
+// Lunch (13:05, 75 min) at a restaurant open 12:00-15:15: ending up to 15 min
+// after closing, it has to start by 14:15.
 const lunchWithHours = {
   ...BELEM_STOPS.lunch,
   openingIntervals: [
-    { startMinutes: at('12:00'), endMinutes: at('15:30') },
+    { startMinutes: at('12:00'), endMinutes: at('15:15') },
     { startMinutes: at('19:00'), endMinutes: at('22:30') },
   ],
 };

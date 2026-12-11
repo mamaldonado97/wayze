@@ -1,3 +1,4 @@
+import { MEAL_CLOSING_MARGIN_MINUTES } from '../schedule';
 import { MIN_MEAL_MINUTES, summarizeDayAdjustments } from './dayAdjustments';
 import { rescheduleDay, type DayScheduleInput, type PlannedStop } from './rescheduleDay';
 
@@ -9,8 +10,8 @@ function getMealMinutes(stop: PlannedStop, shortenedMinutes: number | undefined)
 }
 
 /**
- * The latest a meal can start and still end before its restaurant closes,
- * within the opening interval the plan put it in. `undefined` when the hours
+ * The latest a meal can start and still end by its restaurant's closing time
+ * (and the margin for diners already seated), within the opening interval the plan put it in. `undefined` when the hours
  * are unknown or the plan itself did not fit them (the plan was accepted as it is).
  */
 function findMealLatestStart(stop: PlannedStop, mealMinutes: number): number | undefined {
@@ -21,7 +22,10 @@ function findMealLatestStart(stop: PlannedStop, mealMinutes: number): number | u
   if (interval === undefined) {
     return undefined;
   }
-  const latestStart = interval.endMinutes - mealMinutes;
+  const latestStart = Math.min(
+    interval.endMinutes,
+    interval.endMinutes + MEAL_CLOSING_MARGIN_MINUTES - mealMinutes,
+  );
   return latestStart >= stop.plannedStart ? latestStart : undefined;
 }
 

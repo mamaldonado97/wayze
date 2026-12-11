@@ -18,6 +18,8 @@ import { findDeficitAfter } from './adjustItineraryView';
 export interface DayDeficitView {
   /** «No llegáis a la salida al aeropuerto: faltan 5 min.» */
   readonly title: string;
+  /** The other fixed times missed («Tampoco llegáis a…»), one sentence each. */
+  readonly alsoMissed: readonly string[];
   readonly detail: string;
   /** «Ajustar itinerario» for this deficit, without any delay. */
   readonly adjustLink: string;
@@ -78,16 +80,24 @@ export function buildDayDeficitView(params: DayDeficitParams): DayDeficitView | 
   if (found === undefined) {
     return undefined;
   }
-  const { deficit } = found;
+  const { deficit, laterDeficits } = found;
+  const nameAnchor = (stopId: string) =>
+    describeDeficitAnchor({
+      trip: plannedTrip,
+      input,
+      mealSelections: params.decisions.mealSelections,
+      stopId,
+    });
   return {
     title: es.replanning.deficit.title(
-      describeDeficitAnchor({
-        trip: plannedTrip,
-        input,
-        mealSelections: params.decisions.mealSelections,
-        stopId: deficit.anchorStopId,
-      }),
+      nameAnchor(deficit.anchorStopId),
       formatDuration(deficit.minutes),
+    ),
+    alsoMissed: laterDeficits.map((later) =>
+      es.replanning.deficit.alsoMissed(
+        nameAnchor(later.anchorStopId),
+        formatDuration(later.minutes),
+      ),
     ),
     detail: es.replanning.deficit.detail,
     adjustLink: routes.adjustItinerary(params.tripId, { date, fromStopId, minutes: 0 }),
