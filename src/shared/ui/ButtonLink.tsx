@@ -10,6 +10,8 @@ type ButtonLinkProps = ButtonLook &
   LinkTarget & {
     readonly iconName?: IconName | undefined;
     readonly children?: ReactNode;
+    /** Handed to the screen of an app route. */
+    readonly state?: unknown;
     readonly 'aria-label'?: string;
     /** Extra styling from the caller (e.g. the back button's colour). */
     readonly className?: string | undefined;
@@ -26,6 +28,7 @@ export function ButtonLink({
   children,
   to,
   href,
+  state,
   'aria-label': ariaLabel,
   className: extraClassName,
   onClick,
@@ -39,7 +42,7 @@ export function ButtonLink({
   );
   if (to !== undefined) {
     return (
-      <Link to={to} className={className} aria-label={ariaLabel} onClick={onClick}>
+      <Link to={to} state={state} className={className} aria-label={ariaLabel} onClick={onClick}>
         {content}
       </Link>
     );

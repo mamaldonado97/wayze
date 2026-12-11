@@ -1,7 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../src/shared/lib';
-import { atLisbonTime, buildLisbonTextWithEarlyClosing } from '../fixtures/lisbonTrip';
+import {
+  atLisbonTime,
+  buildLisbonTextWithEarlyClosing,
+  loadLisbonTrip,
+} from '../fixtures/lisbonTrip';
 import { openSavedLisbonTrip } from './lisbonTripSetup';
 
 const LAST_DAY = '2026-12-13';
@@ -108,6 +112,41 @@ describe('Voy tarde', () => {
     expect(await timeline.findByText(TORRE)).toBeInTheDocument();
     await waitFor(async () => {
       expect((await readDayChanges(app))[LAST_DAY]).toHaveLength(2);
+    });
+  });
+
+  it('keeps the delay when leaving to choose another restaurant, only once', async () => {
+    const secondDay = '2026-12-12';
+    vi.useFakeTimers({ toFake: ['Date'], now: atLisbonTime(`${secondDay}T18:30`) });
+    const app = await openSavedLisbonTrip();
+    const dinner = loadLisbonTrip()
+      .itinerary.filter((stop) => stop.date === secondDay && stop.kind === 'meal')
+      .at(-1);
+    await app.router.navigate(routes.day(app.tripId, secondDay));
+    const sheet = await openDelaySheet();
+    fireEvent.click(sheet.getByRole('button', { name: '45 min' }));
+    while (screen.queryByText(/^No llegáis a Cervejaria Ramiro/) === null) {
+      fireEvent.click(sheet.getByRole('button', { name: 'Cinco minutos más' }));
+    }
+    fireEvent.click(sheet.getByRole('button', { name: 'Ajustar itinerario' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Elegir otro restaurante' }));
+
+    expect(await screen.findByRole('heading', { name: dinner?.title ?? '' })).toBeInTheDocument();
+    await waitFor(async () => {
+      expect((await readDayChanges(app))[secondDay]).toMatchObject([
+        { adjustments: [{ kind: 'delay' }] },
+      ]);
+    });
+
+    // The phone's back gesture skips «Ajustar itinerario»: the delay is not offered again.
+    await app.router.navigate(-1);
+    expect(await screen.findByRole('list', { name: 'Paradas del día' })).toBeInTheDocument();
+    await app.router.navigate(1);
+    await screen.findByRole('heading', { name: dinner?.title ?? '' });
+    fireEvent.click(await screen.findByRole('link', { name: 'Volver' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Deshacer' }));
+    await waitFor(async () => {
+      expect(await readDayChanges(app)).toEqual({});
     });
   });
 

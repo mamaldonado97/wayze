@@ -488,7 +488,10 @@ export function buildAdjustItineraryView(
     ),
     outcome: describeOutcome(evaluation, leftOutStopIds.has(deficit.anchorStopId)),
     coversDeficit: evaluation.remainingDeficit === 0,
-    closingMealStopId: closingRestaurant === undefined ? undefined : deficit.anchorStopId,
+    closingMealStopId:
+      closingRestaurant === undefined || leftOutStopIds.has(deficit.anchorStopId)
+        ? undefined
+        : deficit.anchorStopId,
     adjustments: [
       ...delay,
       ...buildChosenAdjustments({

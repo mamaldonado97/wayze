@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { formatTimeOfDay } from '../../../domain/schedule';
 import { canEditTrip, findStopById } from '../../../domain/trip';
 import { useCurrentTrip, useSelectMealOption } from '../../trips';
@@ -15,6 +15,7 @@ import styles from './meals.module.css';
  */
 export function MealScreen() {
   const { tripId, trip, mealSelections, storage } = useCurrentTrip();
+  const backState: unknown = useLocation().state;
   const { stopId = '' } = useParams();
   const selectMealOption = useSelectMealOption();
   const stop = findStopById(trip, stopId);
@@ -35,6 +36,8 @@ export function MealScreen() {
         title={stop.title}
         subtitle={`${formatShortDate(stop.date)} · ${formatTimeOfDay(stop.startTime)}`}
         backTo={routes.day(tripId, stop.date)}
+        // Opened from «Ajustar itinerario», the day still offers to undo what it saved.
+        backState={backState}
       />
       {!isChoiceAllowed && <p className={styles.readOnlyNote}>{es.meals.readOnly}</p>}
       <ul className={styles.options} aria-label={es.meals.optionsLabel(stop.title)}>

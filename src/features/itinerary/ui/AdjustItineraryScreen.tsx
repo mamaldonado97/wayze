@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { StopMode } from '../../../domain/replanning';
 import type { IsoDate } from '../../../domain/schedule';
@@ -151,15 +151,30 @@ function AdjustItinerary(props: {
     );
   }
 
-  function apply() {
+  /**
+   * Saves the delay and what was chosen, and goes on to `to`. This screen
+   * leaves the history: coming back to it would add the same delay again.
+   */
+  function saveAndGo(to: string) {
     if (view === undefined) {
       return;
     }
     const change = createDayChange(view.adjustments);
     addDayChange.mutate({ tripId, date, change });
-    void navigate(backTo, { state: buildDayNavigationState(change.changeId) });
+    void navigate(to, { replace: true, state: buildDayNavigationState(change.changeId) });
   }
 
+  /** The delay is real whatever they do next, so it is not lost by leaving for another screen. */
+  function saveBeforeLeaving(event: MouseEvent<HTMLAnchorElement>, to: string) {
+    if (view !== undefined && view.adjustments.length > 0) {
+      event.preventDefault();
+      saveAndGo(to);
+    }
+  }
+
+  const restaurantsTo =
+    view.closingMealStopId === undefined ? undefined : routes.meal(tripId, view.closingMealStopId);
+  const reservationsTo = routes.reservations(tripId);
   const hasChosen = view.adjustments.length > 0;
   const hasStops = view.stops.length > 0;
   return (
@@ -244,12 +259,24 @@ function AdjustItinerary(props: {
               }}
             />
           ))}
-          {view.closingMealStopId !== undefined && (
-            <ButtonLink to={routes.meal(tripId, view.closingMealStopId)} variant="ghost">
+          {restaurantsTo !== undefined && (
+            <ButtonLink
+              to={restaurantsTo}
+              variant="ghost"
+              onClick={(event) => {
+                saveBeforeLeaving(event, restaurantsTo);
+              }}
+            >
               {recover.otherRestaurant}
             </ButtonLink>
           )}
-          <ButtonLink to={routes.reservations(tripId)} variant="ghost">
+          <ButtonLink
+            to={reservationsTo}
+            variant="ghost"
+            onClick={(event) => {
+              saveBeforeLeaving(event, reservationsTo);
+            }}
+          >
             {recover.editBooking}
           </ButtonLink>
         </div>
@@ -262,7 +289,13 @@ function AdjustItinerary(props: {
         <span>{view.outcome}</span>
       </div>
       {hasChosen ? (
-        <Button isFullWidth variant={view.coversDeficit ? 'primary' : 'danger'} onClick={apply}>
+        <Button
+          isFullWidth
+          variant={view.coversDeficit ? 'primary' : 'danger'}
+          onClick={() => {
+            saveAndGo(backTo);
+          }}
+        >
           {view.coversDeficit ? recover.apply : recover.applyAnyway}
         </Button>
       ) : (
