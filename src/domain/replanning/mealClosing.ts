@@ -41,9 +41,11 @@ export function withMealClosingLimits(input: DayScheduleInput): DayScheduleInput
   const { mealMinutesByStopId } = summarizeDayAdjustments(input.adjustments);
   const latestStartByStopId = new Map(input.latestStartByStopId);
   for (const stop of input.stops) {
-    const latestStart = closedMealIds.has(stop.stopId)
-      ? findMealLatestStart(stop, getMealMinutes(stop, mealMinutesByStopId.get(stop.stopId)))
-      : undefined;
+    const isMovable = !input.fixedStartByStopId.has(stop.stopId);
+    const latestStart =
+      isMovable && closedMealIds.has(stop.stopId)
+        ? findMealLatestStart(stop, getMealMinutes(stop, mealMinutesByStopId.get(stop.stopId)))
+        : undefined;
     if (latestStart !== undefined) {
       latestStartByStopId.set(stop.stopId, latestStart);
     }

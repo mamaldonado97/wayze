@@ -7,6 +7,7 @@ const minutesSchema = z.number().int().nonnegative();
 const dayAdjustmentSchema: z.ZodType<DayAdjustment> = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('delay'), stopId: z.string(), minutes: minutesSchema }),
   z.object({ kind: z.literal('stopMode'), stopId: z.string(), mode: stopModeSchema }),
+  z.object({ kind: z.literal('giveUpBooking'), stopId: z.string(), fixedStart: minutesSchema }),
   z.object({ kind: z.literal('mealDuration'), stopId: z.string(), minutes: minutesSchema }),
 ]);
 

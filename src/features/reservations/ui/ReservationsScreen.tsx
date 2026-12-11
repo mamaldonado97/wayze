@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { canEditTrip, getTodayDuringTrip } from '../../../domain/trip';
-import { findBookingTimeDeficit } from '../../itinerary';
+import { findBookingClosure, findBookingTimeDeficit } from '../../itinerary';
 import { useCurrentTrip, useSetBooking } from '../../trips';
 import { useNow } from '../../../shared/hooks';
 import { es } from '../../../shared/i18n';
@@ -52,6 +52,10 @@ export function ReservationsScreen() {
     });
   }
 
+  function findClosure(reservationId: string, time: string) {
+    return findBookingClosure({ plannedTrip: trip, decisions: currentTrip, reservationId, time });
+  }
+
   function release(reservationId: string) {
     setJustBookedIds((ids) => ids.filter((id) => id !== reservationId));
     bookingDraft.discardDraft();
@@ -97,6 +101,7 @@ export function ReservationsScreen() {
                       setBooking.mutate({ tripId, reservationId, booking });
                       release(reservationId);
                     }}
+                    findClosure={findClosure}
                     findTimeDeficit={findTimeDeficit}
                     buildPreviewLink={buildPreviewLink}
                     onPreview={(reservationId, typed) => {
@@ -134,6 +139,7 @@ export function ReservationsScreen() {
                       setBooking.mutate({ tripId, reservationId, booking });
                       changeEditing(undefined);
                     }}
+                    findClosure={findClosure}
                     findTimeDeficit={findTimeDeficit}
                     buildPreviewLink={buildPreviewLink}
                     onPreview={(reservationId, typed) => {

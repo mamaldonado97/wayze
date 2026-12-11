@@ -11,16 +11,19 @@ export const lisbonText = buildTripDocumentText({
 
 const PASTEIS_ID = 'L12';
 
-/** The Lisbon trip with Pastéis de Belém (planned from 15:35 to 16:10) closing at 16:20 on the last day. */
-export function buildLisbonTextWithEarlyClosing(): string {
+/** The Lisbon trip with a place closing early on the last day: Pastéis de Belém (15:35 to 16:10) at 16:20. */
+export function buildLisbonTextWithEarlyClosing(
+  placeId = PASTEIS_ID,
+  hours = '08:00-16:20',
+): string {
   const plan = loadV4Plan();
   const places = (plan.lugares as JsonObject[]).map((place) =>
-    place.id === PASTEIS_ID
+    place.id === placeId
       ? {
           ...place,
           horario_dias_viaje: {
             ...(place.horario_dias_viaje as JsonObject),
-            '2026-12-13': '08:00-16:20',
+            '2026-12-13': hours,
           },
         }
       : place,

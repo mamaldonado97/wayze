@@ -46,7 +46,7 @@ export interface PlannedStop {
   readonly openingIntervals: readonly OpeningInterval[] | undefined;
   readonly recommendation: TicketRecommendation | undefined;
   readonly isMustSee: boolean;
-  /** Booked, with or without a time: a commitment the app never offers to drop. */
+  /** Booked, with or without a time: a commitment the app only offers to drop as a last resort. */
   readonly hasBooking: boolean;
   readonly mealAlternatives: readonly MealAlternative[];
   /** The sunset or the event it is planned for. */
@@ -140,10 +140,23 @@ interface RunningDay {
   carriedDelay: number;
 }
 
-/** Only visits that are not fixed can be seen on the way or left out. */
-function getStopMode(stop: PlannedStop, isAnchor: boolean, decisions: DayDecisions): StopMode {
+/**
+ * Only visits can be seen on the way, and only visits and meals left out. A
+ * booking with a time is left out only by giving up that very time.
+ */
+function getStopMode(
+  stop: PlannedStop,
+  fixedStart: number | undefined,
+  decisions: DayDecisions,
+): StopMode {
+  if (stop.kind !== 'activity' && stop.kind !== 'meal') {
+    return 'normal';
+  }
+  if (fixedStart !== undefined) {
+    return decisions.givenUpStartByStopId.get(stop.stopId) === fixedStart ? 'skipped' : 'normal';
+  }
   const mode = decisions.modeByStopId.get(stop.stopId) ?? 'normal';
-  return stop.kind === 'activity' && !isAnchor ? mode : 'normal';
+  return stop.kind === 'meal' && mode === 'passingBy' ? 'normal' : mode;
 }
 
 function getEffectiveDuration(stop: PlannedStop, mode: StopMode, decisions: DayDecisions): number {
@@ -257,8 +270,7 @@ function placeStop(params: {
   readonly decisions: DayDecisions;
 }): void {
   const { day, stop, input, decisions } = params;
-  const isAnchor = isAnchorStop(stop, input);
-  const mode = getStopMode(stop, isAnchor, decisions);
+  const mode = getStopMode(stop, input.fixedStartByStopId.get(stop.stopId), decisions);
   if (mode === 'skipped') {
     skipStop(day, stop, decisions);
     return;
@@ -272,7 +284,7 @@ function placeStop(params: {
     start,
     end: start + lateArrival + duration + (decisions.delayByStopId.get(stop.stopId) ?? 0),
     mode,
-    isAnchor,
+    isAnchor: isAnchorStop(stop, input),
     shiftMinutes: start - stop.plannedStart,
     transferToNext: {
       ...stop.transferToNext,
@@ -282,9 +294,14 @@ function placeStop(params: {
   day.carriedDelay = 0;
 }
 
+interface VisitTimes {
+  readonly start: number;
+  readonly end: number;
+}
+
 function fitsOpeningHours(
   intervals: readonly OpeningInterval[] | undefined,
-  visit: { readonly start: number; readonly end: number },
+  visit: VisitTimes,
 ): boolean {
   return (
     intervals === undefined ||
@@ -297,7 +314,7 @@ function fitsOpeningHours(
 /** A meal may run a little past closing time, as when importing the trip. */
 function fitsMealHours(
   intervals: readonly OpeningInterval[] | undefined,
-  { start, end }: ScheduledStop,
+  { start, end }: VisitTimes,
 ): boolean {
   return fitsOpeningHours(intervals, {
     start,
@@ -305,27 +322,39 @@ function fitsMealHours(
   });
 }
 
-/** Only what the replanning changed is checked: the plan's own times were already accepted. */
-function hasChanged(scheduled: ScheduledStop): boolean {
+/**
+ * Only what the replanning changed is checked: the plan's own times were
+ * already accepted. A booking changes its stop when it is at another time; a
+ * stop with only a latest start is judged as a deficit instead.
+ */
+function hasChanged(scheduled: ScheduledStop, input: DayScheduleInput): boolean {
+  if (scheduled.isAnchor) {
+    return scheduled.shiftMinutes !== 0 && input.fixedStartByStopId.has(scheduled.stop.stopId);
+  }
   return (
-    !scheduled.isAnchor &&
     scheduled.mode === 'normal' &&
     (scheduled.shiftMinutes !== 0 ||
       scheduled.end - scheduled.start !== scheduled.stop.durationMinutes)
   );
 }
 
-function checkOpeningHours(scheduledStops: readonly ScheduledStop[]) {
+/** A booked visit is judged at its booked time: arriving late for it is a deficit. */
+function getVisitTimes({ start, end, stop, isAnchor }: ScheduledStop): VisitTimes {
+  return { start, end: isAnchor ? start + stop.durationMinutes : end };
+}
+
+function checkOpeningHours(scheduledStops: readonly ScheduledStop[], input: DayScheduleInput) {
   const openingHourWarningStopIds: string[] = [];
   const mealWarnings: MealAvailabilityWarning[] = [];
-  for (const scheduled of scheduledStops.filter(hasChanged)) {
+  for (const scheduled of scheduledStops.filter((stop) => hasChanged(stop, input))) {
+    const visit = getVisitTimes(scheduled);
     const fitsHours = scheduled.stop.kind === 'meal' ? fitsMealHours : fitsOpeningHours;
-    if (fitsHours(scheduled.stop.openingIntervals, scheduled)) {
+    if (fitsHours(scheduled.stop.openingIntervals, visit)) {
       continue;
     }
     if (scheduled.stop.kind === 'meal') {
       const openAlternativeIds = scheduled.stop.mealAlternatives
-        .filter((alternative) => fitsMealHours(alternative.openingIntervals, scheduled))
+        .filter((alternative) => fitsMealHours(alternative.openingIntervals, visit))
         .map((alternative) => alternative.restaurantId);
       mealWarnings.push({ stopId: scheduled.stop.stopId, openAlternativeIds });
     } else if (scheduled.stop.kind === 'activity') {
@@ -374,7 +403,7 @@ export function rescheduleDay(input: DayScheduleInput): DayScheduleResult {
     freeGaps: day.freeGaps,
     margins: day.margins,
     deficits: day.deficits,
-    ...checkOpeningHours(day.placed),
+    ...checkOpeningHours(day.placed, input),
     missedMoments: listMissedMoments(day.placed),
   };
 }

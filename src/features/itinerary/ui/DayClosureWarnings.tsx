@@ -17,8 +17,12 @@ export function DayClosureWarnings({ warnings, canChange, onRemoveStop }: DayClo
   }
   return (
     <>
-      {warnings.map((warning) => (
-        <section key={warning.text} className={styles.deficitWarning} aria-label={warning.text}>
+      {warnings.map((warning, index) => (
+        <section
+          key={`${String(index)}-${warning.text}`}
+          className={styles.deficitWarning}
+          aria-label={warning.text}
+        >
           <p className={styles.deficitWarningText}>
             <Icon name="alert" size={20} />
             <strong>{warning.text}</strong>

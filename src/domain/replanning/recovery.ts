@@ -165,8 +165,12 @@ export interface RecoveryEvaluation {
   readonly minutesRecovered: number;
   /** Minutes still missing: they would arrive this late. */
   readonly remainingDeficit: number;
-  /** Minutes to spare before the fixed time when nothing is missing. */
-  readonly marginAfter: number;
+  /**
+   * Minutes to spare before the fixed time when nothing is missing;
+   * `undefined` when it is no longer a time to reach (a shorter meal that now
+   * fits its restaurant's hours, or a stop left out).
+   */
+  readonly marginAfter: number | undefined;
 }
 
 /**
@@ -185,7 +189,9 @@ export function evaluateRecoveryChoice(params: {
     schedule.deficits.find((candidate) => candidate.anchorStopId === deficit.anchorStopId)
       ?.minutes ?? 0;
   const marginAfter =
-    schedule.margins.find((margin) => margin.anchorStopId === deficit.anchorStopId)?.minutes ?? 0;
+    remainingDeficit > 0
+      ? 0
+      : schedule.margins.find((margin) => margin.anchorStopId === deficit.anchorStopId)?.minutes;
   return {
     minutesRecovered: Math.max(0, deficit.minutes - remainingDeficit),
     remainingDeficit,

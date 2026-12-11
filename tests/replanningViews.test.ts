@@ -33,6 +33,7 @@ const dayChanges: DayChangesByDate = {
     },
   ],
 };
+const noDecisions: TripDecisions = { mealSelections: {}, bookings: {}, dayChanges: {} };
 const bookings: Bookings = { L11: { time: '15:00', note: undefined } };
 const decisions: TripDecisions = { mealSelections: {}, bookings, dayChanges };
 
@@ -150,7 +151,12 @@ describe('the replanning views', () => {
 
   describe('«Ajustar itinerario» without visits to skip', () => {
     // Only lunch (12:15, 90 min) before the monastery, booked too early to reach.
-    const buildView = (options: { time: string; lunchMinutes?: number }) =>
+    const buildView = (options: {
+      time: string;
+      lunchMinutes?: number;
+      leftOutStopIds?: ReadonlySet<string>;
+      dayChanges?: DayChangesByDate;
+    }) =>
       buildAdjustItineraryView({
         plannedTrip: {
           ...plannedTrip,
@@ -165,28 +171,111 @@ describe('the replanning views', () => {
         decisions: {
           mealSelections: {},
           bookings: { L11: { time: options.time, note: undefined } },
-          dayChanges: {},
+          dayChanges: options.dayChanges ?? {},
         },
         date: LAST_DAY,
         fromStopId: undefined,
         delayMinutes: 0,
         chosenModes: new Map(),
         shortenedMealIds: new Set(),
+        leftOutStopIds: options.leftOutStopIds ?? new Set(),
       });
 
     it('says that a meal can be shortened', () => {
       const view = buildView({ time: '13:40' });
       expect(view?.stops).toEqual([]);
       expect(view?.meals).toHaveLength(1);
+      // Shortening it is enough: nothing has to be left out.
+      expect(view?.lastResorts).toEqual([]);
       expect(view?.missing).toBe(
         'Faltan 15 min: no hay paradas que saltar, pero se puede acortar una comida.',
       );
     });
 
-    it('says when nothing can give the time back', () => {
-      const view = buildView({ time: '13:00', lunchMinutes: 45 });
+    it('does not offer to shorten a meal already shortened', () => {
+      const dayChangesWithShortLunch: DayChangesByDate = {
+        [LAST_DAY]: [
+          {
+            changeId: 'short-lunch',
+            createdAt: '',
+            createdBy: undefined,
+            adjustments: [{ kind: 'mealDuration', stopId: '3-3', minutes: 45 }],
+          },
+        ],
+      };
+      const view = buildView({ time: '13:00', dayChanges: dayChangesWithShortLunch });
       expect(view?.meals).toEqual([]);
-      expect(view?.missing).toMatch(/^Faltan 10 min, y no hay nada que saltar ni acortar antes\./);
+      expect(view?.lastResorts).not.toEqual([]);
+    });
+
+    it('offers the meal and the booking as a last resort when nothing else is enough', () => {
+      const options = { time: '13:00', lunchMinutes: 45 };
+      const view = buildView(options);
+      expect(view?.meals).toEqual([]);
+      expect(view?.missing).toMatch(/^Faltan 10 min, y no basta con saltar visitas/);
+      expect(view?.adjustments).toEqual([]);
+      const [lunch, monastery] = view?.lastResorts ?? [];
+      expect(lunch?.label).toMatch(/^Saltar /);
+      expect(monastery?.label).toMatch(/^Renunciar a .* \(reservado\)$/);
+
+      const withoutLunch = buildView({
+        ...options,
+        leftOutStopIds: new Set([lunch?.stopId ?? '']),
+      });
+      expect(withoutLunch?.adjustments).toEqual([
+        { kind: 'stopMode', stopId: lunch?.stopId, mode: 'skipped' },
+      ]);
+      expect(withoutLunch?.coversDeficit).toBe(true);
+    });
+
+    it('lists a booking given up among the changes, to bring it back', () => {
+      const options = { time: '13:00', lunchMinutes: 45 };
+      const monasteryId = buildView(options)?.lastResorts[1]?.stopId ?? '';
+      const view = buildView({ ...options, leftOutStopIds: new Set([monasteryId]) });
+      expect(view).toMatchObject({ coversDeficit: true, outcome: 'Se queda fuera del día.' });
+
+      const changes = (time: string) =>
+        buildDayChangesView({
+          plannedTrip,
+          date: LAST_DAY,
+          decisions: {
+            mealSelections: {},
+            bookings: { L11: { time, note: undefined } },
+            dayChanges: {
+              [LAST_DAY]: [
+                {
+                  changeId: 'give-up',
+                  createdAt: '',
+                  createdBy: undefined,
+                  adjustments: view?.adjustments ?? [],
+                },
+              ],
+            },
+          },
+        })?.rows;
+      expect(changes('13:00')).toMatchObject([
+        { detail: 'saltada', restore: { stopId: monasteryId } },
+      ]);
+      expect(changes('15:00')).toMatchObject([{ detail: 'por la reserva' }]);
+    });
+
+    it('says when nothing is left to leave out', () => {
+      const view = buildAdjustItineraryView({
+        plannedTrip: {
+          ...plannedTrip,
+          itinerary: plannedTrip.itinerary.filter(
+            (stop) => stop.date !== LAST_DAY || stop.kind === 'departure' || stop.order === 1,
+          ),
+        },
+        decisions: noDecisions,
+        date: LAST_DAY,
+        fromStopId: '3-1',
+        delayMinutes: 900,
+        chosenModes: new Map(),
+        shortenedMealIds: new Set(),
+      });
+      expect(view?.lastResorts).toEqual([]);
+      expect(view?.missing).toMatch(/no queda nada que saltar/);
     });
   });
 
@@ -253,7 +342,6 @@ describe('the replanning views', () => {
       throw new Error('The Lisbon fixture changed');
     }
     const wonderlandStopId = getStopId(wonderland);
-    const noDecisions: TripDecisions = { mealSelections: {}, bookings: {}, dayChanges: {} };
     const delayParams = {
       plannedTrip,
       tripId: 'trip',

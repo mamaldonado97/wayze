@@ -44,9 +44,13 @@ function listBookingRows({ plannedTrip, date, decisions }: DayChangesParams): Da
     bookings: decisions.bookings,
     adjustments: [],
   });
+  const { givenUpStartByStopId } = listDayDecisions({ date, decisions });
   return input.stops.flatMap((stop) => {
     const fixedStart = input.fixedStartByStopId.get(stop.stopId);
-    return stop.kind === 'arrival' || fixedStart === undefined || fixedStart === stop.plannedStart
+    return stop.kind === 'arrival' ||
+      fixedStart === undefined ||
+      fixedStart === stop.plannedStart ||
+      fixedStart === givenUpStartByStopId.get(stop.stopId)
       ? []
       : [
           {
@@ -62,8 +66,39 @@ function listBookingRows({ plannedTrip, date, decisions }: DayChangesParams): Da
   });
 }
 
+function listDayDecisions({ date, decisions }: Pick<DayChangesParams, 'date' | 'decisions'>) {
+  return summarizeDayAdjustments(listDayAdjustments(decisions.dayChanges, date));
+}
+
+/** The booked stops the travellers gave up, while the booking keeps that time. */
+function listGivenUpRows({ plannedTrip, date, decisions }: DayChangesParams): DayChangeRow[] {
+  const { fixedStartByStopId } = buildDayScheduleInput({
+    trip: plannedTrip,
+    date,
+    mealSelections: decisions.mealSelections,
+    bookings: decisions.bookings,
+    adjustments: [],
+  });
+  return [...listDayDecisions({ date, decisions }).givenUpStartByStopId].flatMap(
+    ([stopId, fixedStart]) =>
+      fixedStartByStopId.get(stopId) === fixedStart
+        ? [buildSkippedRow(stopId, titleOf(plannedTrip, stopId))]
+        : [],
+  );
+}
+
+function buildSkippedRow(stopId: string, title: string): DayChangeRow {
+  const { changes } = es.replanning;
+  return {
+    key: `mode-${stopId}`,
+    label: title,
+    detail: changes.skippedDetail,
+    restore: { stopId, label: changes.restoreLabel(title) },
+  };
+}
+
 function listAdjustmentRows({ plannedTrip, date, decisions }: DayChangesParams): DayChangeRow[] {
-  const summary = summarizeDayAdjustments(listDayAdjustments(decisions.dayChanges, date));
+  const summary = listDayDecisions({ date, decisions });
   const { changes } = es.replanning;
   const delays = [...summary.delayByStopId].map(([stopId, minutes]): DayChangeRow => ({
     key: `delay-${stopId}`,
@@ -85,14 +120,7 @@ function listAdjustmentRows({ plannedTrip, date, decisions }: DayChangesParams):
             restore: undefined,
           },
         ]
-      : [
-          {
-            key: `mode-${stopId}`,
-            label: title,
-            detail: changes.skippedDetail,
-            restore: { stopId, label: changes.restoreLabel(title) },
-          },
-        ];
+      : [buildSkippedRow(stopId, title)];
   });
   const meals = [...summary.mealMinutesByStopId].map(([stopId, minutes]): DayChangeRow => ({
     key: `meal-${stopId}`,
@@ -108,7 +136,11 @@ function listAdjustmentRows({ plannedTrip, date, decisions }: DayChangesParams):
  * the plan, or `undefined` when nothing did and the card is not shown.
  */
 export function buildDayChangesView(params: DayChangesParams): DayChangesView | undefined {
-  const rows = [...listBookingRows(params), ...listAdjustmentRows(params)];
+  const rows = [
+    ...listBookingRows(params),
+    ...listAdjustmentRows(params),
+    ...listGivenUpRows(params),
+  ];
   return rows.length === 0
     ? undefined
     : { rows, hasDayChanges: (params.decisions.dayChanges[params.date]?.length ?? 0) > 0 };

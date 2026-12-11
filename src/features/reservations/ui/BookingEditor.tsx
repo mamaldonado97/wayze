@@ -25,6 +25,8 @@ interface BookingEditorProps {
   readonly plannedTime: string | undefined;
   /** For a place that books by slots: offered until the time is that slot. */
   readonly suggestedSlot: SuggestedSlot | undefined;
+  /** The warning that the place is closed at the typed time. */
+  readonly findClosure: (time: string) => string | undefined;
   /** Whether the typed time makes the day miss a fixed time: then saving leads to «Ajustar itinerario». */
   readonly findTimeDeficit: (time: string) => BookingTimeDeficit | undefined;
   /** «Ver cómo queda el día» for the typed time and note, when the day still fits. */
@@ -54,6 +56,7 @@ export function BookingEditor(props: BookingEditorProps) {
   const timeChange = describeBookingTimeChange({ plannedTime: props.plannedTime, typedTime: time });
   const navigate = useNavigate();
   const deficit = timeChange === undefined ? undefined : props.findTimeDeficit(time);
+  const closure = timeChange === undefined ? undefined : props.findClosure(time);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,6 +123,12 @@ export function BookingEditor(props: BookingEditorProps) {
               <strong>{timeChange.summary}</strong> {timeChange.detail}
             </span>
           </p>
+          {closure !== undefined && (
+            <p className={styles.timeChangeText}>
+              <Icon name="alert" size={18} />
+              <strong>{closure}</strong>
+            </p>
+          )}
           {deficit === undefined ? (
             <ButtonLink
               variant="secondary"

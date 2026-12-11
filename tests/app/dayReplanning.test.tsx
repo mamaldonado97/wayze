@@ -226,6 +226,32 @@ describe('a booking at another time', () => {
     expect(bookedAgain.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
   });
 
+  it('warns that the place is closed at the booked time, everywhere it shows', async () => {
+    // Planned from 14:00 to 15:20; at 14:30 it would end at 15:50.
+    const { app, editor } = await openJeronimosEditor(
+      buildLisbonTextWithEarlyClosing('L11', '09:30-15:30'),
+    );
+    const closedText =
+      'Con esta hora no cabe en su horario de ese día (09:30–15:30). Comprueba la reserva.';
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:10' } });
+    expect(editor.queryByText(closedText)).not.toBeInTheDocument();
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });
+    expect(editor.getByText(closedText)).toBeInTheDocument();
+
+    fireEvent.click(editor.getByRole('link', { name: 'Ver cómo queda el día' }));
+    const warning = `${JERONIMOS} estará cerrado a la nueva hora.`;
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+    // It is what is being booked: taking it off makes no sense.
+    expect(
+      screen.queryByRole('button', { name: `Quitar ${JERONIMOS} del itinerario` }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar reserva' }));
+    await screen.findByRole('list', { name: 'Hechas' });
+    await app.router.navigate(routes.day(app.tripId, LAST_DAY));
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+  });
+
   it('takes a visit that would be closed off the day when the booking is saved', async () => {
     const { app, editor } = await openJeronimosEditor(buildLisbonTextWithEarlyClosing());
     fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '14:30' } });

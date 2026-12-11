@@ -5,11 +5,13 @@ import {
   listRecoverableStops,
   MIN_MEAL_MINUTES,
   rescheduleDay,
+  summarizeDayAdjustments,
   suggestRecoveryChoice,
   withMealClosingLimits,
   type DayAdjustment,
   type DayScheduleInput,
   type RecoverableStop,
+  type RecoveryEvaluation,
   type ScheduleDeficit,
   type ScheduledStop,
   type StopMode,
@@ -48,6 +50,13 @@ export interface AdjustMealView {
   readonly isShortened: boolean;
 }
 
+/** A meal or a booked stop to leave out when nothing else is enough. */
+export interface LastResortView {
+  readonly stopId: string;
+  readonly label: string;
+  readonly isLeftOut: boolean;
+}
+
 export interface AdjustItineraryView {
   readonly delayLabel: string;
   readonly headline: string;
@@ -56,8 +65,12 @@ export interface AdjustItineraryView {
   readonly stopsTitle: string;
   readonly suggestion:
     { readonly text: string; readonly modes: ReadonlyMap<string, StopMode> } | undefined;
+  /** Why there is no suggestion. */
+  readonly noSuggestion: string;
   readonly stops: readonly AdjustStopView[];
   readonly meals: readonly AdjustMealView[];
+  /** Empty while skipping visits and shortening meals can be enough. */
+  readonly lastResorts: readonly LastResortView[];
   readonly counter: string;
   readonly outcome: string;
   readonly coversDeficit: boolean;
@@ -77,6 +90,8 @@ export interface AdjustItineraryParams {
   /** The travellers' choice so far; a stop left out keeps its current mode. */
   readonly chosenModes: ReadonlyMap<string, StopMode>;
   readonly shortenedMealIds: ReadonlySet<string>;
+  /** The meals and booked stops left out as a last resort. */
+  readonly leftOutStopIds?: ReadonlySet<string>;
 }
 
 /**
@@ -240,13 +255,16 @@ function listShortenableMeals(
   if (params.isClosingMeal) {
     segment.add(deficit.anchorStopId);
   }
-  return input.stops
+  const { mealMinutesByStopId } = summarizeDayAdjustments(input.adjustments);
+  return rescheduleDay(input)
+    .scheduledStops.map(({ stop }) => stop)
     .filter(
       (stop) =>
         segment.has(stop.stopId) &&
         stop.kind === 'meal' &&
         !stop.hasBooking &&
-        stop.durationMinutes > MIN_MEAL_MINUTES,
+        Math.min(stop.durationMinutes, mealMinutesByStopId.get(stop.stopId) ?? Infinity) >
+          MIN_MEAL_MINUTES,
     )
     .map((stop) => ({
       stopId: stop.stopId,
@@ -258,14 +276,70 @@ function listShortenableMeals(
     }));
 }
 
+function shortenMeals(stopIds: Iterable<string>): DayAdjustment[] {
+  return [...stopIds].map((stopId) => ({
+    kind: 'mealDuration',
+    stopId,
+    minutes: MIN_MEAL_MINUTES,
+  }));
+}
+
+function leaveStopOut(input: DayScheduleInput, stopId: string): DayAdjustment {
+  const fixedStart = input.fixedStartByStopId.get(stopId);
+  return fixedStart === undefined
+    ? { kind: 'stopMode', stopId, mode: 'skipped' }
+    : { kind: 'giveUpBooking', stopId, fixedStart };
+}
+
+/** Whether skipping every visit and shortening every meal still misses the fixed time. */
+function isEverythingNotEnough(params: {
+  readonly view: AdjustItineraryParams;
+  readonly deficit: ScheduleDeficit;
+  readonly recoverableStops: readonly RecoverableStop[];
+  readonly meals: readonly AdjustMealView[];
+}): boolean {
+  const { remainingDeficit } = evaluateRecoveryChoice({
+    input: buildDelayedInput(params.view, shortenMeals(params.meals.map((meal) => meal.stopId))),
+    deficit: params.deficit,
+    chosenModes: new Map(params.recoverableStops.map((stop) => [stop.stopId, 'skipped'])),
+  });
+  return remainingDeficit > 0;
+}
+
+/**
+ * What is left to leave out when nothing else is enough: the meals and booked
+ * stops after the stop under way, up to the one missed (which may be one of them).
+ */
+function listLastResorts(
+  params: AdjustItineraryParams,
+  day: { readonly deficit: ScheduleDeficit; readonly scheduledStops: readonly ScheduledStop[] },
+): LastResortView[] {
+  const { scheduledStops } = day;
+  const indexOf = (stopId: string | undefined) =>
+    scheduledStops.findIndex((scheduled) => scheduled.stop.stopId === stopId);
+  const { giveUpBooking, skipMeal } = es.replanning.recover;
+  return scheduledStops
+    .slice(indexOf(params.fromStopId) + 1, indexOf(day.deficit.anchorStopId) + 1)
+    .filter(({ stop }) => stop.kind === 'meal' || (stop.kind === 'activity' && stop.hasBooking))
+    .map(({ stop }) => {
+      const title = findStopById(params.plannedTrip, stop.stopId)?.title ?? stop.stopId;
+      return {
+        stopId: stop.stopId,
+        label: stop.hasBooking ? giveUpBooking(title) : skipMeal(title),
+        isLeftOut: params.leftOutStopIds?.has(stop.stopId) === true,
+      };
+    });
+}
+
 /** The minutes missing and what can give them back, which may be only a meal. */
 function describeMissing(params: {
   readonly minutes: number;
   readonly hasStops: boolean;
   readonly hasMeals: boolean;
   readonly canChangeRestaurant: boolean;
+  readonly hasLastResorts: boolean;
 }): string {
-  const { hasStops, hasMeals, canChangeRestaurant } = params;
+  const { hasStops, hasMeals, canChangeRestaurant, hasLastResorts } = params;
   const { recover } = es.replanning;
   const duration = formatDuration(params.minutes);
   if (hasStops) {
@@ -276,32 +350,36 @@ function describeMissing(params: {
       ? recover.missingOnlyMealsOrRestaurant(duration)
       : recover.missingOnlyMeals(duration);
   }
-  return canChangeRestaurant
-    ? recover.missingOnlyRestaurant(duration)
+  if (canChangeRestaurant) {
+    return recover.missingOnlyRestaurant(duration);
+  }
+  return hasLastResorts
+    ? recover.missingOnlyLastResorts(duration)
     : recover.missingNothingLeft(duration);
 }
 
 function buildChosenAdjustments(params: {
   readonly recoverableStops: readonly RecoverableStop[];
   readonly selectedModes: ReadonlyMap<string, StopMode>;
-  readonly shortenedMealIds: ReadonlySet<string>;
+  readonly extraAdjustments: readonly DayAdjustment[];
 }): DayAdjustment[] {
   const modes: DayAdjustment[] = params.recoverableStops.flatMap((stop) => {
     const mode = params.selectedModes.get(stop.stopId) ?? stop.currentMode;
     return mode === stop.currentMode ? [] : [{ kind: 'stopMode', stopId: stop.stopId, mode }];
   });
-  const meals: DayAdjustment[] = [...params.shortenedMealIds].map((stopId) => ({
-    kind: 'mealDuration',
-    stopId,
-    minutes: MIN_MEAL_MINUTES,
-  }));
-  return [...modes, ...meals];
+  return [...modes, ...params.extraAdjustments];
 }
 
-function describeOutcome(evaluation: { remainingDeficit: number; marginAfter: number }): string {
+function describeOutcome(evaluation: RecoveryEvaluation, isAnchorLeftOut: boolean): string {
   const { recover } = es.replanning;
   if (evaluation.remainingDeficit > 0) {
     return recover.late(formatDuration(evaluation.remainingDeficit));
+  }
+  if (isAnchorLeftOut) {
+    return recover.anchorLeftOut;
+  }
+  if (evaluation.marginAfter === undefined) {
+    return recover.inTime;
   }
   return evaluation.marginAfter === 0
     ? recover.justInTime
@@ -334,13 +412,13 @@ export function buildAdjustItineraryView(
       params.chosenModes.get(stop.stopId) ?? stop.currentMode,
     ]),
   );
-  const mealAdjustments = [...params.shortenedMealIds].map((stopId): DayAdjustment => ({
-    kind: 'mealDuration',
-    stopId,
-    minutes: MIN_MEAL_MINUTES,
-  }));
+  const leftOutStopIds = params.leftOutStopIds ?? new Set<string>();
+  const extraAdjustments = [
+    ...shortenMeals([...params.shortenedMealIds].filter((stopId) => !leftOutStopIds.has(stopId))),
+    ...[...leftOutStopIds].map((stopId) => leaveStopOut(input, stopId)),
+  ];
   const evaluation = evaluateRecoveryChoice({
-    input: buildDelayedInput(params, mealAdjustments),
+    input: buildDelayedInput(params, extraAdjustments),
     deficit,
     chosenModes: selectedModes,
   });
@@ -357,6 +435,9 @@ export function buildAdjustItineraryView(
     ...params,
     isClosingMeal: closingRestaurant !== undefined,
   });
+  const lastResorts = isEverythingNotEnough({ view: params, deficit, recoverableStops, meals })
+    ? listLastResorts(params, { deficit, scheduledStops })
+    : [];
   const scheduledById = new Map(
     scheduledStops.map((scheduled) => [scheduled.stop.stopId, scheduled]),
   );
@@ -381,12 +462,16 @@ export function buildAdjustItineraryView(
       hasStops: recoverableStops.length > 0,
       hasMeals: meals.length > 0,
       canChangeRestaurant: closingRestaurant !== undefined,
+      hasLastResorts: lastResorts.length > 0,
     }),
     stopsTitle: recover.stopsTitle(closingRestaurant ?? anchor),
     suggestion: describeSuggestion(
       plannedTrip,
       suggestRecoveryChoice({ input, deficit, recoverableStops }),
     ),
+    noSuggestion: recoverableStops.some((stop) => stop.isMustSee)
+      ? recover.noSuggestionWithMustSee
+      : recover.noSuggestion,
     stops: recoverableStops.map((recoverable) =>
       buildStopView({
         trip: plannedTrip,
@@ -396,11 +481,12 @@ export function buildAdjustItineraryView(
       }),
     ),
     meals,
+    lastResorts,
     counter: recover.counter(
       formatDuration(evaluation.minutesRecovered),
       formatDuration(deficit.minutes),
     ),
-    outcome: describeOutcome(evaluation),
+    outcome: describeOutcome(evaluation, leftOutStopIds.has(deficit.anchorStopId)),
     coversDeficit: evaluation.remainingDeficit === 0,
     closingMealStopId: closingRestaurant === undefined ? undefined : deficit.anchorStopId,
     adjustments: [
@@ -408,7 +494,7 @@ export function buildAdjustItineraryView(
       ...buildChosenAdjustments({
         recoverableStops,
         selectedModes,
-        shortenedMealIds: params.shortenedMealIds,
+        extraAdjustments,
       }),
     ],
   };

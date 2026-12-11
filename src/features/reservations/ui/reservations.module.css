@@ -177,3 +177,7 @@
   margin: 0;
   color: var(--color-primary-text);
 }
+
+.timeChangeText svg {
+  flex: none;
+}

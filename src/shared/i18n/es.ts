@@ -599,6 +599,8 @@ export const es = {
       `Estaba planificada a las ${plannedTime}. La parada quedará fija a la hora de la reserva y el resto del día se recolocará a su alrededor.`,
     missesFixedTime: (anchor: string, duration: string) =>
       `Con esta hora no llegáis a ${anchor}: faltan ${duration}. Al ajustar el itinerario eliges qué ver de paso o saltar.`,
+    closedAtTime: (hours: string) =>
+      `Con esta hora no cabe en su horario de ese día (${hours}). Comprueba la reserva.`,
     adjustItinerary: 'Ajustar itinerario',
     previewDay: 'Ver cómo queda el día',
     slotSuggestion: (interval: string, time: string) =>
@@ -688,17 +690,21 @@ export const es = {
       missingOnlyRestaurant: (duration: string) =>
         `Faltan ${duration}: no hay paradas que saltar, pero se puede elegir otro restaurante.`,
       missingNothingLeft: (duration: string) =>
-        `Faltan ${duration}, y no hay nada que saltar ni acortar antes. Mira si podéis cambiar la hora de una reserva.`,
+        `Faltan ${duration}, y no queda nada que saltar ni acortar antes: salid cuanto antes o mirad si podéis cambiar la hora de una reserva.`,
+      missingOnlyLastResorts: (duration: string) =>
+        `Faltan ${duration}, y no basta con saltar visitas ni acortar comidas. Puedes saltar una comida, renunciar a una reserva o cambiarla de hora.`,
       suggestionTitle: 'Sugerencia',
       suggestionPassingBy: (title: string) => `ver ${title} de paso`,
       suggestionSkip: (title: string) => `saltar ${title}`,
       suggestion: (parts: readonly string[]) => `${capitalize(joinWithAnd(parts))}.`,
       useSuggestion: 'Usar',
       useSuggestionLabel: 'Usar la sugerencia',
+      noSuggestionWithMustSee:
+        'Sin saltar un imprescindible no se recupera todo el tiempo. Decidid vosotros, o mirad las otras opciones.',
       noSuggestion:
         'Ver de paso o saltar visitas no recupera todo el tiempo. Mira las otras opciones.',
       stopsTitle: (anchor: string) => `Paradas hasta ${anchor}`,
-      stopsHint: 'Las reservas, las comidas y las horas fijas no se tocan aquí.',
+      stopsHint: 'Las reservas y las horas fijas se mantienen.',
       choicesLabel: (title: string) => `Qué hacer con ${title}`,
       visit: 'Visitar',
       visitDetail: 'tal cual',
@@ -715,12 +721,17 @@ export const es = {
       counter: (recovered: string, total: string) => `Recuperas ${recovered} de ${total}`,
       late: (duration: string) => `Llegaríais ${duration} tarde.`,
       justInTime: 'Llegáis justos.',
+      inTime: 'Llegáis a tiempo.',
+      anchorLeftOut: 'Se queda fuera del día.',
       margin: (duration: string) => `Con ${duration} de margen.`,
       apply: 'Ajustar el día',
       applyAnyway: 'Ajustar igualmente',
       otherOptions: 'Otras opciones',
       options: 'Qué podéis hacer',
       shortenMeal: (title: string, duration: string) => `Acortar ${title} a ${duration}`,
+      lastResortHint: 'Si no hay otra opción, deja algo fuera. Se puede volver a añadir.',
+      skipMeal: (title: string) => `Saltar ${title}`,
+      giveUpBooking: (title: string) => `Renunciar a ${title} (reservado)`,
       editBooking: 'Cambiar la hora de una reserva',
       otherRestaurant: 'Elegir otro restaurante',
       nothingToRecover: 'El día cabe tal como está: no hace falta ajustar nada.',
@@ -747,7 +758,7 @@ export const es = {
         count === 1
           ? 'Ver la otra opción abierta'
           : `Ver las otras ${String(count)} opciones abiertas`,
-      noOtherOption: 'Ninguna otra opción está abierta a esa hora.',
+      noOtherOption: (title: string) => `${title}: ninguna otra opción está abierta a esa hora.`,
       closedVisit: (title: string) => `${title} estará cerrado a la nueva hora.`,
       afterSunset: (visit: {
         readonly title: string;

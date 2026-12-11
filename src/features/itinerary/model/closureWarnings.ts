@@ -4,6 +4,8 @@ import {
   findRestaurant,
   findStopById,
   getSelectedMealOptionId,
+  getStopId,
+  type ItineraryStop,
   type Trip,
 } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
@@ -13,7 +15,7 @@ import { routes } from '../../../shared/lib';
 export interface StopWarning {
   readonly text: string;
   readonly link: { readonly to: string; readonly label: string } | undefined;
-  /** Set for a visit closed or reached too late, and not booked: it can leave the day. */
+  /** Set for a visit or meal closed or reached too late, and not booked: it can leave the day. */
   readonly removableStop?: RemovableStop;
 }
 
@@ -27,6 +29,27 @@ export interface ClosureWarningParams {
   readonly tripId: string;
   readonly decisions: Pick<TripDecisions, 'mealSelections'>;
   readonly schedule: DayScheduleResult;
+}
+
+/** The way out of a stop that is booked: only the travellers can change or drop it. */
+function buildReservationsLink(tripId: string): StopWarning['link'] {
+  return { to: routes.reservations(tripId), label: es.replanning.recover.editBooking };
+}
+
+function isBooked(schedule: DayScheduleResult, stopId: string): boolean {
+  return schedule.scheduledStops.some(({ stop }) => stop.stopId === stopId && stop.hasBooking);
+}
+
+/** With every restaurant closed, the meal itself can leave the day. */
+function buildNoOtherOptionWarning(
+  { schedule, tripId }: ClosureWarningParams,
+  stop: ItineraryStop,
+): StopWarning {
+  const text = es.replanning.preview.noOtherOption(stop.title);
+  const stopId = getStopId(stop);
+  return isBooked(schedule, stopId)
+    ? { text, link: buildReservationsLink(tripId) }
+    : { text, link: undefined, removableStop: { stopId, title: stop.title } };
 }
 
 function listMealClosureWarnings(params: ClosureWarningParams, stopId: string): StopWarning[] {
@@ -47,7 +70,7 @@ function listMealClosureWarnings(params: ClosureWarningParams, stopId: string): 
           ? undefined
           : { to: routes.meal(tripId, stopId), label: preview.otherOptions(count) },
     },
-    ...(count === 0 ? [{ text: preview.noOtherOption, link: undefined }] : []),
+    ...(count === 0 ? [buildNoOtherOptionWarning(params, stop)] : []),
   ];
 }
 
@@ -83,9 +106,7 @@ export function listStopClosureWarnings(
   stopId: string,
 ): StopWarning[] {
   const { plannedTrip, schedule } = params;
-  const hasBooking = schedule.scheduledStops.some(
-    ({ stop }) => stop.stopId === stopId && stop.hasBooking,
-  );
+  const hasBooking = isBooked(schedule, stopId);
   const title = findStopById(plannedTrip, stopId)?.title ?? stopId;
   const problem = describeVisitProblem(schedule, stopId, title);
   const visitWarnings =
@@ -94,7 +115,7 @@ export function listStopClosureWarnings(
       : [
           {
             text: problem,
-            link: undefined,
+            link: hasBooking ? buildReservationsLink(params.tripId) : undefined,
             ...(hasBooking ? {} : { removableStop: { stopId, title } }),
           },
         ];

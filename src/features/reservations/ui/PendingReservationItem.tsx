@@ -17,6 +17,8 @@ interface PendingReservationItemProps {
   readonly onUndo: (reservationId: string) => void;
   /** Whether a time typed in the card makes the day miss a fixed time. */
   readonly findTimeDeficit: (reservationId: string, time: string) => BookingTimeDeficit | undefined;
+  /** The warning that the place is closed at that time. */
+  readonly findClosure: (reservationId: string, time: string) => string | undefined;
   /** «Ver cómo queda el día» for a time and note typed in the card. */
   readonly buildPreviewLink: (reservationId: string, booking: TypedBooking) => string;
   readonly onPreview: (reservationId: string, booking: TypedBooking) => void;
@@ -45,6 +47,7 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
           secondaryLabel={es.reservations.undo}
           plannedTime={item.plannedTime}
           suggestedSlot={item.suggestedSlot}
+          findClosure={(time) => props.findClosure(item.reservationId, time)}
           findTimeDeficit={(time) => props.findTimeDeficit(item.reservationId, time)}
           buildPreviewLink={(booking) => props.buildPreviewLink(item.reservationId, booking)}
           onPreview={(booking) => {

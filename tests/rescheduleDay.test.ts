@@ -225,7 +225,7 @@ describe('rescheduleDay', () => {
       buildBookedBelemDay([
         { kind: 'stopMode', stopId: BELEM_STOPS.padrao.stopId, mode: 'passingBy' },
         { kind: 'stopMode', stopId: BELEM_STOPS.jeronimos.stopId, mode: 'skipped' },
-        { kind: 'stopMode', stopId: BELEM_STOPS.lunch.stopId, mode: 'skipped' },
+        { kind: 'stopMode', stopId: BELEM_STOPS.departure.stopId, mode: 'skipped' },
       ]),
     );
     const padrao = result.scheduledStops.find(
@@ -234,6 +234,34 @@ describe('rescheduleDay', () => {
     expect(padrao?.mode).toBe('passingBy');
     expect((padrao?.end ?? 0) - (padrao?.start ?? 0)).toBe(5);
     expect(result.skippedStopIds).toEqual([]);
+  });
+
+  it('leaves out a meal, as a last resort', () => {
+    const result = rescheduleDay(
+      buildBookedBelemDay([
+        { kind: 'stopMode', stopId: BELEM_STOPS.lunch.stopId, mode: 'skipped' },
+      ]),
+    );
+    expect(result.skippedStopIds).toEqual([BELEM_STOPS.lunch.stopId]);
+  });
+
+  it('gives up a booking only at the time it was given up', () => {
+    const { stopId } = BELEM_STOPS.jeronimos;
+    const bookedStart = buildBookedBelemDay().fixedStartByStopId.get(stopId) ?? 0;
+    const skippedWhenGivingUp = (fixedStart: number) =>
+      rescheduleDay(buildBookedBelemDay([{ kind: 'giveUpBooking', stopId, fixedStart }]))
+        .skippedStopIds;
+    expect(skippedWhenGivingUp(bookedStart)).toEqual([stopId]);
+    // Booked again at another time: it is back.
+    expect(skippedWhenGivingUp(bookedStart - 60)).toEqual([]);
+    expect(
+      rescheduleDay(
+        buildBookedBelemDay([
+          { kind: 'giveUpBooking', stopId, fixedStart: bookedStart },
+          { kind: 'stopMode', stopId, mode: 'normal' },
+        ]),
+      ).skippedStopIds,
+    ).toEqual([]);
   });
 
   it('shortens a meal, but never below 45 minutes', () => {

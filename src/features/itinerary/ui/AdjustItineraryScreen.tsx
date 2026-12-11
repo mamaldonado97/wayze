@@ -64,6 +64,31 @@ function StopChoices(props: {
   );
 }
 
+function toggle(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(ids);
+  if (!next.delete(id)) {
+    next.add(id);
+  }
+  return next;
+}
+
+function OptionToggle(props: {
+  readonly label: string;
+  readonly isOn: boolean;
+  readonly onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.optionToggle}
+      aria-pressed={props.isOn}
+      onClick={props.onToggle}
+    >
+      {props.label}
+    </button>
+  );
+}
+
 /** «Ajustar itinerario»: what to see on the way or skip so that a delay still reaches a fixed time. */
 export function AdjustItineraryScreen() {
   const currentTrip = useCurrentTrip();
@@ -100,6 +125,7 @@ function AdjustItinerary(props: {
   const addDayChange = useAddDayChange();
   const [chosenModes, setChosenModes] = useState<ReadonlyMap<string, StopMode>>(new Map());
   const [shortenedMealIds, setShortenedMealIds] = useState<ReadonlySet<string>>(new Set());
+  const [leftOutStopIds, setLeftOutStopIds] = useState<ReadonlySet<string>>(new Set());
   const { recover } = es.replanning;
   const backTo = routes.day(tripId, date);
   const view = buildAdjustItineraryView({
@@ -110,6 +136,7 @@ function AdjustItinerary(props: {
     delayMinutes: props.delayMinutes,
     chosenModes,
     shortenedMealIds,
+    leftOutStopIds,
   });
   if (view === undefined) {
     return (
@@ -133,6 +160,7 @@ function AdjustItinerary(props: {
     void navigate(backTo, { state: buildDayNavigationState(change.changeId) });
   }
 
+  const hasChosen = view.adjustments.length > 0;
   const hasStops = view.stops.length > 0;
   return (
     <div className={styles.screen}>
@@ -150,7 +178,7 @@ function AdjustItinerary(props: {
         </p>
       </section>
       {view.suggestion === undefined ? (
-        hasStops && <p className={styles.hint}>{recover.noSuggestion}</p>
+        hasStops && <p className={styles.hint}>{view.noSuggestion}</p>
       ) : (
         <section className={styles.suggestion} aria-labelledby="suggestion-title">
           <Icon name="star" />
@@ -192,27 +220,29 @@ function AdjustItinerary(props: {
           </ul>
         </section>
       )}
-      <details className={styles.otherOptions} open={!hasStops}>
+      <details className={styles.otherOptions} open={!hasStops || view.lastResorts.length > 0}>
         <summary>{hasStops ? recover.otherOptions : recover.options}</summary>
         <div className={styles.otherOptionsBody}>
           {view.meals.map((meal) => (
-            <button
+            <OptionToggle
               key={meal.stopId}
-              type="button"
-              className={styles.optionToggle}
-              aria-pressed={meal.isShortened}
-              onClick={() => {
-                setShortenedMealIds((ids) => {
-                  const next = new Set(ids);
-                  if (!next.delete(meal.stopId)) {
-                    next.add(meal.stopId);
-                  }
-                  return next;
-                });
+              label={meal.label}
+              isOn={meal.isShortened}
+              onToggle={() => {
+                setShortenedMealIds((ids) => toggle(ids, meal.stopId));
               }}
-            >
-              {meal.label}
-            </button>
+            />
+          ))}
+          {view.lastResorts.length > 0 && <p className={styles.hint}>{recover.lastResortHint}</p>}
+          {view.lastResorts.map((stop) => (
+            <OptionToggle
+              key={`out-${stop.stopId}`}
+              label={stop.label}
+              isOn={stop.isLeftOut}
+              onToggle={() => {
+                setLeftOutStopIds((ids) => toggle(ids, stop.stopId));
+              }}
+            />
           ))}
           {view.closingMealStopId !== undefined && (
             <ButtonLink to={routes.meal(tripId, view.closingMealStopId)} variant="ghost">
@@ -231,9 +261,15 @@ function AdjustItinerary(props: {
         <strong>{view.counter}</strong>
         <span>{view.outcome}</span>
       </div>
-      <Button isFullWidth variant={view.coversDeficit ? 'primary' : 'danger'} onClick={apply}>
-        {view.coversDeficit ? recover.apply : recover.applyAnyway}
-      </Button>
+      {hasChosen ? (
+        <Button isFullWidth variant={view.coversDeficit ? 'primary' : 'danger'} onClick={apply}>
+          {view.coversDeficit ? recover.apply : recover.applyAnyway}
+        </Button>
+      ) : (
+        <ButtonLink to={backTo} variant="secondary">
+          {recover.backToDay}
+        </ButtonLink>
+      )}
     </div>
   );
 }
