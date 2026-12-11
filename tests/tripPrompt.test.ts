@@ -52,6 +52,32 @@ describe('buildTripPrompt', () => {
     expect(prompt).not.toContain('Con ritmo relajado');
   });
 
+  it('asks for the places before the days, which depend on their opening hours', () => {
+    expect(prompt.indexOf('\nlugares: una lista')).toBeLessThan(
+      prompt.indexOf('\ndias: una lista'),
+    );
+    expect(prompt.indexOf('\nrestaurantes: una lista')).toBeLessThan(
+      prompt.indexOf('\ndias: una lista'),
+    );
+  });
+
+  it('starts each day at the accommodation, only when there is one', () => {
+    expect(prompt).toContain('empieza con una parada "alojamiento" de 0 min');
+    expect(buildTripPrompt({ ...lisbonRequest, accommodationAddress: undefined })).not.toContain(
+      'empieza con una parada "alojamiento"',
+    );
+  });
+
+  it('asks for estimated meal prices and a plan B that is not already planned', () => {
+    expect(prompt).toContain('estímalo con la carta o las reseñas');
+    expect(prompt).toContain('que no se visite en ninguna otra parada del viaje');
+  });
+
+  it('says today and walks at the pace the app estimates with', () => {
+    expect(prompt).toContain(`- Hoy es ${lisbonRequest.createdOn}`);
+    expect(prompt).toContain('× 1,35 a 4,5 km/h');
+  });
+
   it('adapts the rules to checked luggage, another pace and an empty form', () => {
     const otherPrompt = buildTripPrompt({
       ...lisbonRequest,

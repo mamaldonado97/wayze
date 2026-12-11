@@ -143,7 +143,8 @@ const documentStop = ({ travelMode, base }: PlanStructureOptions) =>
     record: planStopRecord,
     hints: {
       ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
-      hora_inicio: `en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma ${ARRIVAL_TIME_SOURCE[travelMode]}`,
+      hora_inicio: `en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. En la llegada tampoco la escribas: toma ${ARRIVAL_TIME_SOURCE[travelMode]}`,
+      duracion_min: 'según la sección DURACIONES',
       opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
       plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
       traslado_modo:
@@ -162,14 +163,14 @@ const PLACE = documentRecord({
     horario_dias_viaje:
       'el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce',
     cierre_temporal: 'obras o cierres parciales que afecten a las fechas',
-    precio_adulto: '0 si es gratis',
+    precio_adulto: '0 si es gratis; si las fuentes discrepan, el más alto y un aviso',
     franja_reserva_min:
-      'si la entrada se reserva por franjas horarias, los minutos entre una y otra (15, 30, 60…); omítelo si no hay franjas',
+      'si la entrada se reserva por franjas horarias, los minutos entre una y otra (15, 30, 60…), sobre todo si recomiendas reservarla; omítelo si no hay franjas',
     recomendacion: 'pagar, exterior o gratis, según el criterio de entradas',
     motivo_recomendacion: 'una frase que lo justifique',
     duracion_min: 'duración recomendada de la visita',
     imprescindible:
-      'true solo en los pocos lugares que el viajero no debería perderse según sus intereses; si el día se retrasa, la app nunca propondrá saltarlos. Omítelo en los demás',
+      'true en los 2-4 lugares del viaje que el viajero no debería perderse según sus intereses; si el día se retrasa, la app nunca propondrá saltarlos. Omítelo en los demás',
     fuente: 'la fuente más fiable consultada',
   },
 });
@@ -177,7 +178,8 @@ const PLACE = documentRecord({
 const RESTAURANT = documentRecord({
   record: planRestaurantRecord,
   hints: {
-    precio_pp_min: 'principal y bebida por persona',
+    precio_pp_min:
+      'principal y bebida por persona; sin un precio exacto, estímalo con la carta o las reseñas y ponlo en campos_sin_verificar: solo null si no hay ninguna pista',
     horario_dias_viaje:
       'el horario de cocina de CADA fecha del viaje; null en una fecha si no se conoce',
   },
@@ -208,14 +210,14 @@ export function describePlanStructure(options: PlanStructureOptions): string {
     PLAN_STRUCTURE_LEGEND,
     'viaje: un objeto con',
     ...describeFields(documentTrip(options), '  ', listOmittedTripFieldNames(options)),
-    'dias: una lista, en orden de fecha; cada día con',
-    ...describeFields(DAY, '  '),
-    '  - paradas: lista en orden cronológico; cada parada con',
-    ...describeFields(documentStop(options), '    '),
     'lugares: una lista; ids L01, L02… sin huecos; cada lugar con',
     ...describeFields(PLACE, '  '),
     'restaurantes: una lista; ids R01, R02… sin huecos; cada uno con',
     ...describeFields(RESTAURANT, '  '),
+    'dias: una lista, en orden de fecha; cada día con',
+    ...describeFields(DAY, '  '),
+    '  - paradas: lista en orden cronológico; cada parada con',
+    ...describeFields(documentStop(options), '    '),
     'transporte: una lista; ids T01, T02… sin huecos; cada opción con',
     ...describeFields(TRANSPORT, '  '),
     'info_practica: una lista; cada dato con',

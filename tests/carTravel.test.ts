@@ -163,7 +163,7 @@ describe('the prompt for a trip by car', () => {
     expect(prompt).toContain('- Llegada al alojamiento: 2026-12-11 23:55');
     expect(prompt).toContain('tienen como ref_id ALOJAMIENTO');
     expect(prompt).toContain('dónde aparcar cerca del alojamiento');
-    expect(prompt).toContain('La llegada toma la hora de llegada');
+    expect(prompt).toContain('En la llegada tampoco la escribas: toma la hora de llegada');
     expect(prompt).not.toContain('Equipaje');
     expect(prompt).not.toContain('min antes de la salida del vuelo');
     for (const field of AIRPORT_FIELDS) {
