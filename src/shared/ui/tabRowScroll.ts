@@ -17,21 +17,6 @@ export function calculateCenteredScrollLeft(geometry: TabRowGeometry): number {
   return Math.min(Math.max(0, centered), maximum);
 }
 
-// Browsers report fractional scroll positions; a pixel of slack avoids a fade that never goes away.
-const SUBPIXEL_SLACK = 1;
-
-/** Which edges of the row have tabs scrolled out of sight. */
-export function getHiddenEdges(row: {
-  readonly scrollLeft: number;
-  readonly rowWidth: number;
-  readonly scrollWidth: number;
-}): { readonly hasHiddenStart: boolean; readonly hasHiddenEnd: boolean } {
-  return {
-    hasHiddenStart: row.scrollLeft > SUBPIXEL_SLACK,
-    hasHiddenEnd: row.scrollLeft + row.rowWidth < row.scrollWidth - SUBPIXEL_SLACK,
-  };
-}
-
 /** The tab an arrow key moves to: Home and End jump to the ends, arrows stop at them. */
 export function getTabIndexForKey(params: {
   readonly key: string;

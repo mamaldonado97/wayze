@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateCenteredScrollLeft, getHiddenEdges, getTabIndexForKey } from './tabRowScroll';
+import { calculateCenteredScrollLeft, getTabIndexForKey } from './tabRowScroll';
 
 describe('calculateCenteredScrollLeft', () => {
   const row = { tabWidth: 100, rowWidth: 300, scrollWidth: 700 };
@@ -22,23 +22,6 @@ describe('calculateCenteredScrollLeft', () => {
         scrollWidth: 300,
       }),
     ).toBe(0);
-  });
-});
-
-describe('getHiddenEdges', () => {
-  it('tells which edges have days out of sight', () => {
-    expect(getHiddenEdges({ scrollLeft: 0, rowWidth: 300, scrollWidth: 700 })).toEqual({
-      hasHiddenStart: false,
-      hasHiddenEnd: true,
-    });
-    expect(getHiddenEdges({ scrollLeft: 200, rowWidth: 300, scrollWidth: 700 })).toEqual({
-      hasHiddenStart: true,
-      hasHiddenEnd: true,
-    });
-    expect(getHiddenEdges({ scrollLeft: 399.6, rowWidth: 300, scrollWidth: 700 })).toEqual({
-      hasHiddenStart: true,
-      hasHiddenEnd: false,
-    });
   });
 });
 

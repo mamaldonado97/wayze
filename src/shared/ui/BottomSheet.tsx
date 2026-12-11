@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { BottomSheetBody } from './BottomSheetBody';
 import { Button } from './Button';
 import styles from './BottomSheet.module.css';
 
@@ -13,7 +14,8 @@ interface BottomSheetProps {
 /**
  * A panel that slides up over the screen for a quick task. It is a modal
  * dialog: focus moves into it, Escape and the backdrop close it, and focus
- * returns to what opened it.
+ * returns to what opened it. Only its content scrolls, so it can be closed at
+ * any point.
  */
 export function BottomSheet({ title, closeLabel, onClose, children }: BottomSheetProps) {
   const titleId = useId();
@@ -62,7 +64,7 @@ export function BottomSheet({ title, closeLabel, onClose, children }: BottomShee
             onClick={onClose}
           />
         </div>
-        {children}
+        <BottomSheetBody>{children}</BottomSheetBody>
       </div>
     </div>
   );

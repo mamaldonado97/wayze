@@ -180,7 +180,7 @@
   content: '';
   position: absolute;
   top: 0;
-  bottom: 8px;
+  bottom: 0;
   z-index: 1;
   width: 28px;
   opacity: 0;

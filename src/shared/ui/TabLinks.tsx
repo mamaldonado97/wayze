@@ -1,13 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { calculateCenteredScrollLeft, getHiddenEdges, getTabIndexForKey } from './tabRowScroll';
+import { calculateCenteredScrollLeft, getTabIndexForKey } from './tabRowScroll';
+import { getTabRowClassName } from './tabRowClassName';
+import { useHiddenEdges } from './useHiddenEdges';
 import styles from './ui.module.css';
 
 export interface TabLink {
@@ -20,8 +15,6 @@ interface TabLinksProps {
   readonly label: string;
   readonly tabs: readonly TabLink[];
 }
-
-const NO_HIDDEN_EDGES = { hasHiddenStart: false, hasHiddenEnd: false };
 
 function isActiveTab(tab: TabLink, pathname: string): boolean {
   return pathname === tab.to || pathname.startsWith(`${tab.to}/`);
@@ -58,26 +51,8 @@ export function TabLinks({ label, tabs }: TabLinksProps) {
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   // The first placement happens before paint and without animation: the row appears in place.
   const hasBeenPlacedRef = useRef(false);
-  const [hiddenEdges, setHiddenEdges] = useState(NO_HIDDEN_EDGES);
+  const { hiddenEdges, updateHiddenEdges } = useHiddenEdges(rowRef, 'horizontal');
   const activeIndex = tabs.findIndex((tab) => isActiveTab(tab, pathname));
-
-  const updateHiddenEdges = useCallback(() => {
-    const row = rowRef.current;
-    if (row === null) {
-      return;
-    }
-    const edges = getHiddenEdges({
-      scrollLeft: row.scrollLeft,
-      rowWidth: row.clientWidth,
-      scrollWidth: row.scrollWidth,
-    });
-    setHiddenEdges((previous) =>
-      previous.hasHiddenStart === edges.hasHiddenStart &&
-      previous.hasHiddenEnd === edges.hasHiddenEnd
-        ? previous
-        : edges,
-    );
-  }, []);
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -97,13 +72,6 @@ export function TabLinks({ label, tabs }: TabLinksProps) {
     updateHiddenEdges();
   }, [activeIndex, tabs.length, updateHiddenEdges]);
 
-  useEffect(() => {
-    window.addEventListener('resize', updateHiddenEdges);
-    return () => {
-      window.removeEventListener('resize', updateHiddenEdges);
-    };
-  }, [updateHiddenEdges]);
-
   function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
     const index = getTabIndexForKey({
       key: event.key,
@@ -120,16 +88,8 @@ export function TabLinks({ label, tabs }: TabLinksProps) {
     void navigate(tab.to, { replace: true });
   }
 
-  const rowClassName = [
-    styles.tabRow,
-    hiddenEdges.hasHiddenStart ? styles.tabRowHiddenStart : undefined,
-    hiddenEdges.hasHiddenEnd ? styles.tabRowHiddenEnd : undefined,
-  ]
-    .filter((className) => className !== undefined)
-    .join(' ');
-
   return (
-    <div className={rowClassName}>
+    <div className={getTabRowClassName(hiddenEdges)}>
       <div
         ref={rowRef}
         role="tablist"

@@ -10,6 +10,7 @@ export { FactList, type Fact } from './FactList';
 export { Icon, renderIconMarkup, type IconName } from './Icon';
 export { InstallBanner } from './InstallBanner';
 export { ScreenHeader } from './ScreenHeader';
+export { ScrollRow } from './ScrollRow';
 export { EmptyState, ErrorState, LoadingState, OfflineBanner } from './StatusViews';
 export { TabLinks, type TabLink } from './TabLinks';
 export { Toast, TOAST_DURATION_MILLISECONDS } from './Toast';
