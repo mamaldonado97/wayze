@@ -510,6 +510,8 @@ function buildListedEntities(plan: ParsedPlan, approximateLocationNotices: reado
     transportOptions: plan.transporte.map((option) => ({
       id: option.id,
       kind: option.tipo,
+      name: option.nombre,
+      whereToGet: option.donde_conseguirlo,
       description: option.descripcion,
       price: option.precio,
       schedule: option.horario,

@@ -186,6 +186,10 @@ const RESTAURANT = documentRecord({
 const TRANSPORT = documentRecord({
   record: planTransportRecord,
   hints: {
+    nombre:
+      'solo en una tarjeta o pase: su nombre exacto, tal como hay que pedirlo, con la modalidad',
+    donde_conseguirlo:
+      'solo en una tarjeta o pase: dónde se compra o recoge, empezando por lo primero que encuentra el viajero al llegar (máquinas, taquillas, quioscos, app)',
     descripcion: 'en el pase turístico, el cálculo: "Pase 48 h: X €; entradas + transporte: Y €"',
     recomendado: 'si conviene usarlo en este viaje',
   },

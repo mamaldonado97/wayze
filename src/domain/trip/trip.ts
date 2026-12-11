@@ -210,6 +210,10 @@ export interface ItineraryStop {
 export interface TransportOption {
   readonly id: string;
   readonly kind: TransportKind;
+  /** What a card or pass is called, as travellers have to ask for it. */
+  readonly name: string | undefined;
+  /** Where to buy or collect a card or pass. */
+  readonly whereToGet: string | undefined;
   readonly description: string;
   readonly price: number | undefined;
   readonly schedule: string | undefined;

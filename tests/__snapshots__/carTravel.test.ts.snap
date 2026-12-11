@@ -46,6 +46,7 @@ Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hor
 7. Comidas: 3 opciones a 10 min o menos de la ruta que abran ESE día con la cocina abierta a ESA hora, respetando la dieta.
 8. Llegada y salida: dónde aparcar cerca del alojamiento, su precio por día y si hay zonas de tráfico restringido o de bajas emisiones.
 9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.
+10. Tarjeta o bono de transporte: comprueba si para los traslados del plan hace falta o compensa una tarjeta recargable o un bono. Si es así, recoge en transporte el que más conviene como "tarjeta", con recomendado true, su nombre, su precio y dónde se consigue. Si se puede pagar a bordo o con tarjeta bancaria sin pagar más, no lo incluyas.
 
 ## FORMATO DE LA RESPUESTA (obligatorio)
 - Responde SOLO con un bloque \`\`\`json que contenga un único objeto JSON válido. Nada de texto fuera del bloque.
@@ -126,6 +127,8 @@ restaurantes: una lista; ids R01, R02… sin huecos; cada uno con
 transporte: una lista; ids T01, T02… sin huecos; cada opción con
   - id: un id de transporte T01, T02…
   - tipo: uno de: aeropuerto-centro, metro, tranvía, autobús, tren, taxi/VTC, billete, tarjeta, pase turístico
+  - nombre [opcional]: un texto — solo en una tarjeta o pase: su nombre exacto, tal como hay que pedirlo, con la modalidad
+  - donde_conseguirlo [opcional]: un texto — solo en una tarjeta o pase: dónde se compra o recoge, empezando por lo primero que encuentra el viajero al llegar (máquinas, taquillas, quioscos, app)
   - descripcion: un texto — en el pase turístico, el cálculo: "Pase 48 h: X €; entradas + transporte: Y €"
   - precio [opcional]: un número sin moneda, por ejemplo 12.5
   - horario [opcional]: un texto

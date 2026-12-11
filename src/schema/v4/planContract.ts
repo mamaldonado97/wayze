@@ -157,6 +157,9 @@ export const planRestaurantRecord = defineJsonRecord({
 export const planTransportRecord = defineJsonRecord({
   id: requiredField(createJsonIdFormat(transportIdFormat)),
   tipo: requiredField(createJsonEnumFormat(transportKindEnum)),
+  // Only for a card or pass. Optional: a plan without them is still usable.
+  nombre: optionalField(jsonTextFormat),
+  donde_conseguirlo: optionalField(jsonTextFormat),
   descripcion: requiredField(jsonTextFormat),
   precio: optionalField(jsonDecimalFormat),
   horario: optionalField(jsonTextFormat),

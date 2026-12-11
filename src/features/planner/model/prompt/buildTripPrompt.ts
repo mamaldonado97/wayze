@@ -186,6 +186,7 @@ function describeResearch({ travelMode, base }: PlanStructureOptions): string {
     '7. Comidas: 3 opciones a 10 min o menos de la ruta que abran ESE día con la cocina abierta a ESA hora, respetando la dieta.',
     base === 'accommodation' ? TRAVEL_RESEARCH[travelMode] : DAY_TRIP_TRAVEL_RESEARCH[base],
     '9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.',
+    '10. Tarjeta o bono de transporte: comprueba si para los traslados del plan hace falta o compensa una tarjeta recargable o un bono. Si es así, recoge en transporte el que más conviene como "tarjeta", con recomendado true, su nombre, su precio y dónde se consigue. Si se puede pagar a bordo o con tarjeta bancaria sin pagar más, no lo incluyas.',
   ].join('\n');
 }
 

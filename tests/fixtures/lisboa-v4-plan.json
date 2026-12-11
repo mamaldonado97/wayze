@@ -1339,6 +1339,8 @@
     {
       "id": "T02",
       "tipo": "tarjeta",
+      "nombre": "Navegante Ocasional",
+      "donde_conseguirlo": "En las máquinas de cualquier estación de metro, también la del aeropuerto.",
       "descripcion": "Tarjeta Navegante Ocasional recargable para metro, tranvía y autobús",
       "precio": 0.5,
       "horario": null,
