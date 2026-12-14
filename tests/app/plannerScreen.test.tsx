@@ -63,9 +63,9 @@ describe('planning a new trip', () => {
     expect(screen.getByLabelText('Hora de llegada')).toHaveAccessibleDescription(
       'En hora local del destino, la que pone tu billete.',
     );
-    fireEvent.change(screen.getByLabelText('Cómo viajas'), { target: { value: 'car' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'En coche' }));
     expect(screen.queryByLabelText('Aeropuerto de llegada')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Equipaje')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Equipaje' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Hora de salida')).toHaveAccessibleDescription(
       'Cuando te vas del alojamiento, en hora local del destino.',
     );

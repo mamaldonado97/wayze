@@ -10,6 +10,7 @@
 .hint {
   margin: 0;
   font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .stepTitle {
@@ -21,47 +22,104 @@
 
 .form {
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 
+.intro {
+  margin: 0 0 4px;
+}
+
+/* A card per section. Its legend floats, so it sits inside the card as its first row. */
 .fieldset {
   display: grid;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
   margin: 0;
-  padding: 16px;
+  padding: 16px 16px 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
   background: var(--color-surface);
 }
 
 .legend {
-  padding: 0 4px;
+  display: flex;
+  float: left;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
   font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.legendIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-medium);
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+/* The arrival or the departure: a quiet panel inside the section. */
+.journey {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: var(--color-background);
+}
+
+.journeyTitle {
+  display: flex;
+  float: left;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  color: var(--color-primary-text);
   font-weight: 600;
 }
 
+/* Two fields side by side; their labels are one line each, so the inputs stay level. */
 .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .field {
   display: grid;
   /* One column that can shrink: date and time inputs would otherwise spill out of the card. */
   grid-template-columns: minmax(0, 1fr);
+  /* Beside a field with an error, the other one keeps its height instead of stretching. */
+  align-content: start;
   gap: 6px;
   min-width: 0;
 }
 
 .label {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .input {
   box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   min-height: var(--touch-target);
+  margin: 0;
   padding: 0 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
@@ -70,13 +128,25 @@
   font: inherit;
 }
 
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* Safari centres the date and time values; Chrome and Firefox keep them at the start. */
+.input::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 textarea.input {
-  min-height: 72px;
+  min-height: 64px;
+  max-height: 240px;
   padding: 10px 12px;
+  field-sizing: content;
   resize: vertical;
 }
 
 .input:focus-visible {
+  border-color: var(--color-primary);
   outline: 3px solid var(--color-focus);
   outline-offset: 1px;
 }
@@ -91,39 +161,195 @@ textarea.input {
   font-size: 0.875rem;
 }
 
-.checkboxList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* A fieldset that reads as one field: no frame of its own. */
+.choiceGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  border: none;
+  border: 0;
 }
 
-.checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--touch-target);
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
+/* Segmented control: equal segments in a pill track; the chosen one is filled teal. */
+.segments {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
   border-radius: var(--radius-medium);
   background: var(--color-background);
 }
 
+.segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.segment:has(:checked) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+.segment:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* The radio stays in the page for keyboards and screen readers; the segment draws it. */
+.segmentInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: var(--touch-target) 72px var(--touch-target);
+  gap: 8px;
+  align-items: center;
+}
+
+.stepperButton {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary-text);
+  cursor: pointer;
+}
+
+.stepperButton:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stepperButton:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.stepperInput {
+  padding: 0 4px;
+  font-weight: 600;
+  text-align: center;
+  appearance: textfield;
+}
+
+.stepperInput::-webkit-inner-spin-button,
+.stepperInput::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.checkboxList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+/* A trip day to leave free: a chip that turns teal when chosen. */
+.dateChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.dateChip:has(:checked) {
+  border-color: var(--card-featured-border);
+  background: var(--card-featured-background);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+.dateChip input,
 .checkbox input {
+  flex: none;
   width: 20px;
   height: 20px;
+  margin: 0;
   accent-color: var(--color-primary);
 }
 
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-target);
+  padding: 10px 14px;
+  border-radius: var(--radius-medium);
+  background: var(--color-background);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* The main action stays at hand at the foot of the screen while the form scrolls. */
 .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: grid;
   gap: 10px;
+  margin: 0 -16px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+
+/* A short fade above the bar, so the form scrolls under it softly. */
+.actions::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 16px;
+  background: linear-gradient(to bottom, transparent, var(--color-background));
+  pointer-events: none;
 }
 
 .actions p {
   margin: 0;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .startOver {

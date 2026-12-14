@@ -24,6 +24,7 @@ interface ComboboxProps {
   /** Credit for the suggestions, shown under them. */
   readonly attribution?: string | undefined;
   readonly autoComplete?: string | undefined;
+  readonly placeholder?: string | undefined;
   readonly onInputChange: (text: string) => void;
   readonly onSelect: (optionId: string) => void;
   readonly onFocusChange?: ((isFocused: boolean) => void) | undefined;
@@ -43,6 +44,7 @@ export function Combobox({
   status,
   attribution,
   autoComplete = 'off',
+  placeholder,
   onInputChange,
   onSelect,
   onFocusChange,
@@ -101,6 +103,7 @@ export function Combobox({
           activeOption === undefined ? undefined : `${listId}-${activeOption.id}`
         }
         autoComplete={autoComplete}
+        placeholder={placeholder}
         value={value}
         onChange={(event) => {
           onInputChange(event.target.value);

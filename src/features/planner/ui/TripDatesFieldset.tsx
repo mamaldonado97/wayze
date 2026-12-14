@@ -1,14 +1,15 @@
 import { es } from '../../../shared/i18n';
 import { FormField } from './FormField';
+import { FormSection } from './FormSection';
 import type { TripFormSectionProps } from './tripFormProps';
 import styles from './planner.module.css';
 
 const { fields } = es.planner;
 
+/** Where the trip goes and its first and last days. */
 export function TripDatesFieldset({ values, errors, onChange }: TripFormSectionProps) {
   return (
-    <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>{es.planner.sections.trip}</legend>
+    <FormSection title={es.planner.sections.trip} iconName="pin">
       <FormField
         label={fields.destination}
         hint={fields.destinationHint}
@@ -19,6 +20,7 @@ export function TripDatesFieldset({ values, errors, onChange }: TripFormSectionP
             {...control}
             type="text"
             autoComplete="off"
+            placeholder={fields.destinationPlaceholder}
             value={values.destination}
             onChange={(event) => {
               onChange({ destination: event.target.value });
@@ -53,6 +55,6 @@ export function TripDatesFieldset({ values, errors, onChange }: TripFormSectionP
           )}
         </FormField>
       </div>
-    </fieldset>
+    </FormSection>
   );
 }

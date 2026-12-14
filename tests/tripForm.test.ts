@@ -7,6 +7,7 @@ import {
   canGiveStartingPoint,
   listFormTripDates,
   readTripFormValues,
+  stepTravelerCount,
   validateTripForm,
   type TripFormValues,
 } from '../src/features/planner/model/tripForm';
@@ -152,6 +153,15 @@ describe('validateTripForm', () => {
 });
 
 describe('trip form helpers', () => {
+  it('steps the traveller count between one and the maximum', () => {
+    expect(stepTravelerCount('2', 1)).toBe('3');
+    expect(stepTravelerCount('2', -1)).toBe('1');
+    expect(stepTravelerCount('1', -1)).toBe('1');
+    expect(stepTravelerCount('20', 1)).toBe('20');
+    expect(stepTravelerCount('', 1)).toBe('1');
+    expect(stepTravelerCount('', -1)).toBe('1');
+  });
+
   it('lists the trip dates only for a valid, short enough range', () => {
     expect(listFormTripDates(lisbonForm())).toEqual(['2026-12-11', '2026-12-12', '2026-12-13']);
     expect(listFormTripDates(lisbonForm({ endDate: '' }))).toEqual([]);

@@ -2,21 +2,23 @@ import type { LuggageKind, TripPace } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import { canGiveStartingPoint, isFormDayTrip } from '../model/tripForm';
 import { AddressField } from './AddressField';
-import { FormField } from './FormField';
+import { ChoiceGroup, type ChoiceOption } from './ChoiceGroup';
+import { FormSection } from './FormSection';
+import { TravelerCountField } from './TravelerCountField';
 import type { TripFormSectionProps } from './tripFormProps';
-import styles from './planner.module.css';
 
 const { fields, luggageOptions, paceOptions } = es.planner;
-const LUGGAGE_KINDS: readonly LuggageKind[] = ['carryOnOnly', 'checkedBag'];
-const PACES: readonly TripPace[] = ['relaxed', 'normal', 'active'];
 
-function isLuggageKind(value: string): value is LuggageKind {
-  return LUGGAGE_KINDS.some((kind) => kind === value);
-}
+const LUGGAGE_OPTIONS: readonly ChoiceOption<LuggageKind>[] = [
+  { value: 'carryOnOnly', label: luggageOptions.carryOnOnly },
+  { value: 'checkedBag', label: luggageOptions.checkedBag },
+];
 
-function isTripPace(value: string): value is TripPace {
-  return PACES.some((pace) => pace === value);
-}
+const PACE_OPTIONS: readonly ChoiceOption<TripPace>[] = [
+  { value: 'relaxed', label: paceOptions.relaxed },
+  { value: 'normal', label: paceOptions.normal },
+  { value: 'active', label: paceOptions.active },
+];
 
 function getLegend(params: { isDayTrip: boolean; hasStartingPoint: boolean }): string {
   if (params.hasStartingPoint) {
@@ -33,8 +35,10 @@ export function StayFieldset({ values, errors, onChange }: TripFormSectionProps)
   const isDayTrip = isFormDayTrip(values);
   const hasStartingPoint = canGiveStartingPoint(values);
   return (
-    <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>{getLegend({ isDayTrip, hasStartingPoint })}</legend>
+    <FormSection
+      title={getLegend({ isDayTrip, hasStartingPoint })}
+      iconName={isDayTrip ? 'users' : 'home'}
+    >
       {!isDayTrip && (
         <AddressField
           label={fields.accommodationAddress}
@@ -70,63 +74,32 @@ export function StayFieldset({ values, errors, onChange }: TripFormSectionProps)
           }}
         />
       )}
-      <div className={styles.pair}>
-        <FormField label={fields.travelerCount} error={errors.travelerCount}>
-          {(control) => (
-            <input
-              {...control}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={values.travelerCount}
-              onChange={(event) => {
-                onChange({ travelerCount: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
-        {/* Luggage only changes the airport rules: by car it stays in the boot. */}
-        {values.travelMode === 'flight' && (
-          <FormField label={fields.luggage}>
-            {(control) => (
-              <select
-                {...control}
-                value={values.luggage}
-                onChange={(event) => {
-                  if (isLuggageKind(event.target.value)) {
-                    onChange({ luggage: event.target.value });
-                  }
-                }}
-              >
-                {LUGGAGE_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {luggageOptions[kind]}
-                  </option>
-                ))}
-              </select>
-            )}
-          </FormField>
-        )}
-      </div>
-      <FormField label={fields.pace}>
-        {(control) => (
-          <select
-            {...control}
-            value={values.pace}
-            onChange={(event) => {
-              if (isTripPace(event.target.value)) {
-                onChange({ pace: event.target.value });
-              }
-            }}
-          >
-            {PACES.map((pace) => (
-              <option key={pace} value={pace}>
-                {paceOptions[pace]}
-              </option>
-            ))}
-          </select>
-        )}
-      </FormField>
-    </fieldset>
+      <TravelerCountField
+        value={values.travelerCount}
+        error={errors.travelerCount}
+        onChange={(travelerCount) => {
+          onChange({ travelerCount });
+        }}
+      />
+      {/* Luggage only changes the airport rules: by car it stays in the boot. */}
+      {values.travelMode === 'flight' && (
+        <ChoiceGroup
+          label={fields.luggage}
+          options={LUGGAGE_OPTIONS}
+          value={values.luggage}
+          onChange={(luggage) => {
+            onChange({ luggage });
+          }}
+        />
+      )}
+      <ChoiceGroup
+        label={fields.pace}
+        options={PACE_OPTIONS}
+        value={values.pace}
+        onChange={(pace) => {
+          onChange({ pace });
+        }}
+      />
+    </FormSection>
   );
 }

@@ -23,7 +23,7 @@ export async function fillLisbonForm(): Promise<void> {
   typeInto('Hora del vuelo de vuelta', '21:45');
   typeInto('Aeropuerto de salida', 'Aeropuerto Humberto Delgado (LIS)');
   typeInto('Dirección del alojamiento', 'Rua Martim Vaz 80, Lisboa');
-  fireEvent.change(screen.getByLabelText('Ritmo'), { target: { value: 'active' } });
+  fireEvent.click(screen.getByRole('radio', { name: 'Activo' }));
   fireEvent.click(screen.getByRole('checkbox', { name: /11 dic/i }));
 }
 

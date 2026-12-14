@@ -21,7 +21,7 @@ export async function importLisbonTrip(page: Page): Promise<void> {
   await page.getByLabel('Hora del vuelo de vuelta').fill('21:45');
   await page.getByLabel('Aeropuerto de salida').fill('Aeropuerto Humberto Delgado (LIS)');
   await page.getByLabel('Dirección del alojamiento').fill('Rua Martim Vaz 80, Lisboa');
-  await page.getByLabel('Ritmo').selectOption('active');
+  await page.getByRole('radio', { name: 'Activo' }).check();
   await page.getByRole('button', { name: 'Preparar el prompt' }).click();
   await page.getByRole('button', { name: 'Introducir la respuesta' }).click();
   await page.getByLabel('Pega aquí la respuesta').fill(lisbonPlan);

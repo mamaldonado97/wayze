@@ -24,7 +24,8 @@ import { fail, succeed, type Result } from '../../../shared/lib';
  * better planned in parts.
  */
 export const MAXIMUM_PLANNED_DAYS = 14;
-const MAXIMUM_TRAVELERS = 20;
+export const MAXIMUM_TRAVELERS = 20;
+export const MINIMUM_TRAVELERS = 1;
 
 const coordinatesSchema = z.object({ latitude: z.number(), longitude: z.number() });
 
@@ -168,6 +169,17 @@ export function canGiveStartingPoint(values: TripFormValues): boolean {
   return values.travelMode === 'car' && isFormDayTrip(values);
 }
 
+/**
+ * The traveller count one step up or down from what is typed, kept between one
+ * and the maximum. Something unreadable starts again from one.
+ */
+export function stepTravelerCount(typedCount: string, step: 1 | -1): string {
+  const count = Number.parseInt(typedCount, 10);
+  const current = Number.isNaN(count) ? MINIMUM_TRAVELERS - step : count;
+  const next = Math.min(MAXIMUM_TRAVELERS, Math.max(MINIMUM_TRAVELERS, current + step));
+  return String(next);
+}
+
 const AIRPORT_FIELDS = ['arrivalAirport', 'departureAirport'] as const;
 
 function checkRequiredTexts(values: TripFormValues, formErrors: TripFormErrors): void {
@@ -182,7 +194,11 @@ function checkRequiredTexts(values: TripFormValues, formErrors: TripFormErrors):
     }
   }
   const travelerCount = Number(values.travelerCount);
-  if (!Number.isInteger(travelerCount) || travelerCount < 1 || travelerCount > MAXIMUM_TRAVELERS) {
+  if (
+    !Number.isInteger(travelerCount) ||
+    travelerCount < MINIMUM_TRAVELERS ||
+    travelerCount > MAXIMUM_TRAVELERS
+  ) {
     formErrors.travelerCount = errors.travelerCount(MAXIMUM_TRAVELERS);
   }
 }

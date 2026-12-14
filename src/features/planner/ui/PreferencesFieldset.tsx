@@ -1,10 +1,14 @@
 import { es } from '../../../shared/i18n';
 import { FormField } from './FormField';
+import { FormSection } from './FormSection';
 import { RestDatesChoice } from './RestDatesChoice';
 import type { TripFormSectionProps } from './tripFormProps';
 import styles from './planner.module.css';
 
 const { fields } = es.planner;
+
+/** Room for two lines; the box grows with the text where the browser can. */
+const TEXT_ROWS = 2;
 
 type FreeTextField = 'mustSee' | 'avoid' | 'interests' | 'diet' | 'ticketPolicy';
 
@@ -16,26 +20,12 @@ const FREE_TEXT_FIELDS: readonly { field: FreeTextField; placeholder?: string }[
   { field: 'ticketPolicy' },
 ];
 
+/** What the travellers want: days off, excursions and free-text wishes for the AI. */
 export function PreferencesFieldset(props: TripFormSectionProps) {
   const { values, onChange } = props;
   return (
-    <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>{es.planner.sections.preferences}</legend>
+    <FormSection title={es.planner.sections.preferences} iconName="star">
       <RestDatesChoice {...props} />
-      {FREE_TEXT_FIELDS.map(({ field, placeholder }) => (
-        <FormField key={field} label={fields[field]}>
-          {(control) => (
-            <textarea
-              {...control}
-              placeholder={placeholder}
-              value={values[field]}
-              onChange={(event) => {
-                onChange({ [field]: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
-      ))}
       <label className={styles.checkbox}>
         <input
           type="checkbox"
@@ -46,6 +36,21 @@ export function PreferencesFieldset(props: TripFormSectionProps) {
         />
         {fields.includesDayTrips}
       </label>
-    </fieldset>
+      {FREE_TEXT_FIELDS.map(({ field, placeholder }) => (
+        <FormField key={field} label={fields[field]}>
+          {(control) => (
+            <textarea
+              {...control}
+              placeholder={placeholder}
+              rows={TEXT_ROWS}
+              value={values[field]}
+              onChange={(event) => {
+                onChange({ [field]: event.target.value });
+              }}
+            />
+          )}
+        </FormField>
+      ))}
+    </FormSection>
   );
 }
