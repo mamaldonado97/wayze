@@ -472,6 +472,8 @@ button.nextBarText {
 .listenControls {
   display: flex;
   gap: 8px;
+  /* As much room before the text as the guide's headings leave. */
+  margin-bottom: 12px;
 }
 
 .verdict {
@@ -484,7 +486,8 @@ button.nextBarText {
 }
 
 .guideNotice {
-  margin: 0;
+  /* The same room on both sides of the line. */
+  margin: 12px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
