@@ -175,3 +175,16 @@ describe('the compact next stop bar', () => {
     expect(bar.queryByRole('button')).not.toBeInTheDocument();
   });
 });
+
+describe('«Cómo llegar» on a place', () => {
+  it('during the trip, gives directions by the way the plan gets there', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: atLisbonTime(`${LAST_DAY}T09:30`) });
+    const app = await openSavedLisbonTrip();
+    // The LX Factory is reached by tram from breakfast.
+    await app.router.navigate(routes.place(app.tripId, 'L10'));
+    expect(await screen.findByRole('link', { name: 'Cómo llegar' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/dir/?api=1&destination=LX%20Factory%2C%20Rua%20Rodrigues%20de%20Faria%20103%2C%201300-501%20Lisboa&travelmode=transit',
+    );
+  });
+});

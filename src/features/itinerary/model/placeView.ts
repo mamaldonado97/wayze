@@ -1,7 +1,12 @@
-import { buildGoogleMapsPlaceSearchUrl, buildPlaceQuery } from '../../../domain/routing';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsPlaceSearchUrl,
+  buildPlaceQuery,
+} from '../../../domain/routing';
 import { listIsoDatesBetween } from '../../../domain/schedule';
 import {
   findPlace,
+  getTodayDuringTrip,
   type GuideSection,
   type ItineraryStop,
   type Place,
@@ -10,6 +15,7 @@ import {
 import { guideSectionTopicEnum } from '../../../schema';
 import { es, formatMoney, formatShortDate } from '../../../shared/i18n';
 import type { Fact } from '../../../shared/ui';
+import { findRouteTravelModeTo } from './nextStopDirections';
 import { describeOpeningStatus, formatHoursOnDate } from './openingHoursText';
 import { describeTransfer, getStopTag, type StopTag } from './stopPresentation';
 
@@ -25,7 +31,11 @@ export interface NextLegView {
 
 export interface PlaceView {
   readonly place: Place;
-  /** Opens the place itself in Google Maps, found by name and address. */
+  /**
+   * «Cómo llegar»: during the trip, Google Maps directions from where the
+   * traveller is, by the plan's way of getting there; before or after it,
+   * the place itself, found by name and address.
+   */
   readonly mapsUrl: string;
   readonly tag: StopTag | undefined;
   readonly openingStatus: string;
@@ -107,6 +117,23 @@ function buildWorthPaying(trip: Trip, place: Place): PlaceView['worthPaying'] {
   };
 }
 
+function buildMapsUrl(params: {
+  readonly trip: Trip;
+  readonly place: Place;
+  readonly visit: ItineraryStop | undefined;
+  readonly now: Date;
+}): string {
+  const { trip, visit } = params;
+  const placeQuery = buildPlaceQuery(params.place, trip.overview.destination);
+  if (getTodayDuringTrip(trip, params.now) === undefined) {
+    return buildGoogleMapsPlaceSearchUrl(placeQuery);
+  }
+  return buildGoogleMapsDirectionsUrl(
+    placeQuery,
+    visit === undefined ? undefined : findRouteTravelModeTo(trip, visit),
+  );
+}
+
 /** Everything the place detail screen shows. `undefined` if the place is not in the trip. */
 export function buildPlaceView(params: {
   trip: Trip;
@@ -121,7 +148,7 @@ export function buildPlaceView(params: {
   const visit = trip.itinerary.find((stop) => stop.kind === 'activity' && stop.refId === placeId);
   return {
     place,
-    mapsUrl: buildGoogleMapsPlaceSearchUrl(buildPlaceQuery(place, trip.overview.destination)),
+    mapsUrl: buildMapsUrl({ trip, place, visit, now }),
     tag: visit === undefined ? undefined : getStopTag(trip, visit),
     openingStatus: describeOpeningStatus({
       openingHours: place.openingHours,

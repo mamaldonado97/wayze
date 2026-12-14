@@ -28,6 +28,15 @@ export function findStopBefore(trip: Trip, stop: ItineraryStop): ItineraryStop |
   return index > 0 ? dayStops[index - 1] : undefined;
 }
 
+/** How Google Maps should route the plan's leg to `stop`; `undefined` lets Google Maps choose. */
+export function findRouteTravelModeTo(
+  trip: Trip,
+  stop: ItineraryStop,
+): RouteTravelMode | undefined {
+  const legMode = findStopBefore(trip, stop)?.transferToNext.mode;
+  return legMode === undefined ? undefined : ROUTE_TRAVEL_MODES[legMode];
+}
+
 /**
  * «Cómo llegar» on the next stop card: Google Maps directions from where the
  * traveller is, by the plan's way of getting there. Only for a stop of today:
@@ -47,9 +56,5 @@ export function buildNextStopDirectionsUrl(params: {
   if (placeQuery === undefined) {
     return undefined;
   }
-  const legMode = findStopBefore(trip, stop)?.transferToNext.mode;
-  return buildGoogleMapsDirectionsUrl(
-    placeQuery,
-    legMode === undefined ? undefined : ROUTE_TRAVEL_MODES[legMode],
-  );
+  return buildGoogleMapsDirectionsUrl(placeQuery, findRouteTravelModeTo(trip, stop));
 }
