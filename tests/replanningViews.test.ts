@@ -44,6 +44,31 @@ const decisions: TripDecisions = { mealSelections: {}, bookings, dayChanges };
 const currentTrip = { ...decisions, trip: adjustTripItinerary(plannedTrip, decisions) };
 
 describe('the replanning views', () => {
+  it('find nothing to warn about in a plan just imported, whatever meal option is chosen', () => {
+    for (const day of plannedTrip.days) {
+      const meals = plannedTrip.itinerary.filter(
+        (stop) => stop.date === day.date && stop.kind === 'meal',
+      );
+      const choices = [
+        {},
+        ...meals.flatMap((meal) =>
+          meal.mealOptionIds.map((optionId) => ({ [getStopId(meal)]: optionId })),
+        ),
+      ];
+      for (const mealSelections of choices) {
+        const params = {
+          plannedTrip,
+          tripId: 'trip',
+          date: day.date,
+          decisions: { ...noDecisions, mealSelections },
+          today: undefined,
+        };
+        expect(buildDayDeficitView(params)).toBeUndefined();
+        expect(buildDayClosureWarnings(params)).toEqual([]);
+      }
+    }
+  });
+
   it('measure a new delay from the plan, not from the day already adjusted', () => {
     const params = {
       plannedTrip,
