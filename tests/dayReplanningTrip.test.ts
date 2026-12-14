@@ -196,6 +196,24 @@ describe('getDelayContext', () => {
     });
   });
 
+  it('counts all of the stop under way when the one before was ticked off late', () => {
+    // The Pastéis ticked off at 15:00 and 15 min on foot: lunch (75 min, until 14:50) from 15:15 to 16:30.
+    const context = getDelayContext({
+      scheduledStops,
+      date: LAST_DAY,
+      now: atLisbonTime('2026-12-13T15:05'),
+      timeZone: 'Europe/Lisbon',
+      visitedStopIds: visitedBeforeLunch,
+      visitTimes: { [BELEM_STOPS.pasteis.stopId]: atLisbonTime('2026-12-13T15:00').toISOString() },
+    });
+    expect(context).toMatchObject({
+      stop: { stop: { stopId: BELEM_STOPS.lunch.stopId } },
+      estimatedMinutes: 100,
+    });
+    // Without the time of the tick, lunch is taken as done by now.
+    expect(contextAt('15:05', { visitedStopIds: visitedBeforeLunch })?.estimatedMinutes).toBe(15);
+  });
+
   it('rounds the estimate to 5 minutes', () => {
     expect(contextAt('15:02', { visitedStopIds: visitedBeforeLunch })?.estimatedMinutes).toBe(10);
   });

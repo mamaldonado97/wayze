@@ -70,8 +70,18 @@ describe('trip repository on this device', () => {
     const repository = createRepository();
     await repository.saveTrip(lisbonText);
     await repository.selectMealOption({ tripId: 'trip-1', stopId: '2-12', restaurantId: 'R08' });
-    await repository.setStopVisited({ tripId: 'trip-1', stopIds: ['2-2', '2-3'], isVisited: true });
-    await repository.setStopVisited({ tripId: 'trip-1', stopIds: ['2-4'], isVisited: true });
+    await repository.setStopVisited({
+      tripId: 'trip-1',
+      stopIds: ['2-2', '2-3'],
+      isVisited: true,
+      visitedAt: '2026-12-12T10:00:00.000Z',
+    });
+    await repository.setStopVisited({
+      tripId: 'trip-1',
+      stopIds: ['2-4'],
+      isVisited: true,
+      visitedAt: '2026-12-12T11:00:00.000Z',
+    });
     await repository.setStopVisited({ tripId: 'trip-1', stopIds: ['2-2'], isVisited: false });
     await repository.setBooking({
       tripId: 'trip-1',
@@ -87,6 +97,10 @@ describe('trip repository on this device', () => {
     const storedTrip = await repository.getTrip('trip-1');
     expect(storedTrip?.mealSelections).toEqual({ '2-12': 'R08' });
     expect(storedTrip?.visitedStopIds).toEqual(['2-3', '2-4']);
+    expect(storedTrip?.visitTimes).toEqual({
+      '2-3': '2026-12-12T10:00:00.000Z',
+      '2-4': '2026-12-12T11:00:00.000Z',
+    });
     expect(storedTrip?.bookings).toEqual({ L11: { time: '14:00', note: 'Código ABC' } });
     await repository.selectMealOption({ tripId: 'missing', stopId: '2-12', restaurantId: 'R08' });
     await repository.setStopVisited({ tripId: 'missing', stopIds: ['2-2'], isVisited: true });
@@ -108,6 +122,7 @@ describe('trip repository on this device', () => {
     });
     const storedTrip = await createRepository({ database }).getTrip('old');
     expect(storedTrip?.visitedStopIds).toEqual([]);
+    expect(storedTrip?.visitTimes).toEqual({});
     expect(storedTrip?.dayChanges).toEqual({});
     expect(storedTrip?.storage).toEqual({ kind: 'device' });
   });

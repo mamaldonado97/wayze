@@ -134,8 +134,14 @@ describe('the account trip repository against firestore.rules', () => {
     });
     await member.repository.setStopVisited({
       tripId: owner.tripId,
-      stopIds: ['2-1'],
+      stopIds: ['2-1', '2-2'],
       isVisited: true,
+      visitedAt: '2026-12-12T10:00:00.000Z',
+    });
+    await member.repository.setStopVisited({
+      tripId: owner.tripId,
+      stopIds: ['2-2'],
+      isVisited: false,
     });
     await waitForPendingWrites(member.firestore);
     expect(member.errors).toEqual([]);
@@ -157,6 +163,7 @@ describe('the account trip repository against firestore.rules', () => {
     const seenByLuis = await member.repository.getTrip(owner.tripId);
     expect(seenByLuis?.storage).toMatchObject({ role: 'writer', ownerEmail: ana.email });
     expect(seenByLuis?.visitedStopIds).toEqual(['2-1']);
+    expect(seenByLuis?.visitTimes).toEqual({ '2-1': '2026-12-12T10:00:00.000Z' });
     expect((await member.repository.listTrips()).map((storedTrip) => storedTrip.tripId)).toEqual([
       owner.tripId,
     ]);
@@ -164,6 +171,7 @@ describe('the account trip repository against firestore.rules', () => {
     const seenByAna = await repositoryFor(ana).repository.getTrip(owner.tripId);
     expect(seenByAna?.mealSelections).toEqual({ '2-1': 'R02' });
     expect(seenByAna?.visitedStopIds).toEqual([]);
+    expect(seenByAna?.visitTimes).toEqual({});
     expect(seenByAna?.bookings).toEqual({
       L11: { time: '14:00', note: undefined },
       'Reserva la cena. Sábado': { time: undefined, note: 'Mesa para 2' },

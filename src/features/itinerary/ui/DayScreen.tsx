@@ -93,14 +93,14 @@ function TripDay({
   readonly date: IsoDate;
   readonly now: Date;
 }) {
-  const { tripId, trip, plannedTrip, visitedStopIds, storage } = currentTrip;
+  const { tripId, trip, plannedTrip, visitedStopIds, visitTimes, storage } = currentTrip;
   const navigate = useNavigate();
   const setStopVisited = useSetStopVisited();
   const dayChanges = useDayChanges(currentTrip, date);
   const [isDelaySheetOpen, setIsDelaySheetOpen] = useState(false);
   const canChange = canEditTrip(storage);
   const isToday = getTodayDuringTrip(trip, now) === date;
-  const focus = getItineraryFocus({ trip, now, visitedStopIds });
+  const focus = getItineraryFocus({ trip, now, visitedStopIds, visitTimes });
   const dayView = buildDayView({ ...currentTrip, date, focus: isToday ? focus : undefined });
   const nextStopView = buildNextStopView({
     trip,
@@ -117,6 +117,8 @@ function TripDay({
       tripId,
       isVisited,
       stopIds: listStopsChangedByVisit({ trip, stopId, isVisited }),
+      // Not `now`, which only ticks every so often: ticking off is leaving the stop.
+      visitedAt: new Date().toISOString(),
     });
   };
   const warningParams = {
@@ -189,6 +191,7 @@ function TripDay({
           date={date}
           now={now}
           visitedStopIds={visitedStopIds}
+          visitTimes={visitTimes}
           onClose={() => {
             setIsDelaySheetOpen(false);
           }}

@@ -51,7 +51,13 @@ const tripDocumentSchema = z.object({
 });
 type TripDocument = z.infer<typeof tripDocumentSchema>;
 
-const userStateSchema = z.object({ visitedStopIds: z.array(z.string()).default([]) });
+const userStateSchema = z.object({
+  visitedStopIds: z.array(z.string()).default([]),
+  // When each stop was ticked off (ISO); ticks from before it was kept have none.
+  visitTimes: z.record(z.string(), z.string()).default({}),
+});
+type UserState = z.infer<typeof userStateSchema>;
+const EMPTY_USER_STATE: UserState = { visitedStopIds: [], visitTimes: {} };
 
 export interface CloudTripRepositoryDependencies {
   readonly firestore: Firestore;
@@ -120,7 +126,7 @@ export function createCloudTripRepository(
     tripId: string;
     document: TripDocument;
     role: 'owner' | ShareRole;
-    visitedStopIds: readonly string[];
+    userState: UserState;
   }): StoredTrip | undefined {
     const trip = parseTrip(params.document.sourceText);
     return trip === undefined
@@ -132,7 +138,8 @@ export function createCloudTripRepository(
           mealSelections: params.document.mealSelections,
           bookings: readStoredBookings(params.document.bookings),
           dayChanges: readStoredDayChanges(params.document.dayChanges),
-          visitedStopIds: params.visitedStopIds,
+          visitedStopIds: params.userState.visitedStopIds,
+          visitTimes: params.userState.visitTimes,
           savedAt: params.document.updatedAt,
           storage: { kind: 'cloud', role: params.role, ownerEmail: params.document.ownerEmail },
         };
@@ -159,7 +166,7 @@ export function createCloudTripRepository(
       tripId,
       document: parsed.data,
       role,
-      visitedStopIds: state?.success === true ? state.data.visitedStopIds : [],
+      userState: state?.success === true ? state.data : EMPTY_USER_STATE,
     });
   }
 
@@ -273,6 +280,7 @@ export function createCloudTripRepository(
           bookings: {},
           dayChanges: {},
           visitedStopIds: [],
+          visitTimes: {},
           savedAt: now,
           storage: { kind: 'cloud', role: 'owner', ownerEmail: user.email },
         }),
@@ -362,12 +370,21 @@ export function createCloudTripRepository(
       return Promise.resolve();
     },
 
-    setStopVisited: ({ tripId, stopIds, isVisited }) => {
+    setStopVisited: ({ tripId, stopIds, isVisited, visitedAt }) => {
       if (stopIds.length > 0) {
+        // A time is added to each stop ticked off, and taken from each one ticked back.
+        const timeValue = isVisited ? visitedAt : deleteField();
         queueWrite(
           setDoc(
             userStateReference(tripId),
-            { visitedStopIds: isVisited ? arrayUnion(...stopIds) : arrayRemove(...stopIds) },
+            {
+              visitedStopIds: isVisited ? arrayUnion(...stopIds) : arrayRemove(...stopIds),
+              ...(timeValue === undefined
+                ? {}
+                : {
+                    visitTimes: Object.fromEntries(stopIds.map((stopId) => [stopId, timeValue])),
+                  }),
+            },
             { merge: true },
           ),
         );

@@ -4,6 +4,7 @@ import type { IsoDate } from '../schedule';
 import type { MealSelections } from './itineraryQueries';
 import type { Booking, Bookings } from './reservations';
 import type { Trip } from './trip';
+import type { StopVisitTimes } from './visitedStops';
 
 /** Where a trip lives besides this device's cache. */
 export type TripStorage =
@@ -29,6 +30,8 @@ export interface StoredTrip {
   readonly dayChanges: DayChangesByDate;
   /** Stops the traveller ticked off as visited, by `paradaId`. Private to each person. */
   readonly visitedStopIds: readonly string[];
+  /** When each of them was ticked off, if known. Private too. */
+  readonly visitTimes: StopVisitTimes;
   /** ISO timestamp of the last time this copy was saved or synchronised. */
   readonly savedAt: string;
   readonly storage: TripStorage;
@@ -66,6 +69,8 @@ export interface StopVisitChange {
   readonly tripId: string;
   readonly stopIds: readonly string[];
   readonly isVisited: boolean;
+  /** ISO timestamp of the tick; left out when it is not known (copying old ticks). */
+  readonly visitedAt?: string | undefined;
 }
 
 /** Adds a change to a day of the trip. */

@@ -121,7 +121,8 @@ describe('uploading device trips to the account', () => {
     const { device, tripId } = await saveDeviceTrip(database);
     const stopId = findBreakfastStopId();
     await device.selectMealOption({ tripId, stopId, restaurantId: 'R02' });
-    await device.setStopVisited({ tripId, stopIds: [stopId], isVisited: true });
+    const visitedAt = '2026-12-12T10:00:00.000Z';
+    await device.setStopVisited({ tripId, stopIds: [stopId], isVisited: true, visitedAt });
     await device.setBooking({
       tripId,
       reservationId: 'L11',
@@ -148,6 +149,7 @@ describe('uploading device trips to the account', () => {
     const [uploaded] = [...cloud.trips.values()];
     expect(uploaded?.mealSelections).toEqual({ [stopId]: 'R02' });
     expect(uploaded?.visitedStopIds.get(ANA.uid)).toEqual([stopId]);
+    expect(uploaded?.visitTimes.get(ANA.uid)).toEqual({ [stopId]: visitedAt });
     expect(uploaded?.bookings).toEqual({ L11: { time: '10:30' } });
     expect(uploaded?.dayChanges).toEqual({
       '2026-12-13': [{ ...dayChange, createdBy: ANA.email }],

@@ -9,6 +9,7 @@ import {
 import {
   applyBookingChange,
   applyStopVisitChange,
+  applyStopVisitTimeChange,
   readStoredBookings,
   type MealSelectionChange,
   type BookingChange,
@@ -141,6 +142,7 @@ export function useSetStopVisited() {
     apply: (storedTrip, change) => ({
       ...storedTrip,
       visitedStopIds: applyStopVisitChange(storedTrip.visitedStopIds, change),
+      visitTimes: applyStopVisitTimeChange(storedTrip.visitTimes, change),
     }),
   });
 }

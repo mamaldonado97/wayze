@@ -62,25 +62,17 @@ function describeLeaveTime(params: {
 }
 
 /**
- * How late the travellers reach `stop` if they set off now, rounded to
- * {@link DELAY_STEP_MINUTES}: the ticks keep the card on the stop they are
- * at however late they run, so the card says so instead of moving on.
+ * «Vais 40 min por detrás del plan», rounded to {@link DELAY_STEP_MINUTES}:
+ * the ticks keep the card on the stop the travellers are at however late
+ * they run, so the card says so instead of moving on.
  */
-function describeBehindPlan(params: {
-  readonly trip: Trip;
-  readonly stop: ItineraryStop;
-  readonly now: Date;
-}): string | undefined {
-  const { trip, stop } = params;
-  const minutesUntilStop = getMinutesUntilStopToday(trip, stop, params.now);
-  if (minutesUntilStop === undefined) {
+function describeBehindPlan(minutesLate: number | undefined): string | undefined {
+  if (minutesLate === undefined) {
     return undefined;
   }
-  const legMinutes = findStopBefore(trip, stop)?.transferToNext.minutes ?? 0;
-  const lateMinutes =
-    Math.round((legMinutes - minutesUntilStop) / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
-  return lateMinutes >= BEHIND_PLAN_HINT_MINUTES
-    ? es.day.behindPlan(formatDuration(lateMinutes))
+  const rounded = Math.round(minutesLate / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
+  return rounded >= BEHIND_PLAN_HINT_MINUTES
+    ? es.day.behindPlan(formatDuration(rounded))
     : undefined;
 }
 
@@ -122,6 +114,6 @@ export function buildNextStopView(params: {
       now,
     }),
     leaveHint: describeLeaveTime({ trip, stop, now }),
-    behindHint: isAtLastStop ? undefined : describeBehindPlan({ trip, stop, now }),
+    behindHint: describeBehindPlan(focus.minutesLate),
   };
 }

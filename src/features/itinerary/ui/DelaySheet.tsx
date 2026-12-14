@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { TripDecisions } from '../../../domain/replanning';
 import type { IsoDate } from '../../../domain/schedule';
-import type { Trip } from '../../../domain/trip';
+import type { StopVisitTimes, Trip } from '../../../domain/trip';
 import { es, formatDuration } from '../../../shared/i18n';
 import { BottomSheet, Button } from '../../../shared/ui';
 import {
@@ -23,6 +23,7 @@ interface DelaySheetProps {
   readonly date: IsoDate;
   readonly now: Date;
   readonly visitedStopIds: readonly string[];
+  readonly visitTimes: StopVisitTimes;
   readonly onClose: () => void;
   /** The delay fits: save it as it is. */
   readonly onApply: (delay: { readonly stopId: string; readonly minutes: number }) => void;

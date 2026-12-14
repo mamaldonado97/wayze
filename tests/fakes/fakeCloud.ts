@@ -7,10 +7,12 @@ import {
 import {
   applyBookingChange,
   applyStopVisitChange,
+  applyStopVisitTimeChange,
   readStoredBookings,
   type StoredBooking,
   type ShareLink,
   type ShareRole,
+  type StopVisitTimes,
   type StoredTrip,
   type Trip,
   type TripRepository,
@@ -32,6 +34,8 @@ interface CloudTrip {
   readonly members: Map<string, ShareRole>;
   /** uid → visited stops, as the `userState` subcollection. */
   readonly visitedStopIds: Map<string, string[]>;
+  /** uid → when each stop was ticked off, also in `userState`. */
+  readonly visitTimes: Map<string, StopVisitTimes>;
 }
 
 const FIXED_TIMESTAMP = '2026-11-29T10:00:00.000Z';
@@ -101,6 +105,7 @@ export function newCloudTrip(owner: AccountUser, sourceText: string): CloudTrip 
     updatedAt: FIXED_TIMESTAMP,
     members: new Map(),
     visitedStopIds: new Map(),
+    visitTimes: new Map(),
   };
 }
 
@@ -130,6 +135,7 @@ function createFakeCloudRepository(params: {
       bookings: readStoredBookings(cloudTrip.bookings),
       dayChanges: cloudTrip.dayChanges,
       visitedStopIds: [...(cloudTrip.visitedStopIds.get(user.uid) ?? [])],
+      visitTimes: { ...cloudTrip.visitTimes.get(user.uid) },
       savedAt: cloudTrip.updatedAt,
       storage: { kind: 'cloud', role, ownerEmail: cloudTrip.ownerEmail },
     };
@@ -226,6 +232,8 @@ function createFakeCloudRepository(params: {
       if (trip !== undefined && roleOf(trip) !== undefined) {
         const visited = trip.visitedStopIds.get(user.uid) ?? [];
         trip.visitedStopIds.set(user.uid, applyStopVisitChange(visited, change));
+        const times = trip.visitTimes.get(user.uid) ?? {};
+        trip.visitTimes.set(user.uid, applyStopVisitTimeChange(times, change));
         cloud.notify(change.tripId);
       }
       return Promise.resolve();

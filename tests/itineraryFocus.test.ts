@@ -61,6 +61,37 @@ describe('getItineraryFocus', () => {
     expect(focus?.followingStop?.title).toBe('Comida en Belém');
   });
 
+  it('keeps how late they run when a stop is ticked off late: the next one is still to do', () => {
+    // Still at the LX Factory at 14:30: lunch at 12:15, 15 min away by tram.
+    const atLxFactory = focusAt(`${LAST_DAY}T14:30`, tickUpTo('Desayuno'));
+    expect(atLxFactory?.minutesLate).toBe(150);
+
+    // Leaving it at 14:30: on the tram to lunch until 14:45.
+    const leftAt = {
+      [findStopIdByTitle('LX Factory')]: atLisbonTime(`${LAST_DAY}T14:30`).toISOString(),
+    };
+    const now = atLisbonTime(`${LAST_DAY}T14:33`);
+    const onTheTram = getItineraryFocus({
+      trip,
+      now,
+      visitedStopIds: tickUpTo('LX Factory'),
+      visitTimes: leftAt,
+    });
+    expect(onTheTram).toMatchObject({ isUnderWay: false, minutesLate: 150 });
+    expect(onTheTram?.stop.title).toBe('Comida en Belém');
+
+    // At lunch from 14:45 to 16:15 and 10 min on foot: 145 min late for the Jerónimos at 14:00,
+    // since the plan leaves 5 min to spare between them.
+    const atLunch = getItineraryFocus({
+      trip,
+      now: atLisbonTime(`${LAST_DAY}T14:50`),
+      visitedStopIds: tickUpTo('LX Factory'),
+      visitTimes: leftAt,
+    });
+    expect(atLunch?.isUnderWay).toBe(true);
+    expect(atLunch?.minutesLate).toBe(145);
+  });
+
   it('starts a new day from the clock, whatever was left unticked the day before', () => {
     const ticks = tickUpTo('Chiado', '2026-12-12');
     expect(focusAt(`${LAST_DAY}T11:30`, ticks)?.stop.title).toBe('LX Factory');

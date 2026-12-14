@@ -27,6 +27,18 @@ export function useTripLiveUpdates(tripId: string): void {
   );
 }
 
+/** The visited stops of a trip, in groups ticked off at the same time (or at an unknown one). */
+function groupStopsByVisitTime(
+  storedTrip: StoredTrip,
+): { readonly visitedAt: string | undefined; readonly stopIds: string[] }[] {
+  const stopIdsByTime = new Map<string | undefined, string[]>();
+  for (const stopId of storedTrip.visitedStopIds) {
+    const visitedAt = storedTrip.visitTimes[stopId];
+    stopIdsByTime.set(visitedAt, [...(stopIdsByTime.get(visitedAt) ?? []), stopId]);
+  }
+  return [...stopIdsByTime].map(([visitedAt, stopIds]) => ({ visitedAt, stopIds }));
+}
+
 /** Copies one device trip, with its meal choices, bookings, day changes and visits, into the account. */
 async function uploadDeviceTrip(params: {
   readonly storedTrip: StoredTrip;
@@ -43,7 +55,9 @@ async function uploadDeviceTrip(params: {
     ...Object.entries(storedTrip.mealSelections).map(([stopId, restaurantId]) =>
       account.selectMealOption({ tripId, stopId, restaurantId }),
     ),
-    account.setStopVisited({ tripId, stopIds: storedTrip.visitedStopIds, isVisited: true }),
+    ...groupStopsByVisitTime(storedTrip).map(({ visitedAt, stopIds }) =>
+      account.setStopVisited({ tripId, stopIds, isVisited: true, visitedAt }),
+    ),
     ...Object.entries(storedTrip.bookings).map(([reservationId, booking]) =>
       account.setBooking({ tripId, reservationId, booking }),
     ),

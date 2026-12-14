@@ -7,6 +7,7 @@ import {
 import {
   applyBookingChange,
   applyStopVisitChange,
+  applyStopVisitTimeChange,
   readStoredBookings,
   type StoredTrip,
   type Trip,
@@ -50,6 +51,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
       bookings: readStoredBookings(record.data.bookings),
       dayChanges: readStoredDayChanges(record.data.dayChanges),
       visitedStopIds: record.data.visitedStopIds,
+      visitTimes: record.data.visitTimes,
       savedAt: record.data.savedAt,
       storage: { kind: 'device' },
     };
@@ -118,6 +120,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
         sourceText,
         mealSelections: {},
         visitedStopIds: [],
+        visitTimes: {},
         bookings: {},
         dayChanges: {},
         savedAt: timestamp(),
@@ -146,6 +149,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     setStopVisited: (change) =>
       changeRecord(change.tripId, (record) => ({
         visitedStopIds: applyStopVisitChange(record.visitedStopIds, change),
+        visitTimes: applyStopVisitTimeChange(record.visitTimes, change),
       })),
   };
 }

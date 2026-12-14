@@ -12,7 +12,7 @@ import {
   type TripDecisions,
 } from '../../../domain/replanning';
 import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
-import { findStopById, type Trip } from '../../../domain/trip';
+import { findStopById, type StopVisitTimes, type Trip } from '../../../domain/trip';
 import { es, formatDuration } from '../../../shared/i18n';
 import { describeDeficitAnchor } from './anchorName';
 import { listClosureWarningsAfter } from './closureWarnings';
@@ -42,9 +42,13 @@ export interface DelaySheetContext {
 }
 
 export function buildDelaySheetContext(
-  params: DelayParams & { readonly now: Date; readonly visitedStopIds: readonly string[] },
+  params: DelayParams & {
+    readonly now: Date;
+    readonly visitedStopIds: readonly string[];
+    readonly visitTimes?: StopVisitTimes | undefined;
+  },
 ): DelaySheetContext | undefined {
-  const { plannedTrip, date, now, visitedStopIds } = params;
+  const { plannedTrip, date, now, visitedStopIds, visitTimes } = params;
   const { scheduledStops } = rescheduleTripDay(plannedTrip, { ...params.decisions, date });
   const context = getDelayContext({
     scheduledStops,
@@ -52,6 +56,7 @@ export function buildDelaySheetContext(
     now,
     timeZone: plannedTrip.overview.timeZone,
     visitedStopIds,
+    visitTimes,
   });
   if (context === undefined) {
     return undefined;

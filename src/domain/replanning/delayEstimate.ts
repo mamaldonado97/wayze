@@ -1,5 +1,5 @@
 import { getLocalDateTimeInZone, getMinutesSinceDate, type IsoDate } from '../schedule';
-import { canTickOffStop } from '../trip';
+import { canTickOffStop, type StopVisitTimes } from '../trip';
 import type { ScheduledStop } from './rescheduleDay';
 
 /** Delays are estimated and chosen in steps of this many minutes. */
@@ -21,21 +21,56 @@ export interface DelayContext {
 
 /**
  * Past the end of `stop`, they are only late if setting off now they no longer
- * reach `next` on time: until then they may be on the way, or have time to spare.
+ * reach `next` on time: until then they may be on the way, or have time to
+ * spare. `leaveMinutes` is when they will leave `stop`: now, or later when
+ * they reached it late (see {@link estimateLeaveMinutes}).
  */
 function estimateMinutesLate(params: {
   readonly stop: ScheduledStop;
   readonly next: ScheduledStop | undefined;
-  readonly nowMinutes: number;
+  readonly leaveMinutes: number;
 }): number | undefined {
-  const { stop, next, nowMinutes } = params;
+  const { stop, next, leaveMinutes } = params;
   const isInTimeForNext =
-    next === undefined || nowMinutes + stop.transferToNext.minutes <= next.start;
+    next === undefined || leaveMinutes + stop.transferToNext.minutes <= next.start;
   if (isInTimeForNext) {
     return undefined;
   }
-  const rounded = Math.round((nowMinutes - stop.end) / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
+  const rounded = Math.round((leaveMinutes - stop.end) / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
   return rounded > 0 ? rounded : undefined;
+}
+
+/**
+ * When the travellers will leave `stop`. Ticking the stop before it off is
+ * leaving that one, so they reached `stop` after the leg from it: if that was
+ * late, they still have all of `stop` to do. Without a time for that tick,
+ * they leave now.
+ */
+function estimateLeaveMinutes(params: {
+  readonly scheduledStops: readonly ScheduledStop[];
+  readonly stop: ScheduledStop;
+  readonly date: IsoDate;
+  readonly nowMinutes: number;
+  readonly timeZone: string;
+  readonly visitTimes: StopVisitTimes;
+}): number {
+  const { stop, nowMinutes } = params;
+  const before = params.scheduledStops[params.scheduledStops.indexOf(stop) - 1];
+  const visitedAt = before === undefined ? undefined : params.visitTimes[before.stop.stopId];
+  const visitedAtDate = visitedAt === undefined ? undefined : new Date(visitedAt);
+  if (
+    before === undefined ||
+    visitedAtDate === undefined ||
+    Number.isNaN(visitedAtDate.getTime())
+  ) {
+    return nowMinutes;
+  }
+  const leftBeforeMinutes = getMinutesSinceDate(
+    getLocalDateTimeInZone(visitedAtDate, params.timeZone),
+    params.date,
+  );
+  const startMinutes = Math.max(stop.start, leftBeforeMinutes + before.transferToNext.minutes);
+  return Math.max(nowMinutes, startMinutes + stop.end - stop.start);
 }
 
 /**
@@ -70,8 +105,10 @@ export function getDelayContext(params: {
   readonly timeZone: string;
   /** The stops this person ticked off, to tell where they are when running late. */
   readonly visitedStopIds?: readonly string[];
+  /** When they were ticked off, to tell when the travellers reached the stop they are at. */
+  readonly visitTimes?: StopVisitTimes | undefined;
 }): DelayContext | undefined {
-  const { scheduledStops, date, now, timeZone, visitedStopIds = [] } = params;
+  const { scheduledStops, date, now, timeZone, visitedStopIds = [], visitTimes = {} } = params;
   const nowMinutes = getMinutesSinceDate(getLocalDateTimeInZone(now, timeZone), date);
   const underWay = findStopUnderWay({ scheduledStops, nowMinutes, visitedStopIds });
   if (underWay !== undefined) {
@@ -81,7 +118,14 @@ export function getDelayContext(params: {
       estimatedMinutes: estimateMinutesLate({
         stop: underWay,
         next: scheduledStops[scheduledStops.indexOf(underWay) + 1],
-        nowMinutes,
+        leaveMinutes: estimateLeaveMinutes({
+          scheduledStops,
+          stop: underWay,
+          date,
+          nowMinutes,
+          timeZone,
+          visitTimes,
+        }),
       }),
     };
   }

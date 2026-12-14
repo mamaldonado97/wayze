@@ -15,6 +15,8 @@ export const storedTripRecordSchema = z.object({
   mealSelections: z.record(z.string(), z.string()),
   // Added after the first records were written; older ones read as "nothing visited".
   visitedStopIds: z.array(z.string()).default([]),
+  // When each stop was ticked off (ISO); added later still, so older ticks have no time.
+  visitTimes: z.record(z.string(), z.string()).default({}),
   // Reservations marked as made, by reservationId, each with an optional time and note.
   bookings: z
     .record(z.string(), z.object({ time: z.string().optional(), note: z.string().optional() }))
