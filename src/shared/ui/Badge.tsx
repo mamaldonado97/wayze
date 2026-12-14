@@ -3,7 +3,16 @@ import { Icon } from './Icon';
 import styles from './ui.module.css';
 
 export type BadgeTone =
-  'free' | 'exterior' | 'paid' | 'meal' | 'done' | 'error' | 'neutral' | 'passingBy' | 'now';
+  | 'free'
+  | 'exterior'
+  | 'paid'
+  | 'meal'
+  | 'done'
+  | 'error'
+  | 'neutral'
+  | 'passingBy'
+  | 'now'
+  | 'selected';
 
 interface BadgeProps {
   readonly tone: BadgeTone;
@@ -18,6 +27,7 @@ export function Badge({ tone, children }: BadgeProps) {
       {/* Errors carry an icon, so they are not told apart from "De pago" by colour alone. */}
       {tone === 'error' && <Icon name="alert" size={BADGE_ICON_SIZE} />}
       {tone === 'passingBy' && <Icon name="walk" size={BADGE_ICON_SIZE} />}
+      {tone === 'selected' && <Icon name="check" size={BADGE_ICON_SIZE} />}
       {children}
     </span>
   );

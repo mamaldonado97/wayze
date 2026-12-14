@@ -24,8 +24,12 @@
   margin: 0;
 }
 
+/* The chosen option is told by the card itself, not by its button: the others keep «Elegir». */
 .optionChosen {
-  border: 2px solid var(--chip-meal-text);
+  /* One pixel less padding for the thicker border, so the content does not move when chosen. */
+  padding: 15px;
+  border: 2px solid var(--color-primary);
+  background: var(--card-featured-background);
 }
 
 .optionHeader {

@@ -17,7 +17,7 @@ export function MealOptionCard({ option, onChoose }: MealOptionCardProps) {
     >
       <header className={styles.optionHeader}>
         <h2 className={styles.optionName}>{restaurant.name}</h2>
-        {option.isChosen && <Badge tone="meal">{es.meals.chosen}</Badge>}
+        {option.isChosen && <Badge tone="selected">{es.meals.chosen}</Badge>}
       </header>
       <div className={styles.optionBadges}>
         {option.priceRangeLabel !== undefined && (
@@ -56,17 +56,16 @@ export function MealOptionCard({ option, onChoose }: MealOptionCardProps) {
             {es.meals.reserveOnline}
           </ButtonLink>
         )}
-        {onChoose !== undefined && (
+        {/* The chosen one needs no button: the card already says so, and it stays chosen until another is. */}
+        {onChoose !== undefined && !option.isChosen && (
           <Button
-            variant={option.isChosen ? 'secondary' : 'primary'}
-            iconName={option.isChosen ? 'check' : undefined}
-            aria-pressed={option.isChosen}
+            variant="secondary"
             aria-label={es.meals.chooseLabel(restaurant.name)}
             onClick={() => {
               onChoose(restaurant.id);
             }}
           >
-            {option.isChosen ? es.meals.chosen : es.meals.choose}
+            {es.meals.choose}
           </Button>
         )}
       </div>

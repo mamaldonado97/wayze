@@ -173,10 +173,18 @@ describe('importing and browsing the Lisbon trip', () => {
       screen.getByRole('list', { name: 'Opciones para Desayuno en Martim Moniz' }),
     );
     expect(options.getAllByRole('article')).toHaveLength(3);
-    expect(options.getByRole('button', { name: 'Elegir Continental' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // The chosen option says so on its card, and has no «Elegir» button.
+    const findOption = (name: string): HTMLElement => {
+      const option = options
+        .getAllByRole('article')
+        .find((candidate) => within(candidate).queryByRole('heading', { name }) !== null);
+      if (option === undefined) {
+        throw new Error(`No option named ${name}`);
+      }
+      return option;
+    };
+    expect(within(findOption('Continental')).getByText('Elegida')).toBeVisible();
+    expect(options.queryByRole('button', { name: 'Elegir Continental' })).not.toBeInTheDocument();
     expect(options.getByRole('link', { name: 'Llamar a Doce Mila' })).toHaveAttribute(
       'href',
       'tel:+351210000102',
@@ -188,11 +196,10 @@ describe('importing and browsing the Lisbon trip', () => {
 
     fireEvent.click(options.getByRole('button', { name: 'Elegir Doce Mila' }));
     await waitFor(() => {
-      expect(options.getByRole('button', { name: 'Elegir Doce Mila' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      expect(options.queryByRole('button', { name: 'Elegir Doce Mila' })).not.toBeInTheDocument();
     });
+    expect(within(findOption('Doce Mila')).getByText('Elegida')).toBeVisible();
+    expect(options.getByRole('button', { name: 'Elegir Continental' })).toBeInTheDocument();
     const [storedTrip] = await dependencies.tripRepository.listTrips();
     expect(storedTrip?.mealSelections).toEqual({ '2-1': 'R02' });
 
