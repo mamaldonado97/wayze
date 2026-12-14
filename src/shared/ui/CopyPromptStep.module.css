@@ -1,24 +1,93 @@
-.intro {
+/* Three numbered steps joined by the dotted line used between the stops of a day. */
+.steps {
+  display: grid;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 24px;
+}
+
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 38px;
+  bottom: 6px;
+  left: 15px;
+  border-left: 2px dotted var(--color-secondary);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.done {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.stepBody {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stepTitle {
+  margin: 4px 0 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.text {
+  margin: 0;
   color: var(--color-text-muted);
 }
 
 .tips {
-  margin: 0 0 16px;
-  padding-left: 20px;
-  color: var(--color-text-muted);
-}
-
-.actions {
   display: grid;
-  gap: 10px;
-}
-
-.actions p {
+  gap: 8px;
   margin: 0;
+  padding: 12px 14px 12px 30px;
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.9375rem;
 }
 
-.footer {
-  margin-top: 24px;
+.tips li::marker {
+  color: var(--color-secondary);
+}
+
+.copied {
+  margin: 0;
+  color: var(--color-primary-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.copyFailed {
+  display: grid;
+  gap: 8px;
+}
+
+.copyFailed p {
+  margin: 0;
 }
 
 .promptText {

@@ -15,11 +15,28 @@ interface ValidationReportProps {
   readonly report: ImportValidationReport;
 }
 
-/** Summary per layer, then one card per issue (already sorted by severity and section). */
+/**
+ * The issues, one card each (already sorted by severity and section), then
+ * the checks run on the answer, layer by layer, in one compact list.
+ */
 export function ValidationReport({ report }: ValidationReportProps) {
   const { layerNames } = es.importValidation;
   return (
     <>
+      {report.issues.length > 0 && (
+        <section aria-labelledby="issues-title" className={styles.section}>
+          <h2 id="issues-title" className={styles.sectionTitle}>
+            {es.importScreen.issuesTitle}
+          </h2>
+          <ul className={styles.issueList}>
+            {report.issues.map((issue, index) => (
+              <li key={`${issue.code}-${String(index)}`}>
+                <IssueCard issue={issue} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="layers-title" className={styles.section}>
         <h2 id="layers-title" className={styles.sectionTitle}>
           {es.importScreen.layersTitle}
@@ -40,25 +57,6 @@ export function ValidationReport({ report }: ValidationReportProps) {
             </li>
           ))}
         </ol>
-      </section>
-      <section aria-labelledby="issues-title" className={styles.section}>
-        <h2 id="issues-title" className={styles.sectionTitle}>
-          {es.importScreen.issuesTitle}
-        </h2>
-        {report.issues.length === 0 ? (
-          <>
-            <p className={styles.success}>{es.importScreen.noIssues}</p>
-            <p className={styles.reviewNote}>{es.importScreen.reviewNote}</p>
-          </>
-        ) : (
-          <ul className={styles.issueList}>
-            {report.issues.map((issue, index) => (
-              <li key={`${issue.code}-${String(index)}`}>
-                <IssueCard issue={issue} />
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
     </>
   );

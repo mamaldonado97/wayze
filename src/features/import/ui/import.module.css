@@ -27,7 +27,8 @@
 .textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 180px;
+  height: 168px;
+  min-height: 120px;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
@@ -67,7 +68,7 @@
 .correctionAction {
   display: grid;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-top: 2px;
 }
 
 .section {
@@ -81,7 +82,6 @@
   font-size: 1.125rem;
 }
 
-.layerList,
 .issueList {
   display: grid;
   gap: 8px;
@@ -90,25 +90,37 @@
   list-style: none;
 }
 
+/* The checks are a detail: one compact card with a row per layer. */
+.layerList {
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  list-style: none;
+}
+
 .layer {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 10px;
-  min-height: var(--touch-target);
-  padding: 0 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
+  min-height: 40px;
+  font-size: 0.9375rem;
+}
+
+.layer + .layer {
+  border-top: 1px solid var(--color-border);
 }
 
 .layerName {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .layerStatus {
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  text-align: end;
 }
 
 .layer-passed svg {
@@ -119,31 +131,62 @@
   color: var(--chip-paid-text);
 }
 
-.layer-failed {
-  border-color: var(--chip-error-text);
-}
-
+.layer-failed .layerStatus,
 .layer-failed svg {
   color: var(--chip-error-text);
 }
 
 .layer-skipped {
-  opacity: 0.7;
-}
-
-.success {
-  margin: 0;
-  padding: 14px;
-  border-radius: var(--radius-medium);
-  background: var(--chip-meal-background);
-  color: var(--chip-meal-text);
-  font-weight: 600;
-}
-
-.reviewNote {
-  margin: 10px 0 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+}
+
+/* The outcome of the answer, before its details. */
+.verdict {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid;
+  border-radius: var(--radius-large);
+}
+
+.verdictError {
+  border-color: var(--chip-error-background);
+  background: var(--color-warning-background);
+}
+
+.verdictError .verdictTitle {
+  color: var(--color-error-text);
+}
+
+.verdictReady {
+  border-color: var(--card-featured-border);
+  background: var(--card-featured-background);
+}
+
+.verdictReady .verdictTitle {
+  color: var(--color-primary-text);
+}
+
+.verdictTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.verdictTitle svg {
+  flex: none;
+}
+
+.verdictText {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.9375rem;
 }
 
 .issueCard {
@@ -198,6 +241,27 @@
 
 .footerActions p {
   margin: 0;
+}
+
+.stickyFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -16px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+
+/* A short fade above the bar, so the page scrolls under it softly. */
+.stickyFooter::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 16px;
+  background: linear-gradient(to bottom, transparent, var(--color-background));
+  pointer-events: none;
 }
 
 .fallbackText {

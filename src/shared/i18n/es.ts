@@ -330,7 +330,13 @@ export const es = {
     },
     generatePrompt: 'Preparar el prompt',
     promptIntro:
-      'Copia este prompt y pégalo en tu asistente de IA (ChatGPT, Claude, Gemini…). Usa un modelo con búsqueda web para que los horarios y precios estén al día.',
+      'En ChatGPT, Claude, Gemini… Usa un modelo con búsqueda web para que los horarios y precios estén al día.',
+    promptSteps: {
+      copy: 'Copia el prompt',
+      paste: 'Pégalo en tu asistente de IA',
+      answer: 'Trae aquí su respuesta',
+      answerHint: 'Cuando termine, copia su respuesta entera y pégala en el siguiente paso.',
+    },
     promptTips: [
       'Pégalo tal cual, en una conversación nueva.',
       'Si la respuesta se corta, escribe «continúa» y pega después todas las partes seguidas.',
@@ -353,7 +359,7 @@ export const es = {
     placeNotice: 'Este viaje aún no tiene guía de los lugares.',
     steps: { prompt: 'Prompt para tu IA', answer: 'Respuesta de la IA' },
     promptIntro: (placeCount: number) =>
-      `Copia este prompt y pégalo en tu asistente de IA: escribirá la explicación de ${pluralize(placeCount, 'lugar', 'lugares')} del itinerario.`,
+      `Escribirá la explicación de ${pluralize(placeCount, 'lugar', 'lugares')} del itinerario.`,
     promptTips: [
       'Pégalo tal cual, en una conversación nueva.',
       'La respuesta es larga: si se corta, escribe «continúa» y pega aquí todas las partes seguidas.',
@@ -384,6 +390,13 @@ export const es = {
         .join(' · '),
     issuesTitle: 'Incidencias',
     noIssues: 'Todo correcto: el viaje está listo.',
+    readyWithWarnings: 'Se puede guardar',
+    warningsNote: (warningCount: number) =>
+      `${pluralize(warningCount, 'aviso', 'avisos')} más abajo: no impiden guardar, pero conviene revisarlos.`,
+    errorsTitle: (errorCount: number) =>
+      `${pluralize(errorCount, 'error', 'errores')} que corregir`,
+    errorsHint:
+      'Copia el mensaje de corrección, pégalo en el mismo chat de la IA y pega aquí lo que te conteste.',
     reviewNote:
       'La IA puede equivocarse. Antes de viajar, revisa el itinerario y confirma horarios, precios y reservas en las webs oficiales.',
     severity: { error: 'Error', warning: 'Aviso' },

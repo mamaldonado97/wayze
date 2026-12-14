@@ -3,6 +3,7 @@ import { useCopyToClipboard } from '../../../shared/hooks';
 import { es } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui';
 import type { ImportValidationReport } from '../model/validationReport';
+import { AnswerVerdict } from './AnswerVerdict';
 import { ValidationReport } from './ValidationReport';
 import styles from './import.module.css';
 
@@ -46,6 +47,7 @@ export function AnswerCheckPanel(props: AnswerCheckPanelProps) {
   const [hasCopiedCorrection, setHasCopiedCorrection] = useState(false);
   const isAwaitingCorrection = hasCopiedCorrection && props.text === '';
   const hasErrors = props.report?.issues.some((issue) => issue.severity === 'error') === true;
+  const canSave = props.report !== undefined && !hasErrors;
 
   async function generateCorrection() {
     // If copying fails, the answer stays: the message is shown to copy by hand.
@@ -84,26 +86,35 @@ export function AnswerCheckPanel(props: AnswerCheckPanelProps) {
         {props.statusMessage}
       </p>
       {props.notice}
-      {hasErrors && (
-        <div className={styles.correctionAction}>
-          <Button
-            variant="secondary"
-            iconName="copy"
-            isFullWidth
-            onClick={() => void generateCorrection()}
-          >
-            {es.importScreen.copyCorrection}
-          </Button>
-          {clipboard.status === 'failed' && (
-            <div role="alert">
-              <p>{es.importScreen.copyFailed}</p>
-              <textarea className={styles.fallbackText} readOnly value={props.correctionMessage} />
-            </div>
-          )}
-        </div>
+      {props.report !== undefined && (
+        <>
+          <AnswerVerdict
+            report={props.report}
+            correctionAction={
+              <div className={styles.correctionAction}>
+                <Button iconName="copy" isFullWidth onClick={() => void generateCorrection()}>
+                  {es.importScreen.copyCorrection}
+                </Button>
+                {clipboard.status === 'failed' && (
+                  <div role="alert">
+                    <p>{es.importScreen.copyFailed}</p>
+                    <textarea
+                      className={styles.fallbackText}
+                      readOnly
+                      value={props.correctionMessage}
+                    />
+                  </div>
+                )}
+              </div>
+            }
+          />
+          <ValidationReport report={props.report} />
+        </>
       )}
-      {props.report !== undefined && <ValidationReport report={props.report} />}
-      <div className={styles.footerActions}>
+      {/* Once the answer can be saved, saving stays at hand at the foot of the screen. */}
+      <div
+        className={`${styles.footerActions ?? ''} ${canSave ? (styles.stickyFooter ?? '') : ''}`}
+      >
         {props.saveAction}
         <Button variant="ghost" isFullWidth onClick={props.onCancel}>
           {es.planner.cancel}
