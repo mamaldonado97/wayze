@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+/** Google's button has a fixed width: as wide as this, or as the room it is given if narrower. */
 const BUTTON_WIDTH_PIXELS = 320;
 
 /**
@@ -94,6 +95,12 @@ function initializeOnce(api: IdentityApi, clientId: string): void {
   initializedClientId = clientId;
 }
 
+function getButtonWidth(container: HTMLElement): number {
+  // The container itself stays hidden until the button is drawn, so its parent gives the room.
+  const availableWidth = container.parentElement?.clientWidth ?? 0;
+  return availableWidth > 0 ? Math.min(BUTTON_WIDTH_PIXELS, availableWidth) : BUTTON_WIDTH_PIXELS;
+}
+
 export function createGoogleAccountPicker(config: GoogleAccountPickerConfig): GoogleAccountPicker {
   async function getInitializedApi(): Promise<IdentityApi | undefined> {
     const api = await loadIdentityApi();
@@ -117,7 +124,7 @@ export function createGoogleAccountPicker(config: GoogleAccountPickerConfig): Go
         shape: 'pill',
         text: 'continue_with',
         locale: 'es',
-        width: BUTTON_WIDTH_PIXELS,
+        width: getButtonWidth(container),
       });
       return true;
     },

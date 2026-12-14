@@ -46,13 +46,27 @@ export const es = {
 
   account: {
     label: 'Tu cuenta',
-    tagline: 'El itinerario de tu viaje, día a día, también sin conexión.',
-    benefits: ['Tus viajes, en todos tus dispositivos.', 'Compártelos con quien viaja contigo.'],
+    tagline: 'Tu IA planifica el viaje. Wayze te guía cada día.',
+    benefits: [
+      { icon: 'calendar', text: 'Tu itinerario día a día, con horas y mapa.' },
+      { icon: 'wifiOff', text: 'Funciona sin conexión durante el viaje.' },
+      { icon: 'users', text: 'Compártelo con quien viaja contigo.' },
+    ],
+    /** A sample day, only as an illustration of what the app shows. */
+    preview: {
+      day: 'Día 2 · Lisboa',
+      stops: [
+        { time: '09:30', name: 'Mirador de Santa Luzia' },
+        { time: '10:15', name: 'Castillo de San Jorge' },
+        { time: '13:00', name: 'Comida en Alfama' },
+      ],
+      next: 'Siguiente',
+    },
     signInWithGoogle: 'Entrar con Google',
     signingIn: 'Entrando…',
     continueWithoutAccount: 'Continuar sin cuenta',
     withoutAccountNote:
-      'Sin cuenta, los viajes se guardan solo en este dispositivo. Podrás entrar con Google más tarde.',
+      'Con Google, tus viajes están en todos tus dispositivos. Sin cuenta, solo en este; podrás entrar más tarde.',
     deviceOnlyStatus: 'Sin cuenta: tus viajes están solo en este dispositivo.',
     signOut: 'Cerrar sesión',
     failures: {

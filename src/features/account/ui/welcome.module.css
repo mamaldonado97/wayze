@@ -1,0 +1,203 @@
+.welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* A teal tint with a sand sun and a coral dot: the destination, drawn with the brand colours. */
+.hero {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: calc(40px + env(safe-area-inset-top)) 24px 72px;
+  overflow: hidden;
+  border-radius: 0 0 36px 36px;
+  background:
+    radial-gradient(circle at 86% 18%, var(--color-sand) 0 38px, transparent 39px),
+    radial-gradient(circle at 14% 22%, var(--color-accent) 0 7px, transparent 8px),
+    radial-gradient(circle at 100% 100%, var(--card-featured-border) 0 90px, transparent 91px),
+    var(--color-tint-background);
+  text-align: center;
+}
+
+/* A dotted route crossing the hero behind the mascot, like the line between stops. */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: calc(124px + env(safe-area-inset-top));
+  right: -10%;
+  left: -10%;
+  height: 120px;
+  border-top: 3px dotted var(--color-secondary);
+  border-radius: 50%;
+}
+
+.mascot {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+.title {
+  position: relative;
+  margin: 4px 0 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 2.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.tagline {
+  position: relative;
+  max-width: 26ch;
+  margin: 8px 0 0;
+  text-wrap: balance;
+  color: var(--color-primary-text);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* The sample day overlaps the hero, like a card lifted from it. */
+.preview {
+  position: relative;
+  margin: -48px 20px 0;
+  padding: 14px 16px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-featured);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.previewDay {
+  margin: 0 0 6px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.previewStops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previewStop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding-left: 22px;
+  font-size: 0.9375rem;
+}
+
+/* The stop's dot. */
+.previewStop::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-secondary);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+/* The dotted line to the next stop. */
+.previewStop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(50% + 8px);
+  left: 6px;
+  height: calc(100% - 16px);
+  border-left: 2px dotted var(--color-secondary);
+}
+
+.previewDone::before {
+  border-color: var(--color-secondary);
+  background: var(--color-secondary);
+}
+
+.previewDone .previewName {
+  color: var(--color-text-muted);
+}
+
+.previewNext::before {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.previewNext .previewName {
+  font-weight: 600;
+}
+
+.previewTime {
+  flex: none;
+  width: 3rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.previewName {
+  flex: 1;
+  min-width: 0;
+}
+
+.previewBadge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card-featured-background);
+  color: var(--color-primary-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.benefits {
+  display: grid;
+  gap: 12px;
+  margin: 24px 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.benefitIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-medium);
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+/* The choices sit at the bottom, within reach of the thumb. */
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 28px 24px 0;
+}
+
+.actions > * {
+  width: 100%;
+  max-width: 400px;
+}
+
+.note {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
