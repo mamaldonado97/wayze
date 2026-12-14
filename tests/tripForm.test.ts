@@ -73,12 +73,18 @@ describe('validateTripForm', () => {
     [{ endDate: '2026-12-10' }, 'endDate', 'anterior al primero'],
     [{ endDate: '2027-01-30' }, 'endDate', 'como mucho 14 días'],
     [{ travelerCount: '0' }, 'travelerCount', 'Entre 1 y'],
-    [{ arrivalTime: '' }, 'arrivalDate', 'la fecha y la hora'],
+    [{ arrivalTime: '' }, 'arrivalTime', 'Indica la hora'],
+    [{ arrivalDate: '' }, 'arrivalDate', 'Indica una fecha válida'],
     [{ arrivalDate: '2026-12-09' }, 'arrivalDate', 'entre el primer y el último día'],
     [{ departureDate: '2026-12-14' }, 'departureDate', 'entre el primer y el último día'],
-    [{ departureTime: '' }, 'departureDate', 'la fecha y la hora'],
+    [{ departureTime: '' }, 'departureTime', 'Indica la hora'],
     [
       { departureDate: '2026-12-11', departureTime: '20:00' },
+      'departureTime',
+      'posterior a la llegada',
+    ],
+    [
+      { arrivalDate: '2026-12-12', departureDate: '2026-12-11' },
       'departureDate',
       'posterior a la llegada',
     ],
@@ -101,7 +107,7 @@ describe('validateTripForm', () => {
 
   it('still asks for both times when travelling by car', () => {
     const result = validateTripForm(lisbonForm({ travelMode: 'car', departureTime: '' }), TODAY);
-    expect(result.ok ? undefined : result.error.departureDate).toContain('la fecha y la hora');
+    expect(result.ok ? undefined : result.error.departureTime).toContain('Indica la hora');
   });
 
   it('asks for no accommodation on a day trip, and leaves out one typed before', () => {

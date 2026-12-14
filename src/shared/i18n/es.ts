@@ -319,7 +319,7 @@ export const es = {
     errors: {
       required: 'Este dato es obligatorio.',
       date: 'Indica una fecha válida.',
-      dateTime: 'Indica la fecha y la hora.',
+      time: 'Indica la hora.',
       endBeforeStart: 'El último día no puede ser anterior al primero.',
       tooManyDays: (maximumDays: number) =>
         `Planifica como mucho ${String(maximumDays)} días de una vez: un viaje más largo no cabe en una respuesta de la IA.`,

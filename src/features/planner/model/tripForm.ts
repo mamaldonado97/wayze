@@ -240,20 +240,51 @@ function checkTripDates(values: TripFormValues, formErrors: TripFormErrors): voi
   }
 }
 
-function checkArrivalAndDeparture(values: TripFormValues, formErrors: TripFormErrors): void {
-  const arrival = readDateTime(values.arrivalDate, values.arrivalTime);
-  const departure = readDateTime(values.departureDate, values.departureTime);
-  if (arrival === undefined) {
-    formErrors.arrivalDate = errors.dateTime;
-  } else if (arrival.date < values.startDate || arrival.date > values.endDate) {
-    formErrors.arrivalDate = errors.outsideTrip;
+/**
+ * Checks the date and the time of the arrival or the departure, each on its
+ * own field, so the error points at what is missing.
+ */
+function checkJourneyEnd(params: {
+  readonly values: TripFormValues;
+  readonly fields:
+    | { readonly date: 'arrivalDate'; readonly time: 'arrivalTime' }
+    | { readonly date: 'departureDate'; readonly time: 'departureTime' };
+  readonly formErrors: TripFormErrors;
+}): LocalDateTime | undefined {
+  const { values, fields, formErrors } = params;
+  const date = readDate(values[fields.date]);
+  const time = parseTimeOfDay(values[fields.time]);
+  if (date === undefined) {
+    formErrors[fields.date] = errors.date;
+  } else if (date < values.startDate || date > values.endDate) {
+    formErrors[fields.date] = errors.outsideTrip;
   }
-  if (departure === undefined) {
-    formErrors.departureDate = errors.dateTime;
-  } else if (departure.date < values.startDate || departure.date > values.endDate) {
-    formErrors.departureDate = errors.outsideTrip;
-  } else if (arrival !== undefined && !isLater(departure, arrival)) {
-    formErrors.departureDate = errors.departureBeforeArrival;
+  if (!time.ok) {
+    formErrors[fields.time] = errors.time;
+  }
+  return date !== undefined && time.ok ? { date, minutesOfDay: time.value } : undefined;
+}
+
+function checkArrivalAndDeparture(values: TripFormValues, formErrors: TripFormErrors): void {
+  const arrival = checkJourneyEnd({
+    values,
+    fields: { date: 'arrivalDate', time: 'arrivalTime' },
+    formErrors,
+  });
+  const departure = checkJourneyEnd({
+    values,
+    fields: { date: 'departureDate', time: 'departureTime' },
+    formErrors,
+  });
+  const hasDepartureError =
+    formErrors.departureDate !== undefined || formErrors.departureTime !== undefined;
+  if (arrival === undefined || departure === undefined || hasDepartureError) {
+    return;
+  }
+  if (!isLater(departure, arrival)) {
+    // On the same day it is the time that is wrong; on an earlier day, the date.
+    const field = departure.date === arrival.date ? 'departureTime' : 'departureDate';
+    formErrors[field] = errors.departureBeforeArrival;
   }
 }
 
