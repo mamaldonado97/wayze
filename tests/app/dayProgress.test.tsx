@@ -53,10 +53,24 @@ describe('the stop the travellers are at', () => {
       'aria-pressed',
       'true',
     );
-    // Now on the way to lunch: the line «ahora» stands before it.
+    // Now on the way to lunch, in time: the line «ahora» stands before it.
     expect(
-      within(findTimelineItem('Comida en Belém')).getByText('Vais hacia aquí'),
-    ).toBeInTheDocument();
+      within(findTimelineItem('Comida en Belém')).getByText('Vais hacia aquí').parentElement
+        ?.className,
+    ).toMatch(/nowLine/);
+  });
+
+  it('draws the line «ahora» only on the way to a stop in time, not when running late', async () => {
+    const { timeline } = await openLastDayAt('14:30');
+    // Still at the LX Factory long after it ended: ticking it off is leaving it now.
+    fireEvent.click(timeline.getByRole('button', { name: 'Ver 3 paradas anteriores' }));
+    fireEvent.click(timeline.getByRole('button', { name: 'Marcar LX Factory como visitada' }));
+    await waitFor(() => {
+      expect(findTimelineItem('Comida en Belém')).toHaveAttribute('aria-current', 'step');
+    });
+    expect(screen.getByText('Vais 2 h 30 min por detrás del plan')).toBeInTheDocument();
+    const marker = within(findTimelineItem('Comida en Belém')).getByText('Vais hacia aquí');
+    expect(marker.parentElement?.className).not.toMatch(/nowLine/);
   });
 
   it('says to leave now once the time to set off is past', async () => {

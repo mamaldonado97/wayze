@@ -27,13 +27,19 @@ import {
 import { routes } from '../../../shared/lib';
 import { describeBooking } from '../../reservations';
 import type { Fact, TabLink } from '../../../shared/ui';
+import { getMinutesBehindPlan } from './behindPlan';
 import { describeTransfer, getStopDescription, getStopTag, type StopTag } from './stopPresentation';
 
 /**
  * Where the travellers are today: at the stop (`underWay`) or heading to it
  * (`upcoming`). Only one stop of today has it.
  */
-export type StopProgress = 'underWay' | 'upcoming';
+/**
+ * The focus stop: under way, still to come (with the line «ahora» before
+ * it), or still to come while running late, without the line, which would
+ * read as being ahead of time.
+ */
+export type StopProgress = 'underWay' | 'upcoming' | 'upcomingLate';
 
 /** Folding the stops before the current one needs at least this many: folding one saves nothing. */
 export const MIN_FOLDED_STOP_COUNT = 2;
@@ -140,7 +146,10 @@ function getStopProgress(params: DayViewParams, stop: ItineraryStop): StopProgre
   if (focus === undefined || getStopId(focus.stop) !== getStopId(stop)) {
     return undefined;
   }
-  return focus.isUnderWay ? 'underWay' : 'upcoming';
+  if (focus.isUnderWay) {
+    return 'underWay';
+  }
+  return getMinutesBehindPlan(focus.minutesLate) === undefined ? 'upcoming' : 'upcomingLate';
 }
 
 function buildStopView(

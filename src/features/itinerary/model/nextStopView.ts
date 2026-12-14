@@ -1,4 +1,3 @@
-import { DELAY_STEP_MINUTES } from '../../../domain/replanning';
 import { formatTimeOfDay, MINUTES_PER_DAY, type IsoDate } from '../../../domain/schedule';
 import {
   getMinutesUntilStopToday,
@@ -10,6 +9,7 @@ import {
 } from '../../../domain/trip';
 import { es, formatDuration, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
+import { getMinutesBehindPlan } from './behindPlan';
 import { buildNextStopDirectionsUrl, findStopBefore } from './nextStopDirections';
 
 /** The «Siguiente» card of the Day screen, and the compact bar that repeats it. */
@@ -27,9 +27,6 @@ export interface NextStopView {
   /** "Vais 40 min por detrás del plan", when leaving now reaches the stop that late. */
   readonly behindHint: string | undefined;
 }
-
-/** Below this, being behind is the plan's slack, not worth a line on the card. */
-const BEHIND_PLAN_HINT_MINUTES = 15;
 
 function getStopLink(tripId: string, stop: ItineraryStop): string | undefined {
   if (stop.kind === 'activity') {
@@ -61,19 +58,10 @@ function describeLeaveTime(params: {
     : es.day.leaveNow(duration);
 }
 
-/**
- * «Vais 40 min por detrás del plan», rounded to {@link DELAY_STEP_MINUTES}:
- * the ticks keep the card on the stop the travellers are at however late
- * they run, so the card says so instead of moving on.
- */
+/** «Vais 40 min por detrás del plan»: the ticks keep the card where the travellers are, so it says so. */
 function describeBehindPlan(minutesLate: number | undefined): string | undefined {
-  if (minutesLate === undefined) {
-    return undefined;
-  }
-  const rounded = Math.round(minutesLate / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
-  return rounded >= BEHIND_PLAN_HINT_MINUTES
-    ? es.day.behindPlan(formatDuration(rounded))
-    : undefined;
+  const minutesBehind = getMinutesBehindPlan(minutesLate);
+  return minutesBehind === undefined ? undefined : es.day.behindPlan(formatDuration(minutesBehind));
 }
 
 /**

@@ -100,6 +100,10 @@ function TimelineItem({
           <span className={styles.visuallyHidden}>{es.day.upcomingMarker}</span>
         </span>
       )}
+      {/* Running late, no line: it would read as ahead of time. */}
+      {stop.progress === 'upcomingLate' && (
+        <span className={styles.visuallyHidden}>{es.day.upcomingMarker}</span>
+      )}
       <div className={styles.stop}>
         {stop.link === undefined ? (
           <div className={styles.stopMain}>
