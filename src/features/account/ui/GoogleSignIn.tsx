@@ -22,7 +22,8 @@ export function GoogleSignIn() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const { createAccountPicker, signInWithIdToken } = account;
   // In an installed iOS app Google's popups fail; the page redirect is the reliable way there.
-  const canUseAccountPicker = createAccountPicker !== undefined && !isInstalledIosApp();
+  const isIphoneApp = isInstalledIosApp();
+  const canUseAccountPicker = createAccountPicker !== undefined && !isIphoneApp;
 
   useEffect(() => {
     const container = buttonContainer.current;
@@ -71,6 +72,10 @@ export function GoogleSignIn() {
         >
           {isSigningIn ? es.account.signingIn : es.account.signInWithGoogle}
         </Button>
+      )}
+      {/* An installed iPhone app has its own storage: Google cannot offer Safari's accounts. */}
+      {isIphoneApp && !isSigningIn && (
+        <p className={styles.signInNote}>{es.account.installedIphoneNote}</p>
       )}
       {isSigningIn && hasAccountPicker && <p role="status">{es.account.signingIn}</p>}
       {failureText !== undefined && (

@@ -75,6 +75,15 @@ describe('signing in with the accounts on the device', () => {
     renderApp('/', { accountServices: services });
     expect(await screen.findByRole('button', { name: 'Entrar con Google' })).toBeInTheDocument();
     expect(pickers).toHaveLength(0);
+    // There Google cannot offer Safari's accounts, so the first sign-in asks for them.
+    expect(screen.getByText(/te pedirá tu correo y contraseña la primera vez/)).toBeInTheDocument();
+  });
+
+  it('says nothing about the iPhone app in a browser tab', async () => {
+    const { services } = createFakeAccountServices();
+    renderApp('/', { accountServices: services });
+    await screen.findByRole('button', { name: 'Entrar con Google' });
+    expect(screen.queryByText(/te pedirá tu correo/)).not.toBeInTheDocument();
   });
 });
 

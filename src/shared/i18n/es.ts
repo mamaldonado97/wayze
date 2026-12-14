@@ -64,6 +64,8 @@ export const es = {
     },
     signInWithGoogle: 'Entrar con Google',
     signingIn: 'Entrando…',
+    installedIphoneNote:
+      'En la app del iPhone, Google te pedirá tu correo y contraseña la primera vez: el iPhone no le deja usar las cuentas de Safari. Después la sesión queda abierta.',
     continueWithoutAccount: 'Continuar sin cuenta',
     withoutAccountNote:
       'Con Google, tus viajes están en todos tus dispositivos. Sin cuenta, solo en este; podrás entrar más tarde.',

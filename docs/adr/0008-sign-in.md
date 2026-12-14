@@ -39,5 +39,6 @@ Hace falta añadir `https://<proyecto>.web.app/__/auth/handler` a los URIs de re
 ## Consecuencias
 
 - En iPhone no hay cuentas "del dispositivo" para la web: se entra con la cuenta de Google que haya en Safari o escribiéndola una vez. Después la sesión queda abierta.
+  - En la app instalada ni siquiera se ven las cuentas de Safari: tiene su propio almacenamiento, así que Google pide el correo y la contraseña la primera vez. La bienvenida lo avisa debajo del botón (2026-12-14).
 - El SDK de Firebase Auth añade unos 45 kB comprimidos al bundle principal. Se puede cargar en diferido más adelante si hace falta.
 - La separación de los viajes por cuenta en el dispositivo llega en el paso 3, con el repositorio de Firestore (ADR 0009).
