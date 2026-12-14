@@ -24,10 +24,14 @@ test('plans the Lisbon trip and walks through a day, a place, a meal and the sum
 
   await timeline.getByRole('link', { name: /Desayuno en Martim Moniz/ }).click();
   await page.getByRole('button', { name: 'Elegir Doce Mila' }).click();
-  await expect(page.getByRole('button', { name: 'Elegir Doce Mila' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // The chosen option says so on its card and has no «Elegir» button any more.
+  await expect(page.getByRole('button', { name: 'Elegir Doce Mila' })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('article')
+      .filter({ has: page.getByRole('heading', { name: 'Doce Mila' }) })
+      .getByText('Elegida'),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Volver' }).click();
   await expect(timeline.getByText('Elegido: Doce Mila')).toBeVisible();
 
