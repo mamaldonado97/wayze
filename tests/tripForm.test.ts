@@ -190,4 +190,18 @@ describe('trip form helpers', () => {
       '2026-12-11',
     );
   });
+
+  it('fills the return airport with the arrival one until it is changed by hand', () => {
+    const lisbon = 'Aeropuerto Humberto Delgado (LIS)';
+    const typing = applyTripFormChanges(createEmptyTripForm(), { arrivalAirport: 'Lis' });
+    const picked = applyTripFormChanges(typing, { arrivalAirport: lisbon });
+    expect(picked.departureAirport).toBe(lisbon);
+    const porto = 'Aeropuerto Francisco Sá Carneiro (OPO)';
+    const handPicked = applyTripFormChanges(picked, { departureAirport: porto });
+    const changedArrival = applyTripFormChanges(handPicked, { arrivalAirport: 'Faro (FAO)' });
+    expect([changedArrival.arrivalAirport, changedArrival.departureAirport]).toEqual([
+      'Faro (FAO)',
+      porto,
+    ]);
+  });
 });

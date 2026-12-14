@@ -88,29 +88,47 @@ function dropStaleCoordinates(changes: Partial<TripFormValues>): Partial<TripFor
 }
 
 /**
- * Applies a change to the form. The arrival and departure dates follow the trip's first and
- * last day while they are empty or still equal to them, so they only need
- * typing when they fall on other days.
+ * The value of a field that copies another one (`leader`) while it is empty
+ * or still equal to it, so it only needs typing when it differs.
+ */
+function followLeader(params: {
+  readonly follower: string;
+  readonly previousLeader: string;
+  readonly newLeader: string | undefined;
+}): string {
+  const { follower, previousLeader, newLeader } = params;
+  const isFollowing = follower === '' || follower === previousLeader;
+  return newLeader !== undefined && isFollowing ? newLeader : follower;
+}
+
+/**
+ * Applies a change to the form. The arrival and departure dates follow the
+ * trip's first and last day, and the departure airport follows the arrival
+ * one, while they are empty or still equal to them: they only need typing
+ * when they differ.
  */
 export function applyTripFormChanges(
   values: TripFormValues,
   changes: Partial<TripFormValues>,
 ): TripFormValues {
   const updated = { ...values, ...dropStaleCoordinates(changes) };
-  const isArrivalFollowingStart =
-    values.arrivalDate === '' || values.arrivalDate === values.startDate;
-  const isDepartureFollowingEnd =
-    values.departureDate === '' || values.departureDate === values.endDate;
   return {
     ...updated,
-    arrivalDate:
-      changes.startDate !== undefined && isArrivalFollowingStart
-        ? changes.startDate
-        : updated.arrivalDate,
-    departureDate:
-      changes.endDate !== undefined && isDepartureFollowingEnd
-        ? changes.endDate
-        : updated.departureDate,
+    arrivalDate: followLeader({
+      follower: updated.arrivalDate,
+      previousLeader: values.startDate,
+      newLeader: changes.startDate,
+    }),
+    departureDate: followLeader({
+      follower: updated.departureDate,
+      previousLeader: values.endDate,
+      newLeader: changes.endDate,
+    }),
+    departureAirport: followLeader({
+      follower: updated.departureAirport,
+      previousLeader: values.arrivalAirport,
+      newLeader: changes.arrivalAirport,
+    }),
   };
 }
 
