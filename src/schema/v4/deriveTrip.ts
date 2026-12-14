@@ -10,12 +10,14 @@ import {
   getWeekdayOfIsoDate,
   listIsoDatesBetween,
   getMinutesSinceDate,
-  measureMissedStartMinutes,
+  measureDayTimeMisses,
+  MEAL_CLOSING_MARGIN_MINUTES,
   scheduleDayStops,
   MINUTES_PER_DAY,
   type IsoDate,
   type LocalDateTime,
   type OpeningHoursByDate,
+  type DayTimeMisses,
   type OpeningInterval,
   type PlannedStopTiming,
 } from '../../domain/schedule';
@@ -452,6 +454,7 @@ function buildStopTimings(
     transferMinutes: transfers[stopIndex]?.minutes ?? stop.traslado_min,
     openingIntervals: getOpeningIntervals(stop, context),
     isFixedTimeFlexible: stop.tipo === 'meal',
+    closingMarginMinutes: stop.tipo === 'meal' ? MEAL_CLOSING_MARGIN_MINUTES : 0,
     latestStartTime:
       stop.tipo === 'departure'
         ? getMinutesSinceDate(context.departure.dateTime, context.day.fecha) -
@@ -460,9 +463,17 @@ function buildStopTimings(
   }));
 }
 
+function isNoWorse(misses: DayTimeMisses, missesNow: DayTimeMisses): boolean {
+  return (
+    misses.lateMinutes <= missesNow.lateMinutes &&
+    misses.stopsOutsideOpeningHours <= missesNow.stopsOutsideOpeningHours
+  );
+}
+
 /**
- * The longest walk, from `transfer.minutes` up to `minutes`, that reaches the
- * fixed times of the day no later than the plan as it is.
+ * The longest walk, from `transfer.minutes` up to `minutes`, with which the
+ * day misses its times no more than the plan as it is: no fixed time or
+ * departure reached later, no stop more left when its place is closed.
  */
 function findLongestFittingWalk(params: {
   readonly transfers: readonly Transfer[];
@@ -472,12 +483,12 @@ function findLongestFittingWalk(params: {
 }): number {
   const { transfers, stopIndex, context } = params;
   const planned = transfers[stopIndex]?.minutes ?? 0;
-  const missedMinutesNow = measureMissedStartMinutes(buildStopTimings(transfers, context));
+  const missesNow = measureDayTimeMisses(buildStopTimings(transfers, context));
   for (let candidate = params.minutes; candidate > planned; candidate -= 1) {
     const withCandidate = transfers.map((transfer, index) =>
       index === stopIndex ? { ...transfer, minutes: candidate } : transfer,
     );
-    if (measureMissedStartMinutes(buildStopTimings(withCandidate, context)) <= missedMinutesNow) {
+    if (isNoWorse(measureDayTimeMisses(buildStopTimings(withCandidate, context)), missesNow)) {
       return candidate;
     }
   }
@@ -486,8 +497,10 @@ function findLongestFittingWalk(params: {
 
 /**
  * The walks the AI made shorter than the prompt's rule (slopes included),
- * lengthened in order, each as far as the next fixed times allow: a booking
- * or an event the plan reaches is never made unreachable by the app's guess.
+ * lengthened in order, each as far as the day's times allow (see
+ * {@link findLongestFittingWalk}): the app's guess never makes a plan miss
+ * what it reached. Not marked as estimated: the AI's minutes are an estimate
+ * too, and the walk keeps its distance and detail on screen.
  */
 function lengthenShortWalks(transfers: readonly Transfer[], context: DayStopsContext): Transfer[] {
   return context.day.paradas.reduce<Transfer[]>(
@@ -510,9 +523,7 @@ function lengthenShortWalks(transfers: readonly Transfer[], context: DayStopsCon
       return fitting === transfer.minutes
         ? lengthened
         : lengthened.map((leg, index) =>
-            index === stopIndex
-              ? { ...leg, mode: 'walk', minutes: fitting, isEstimated: true }
-              : leg,
+            index === stopIndex ? { ...leg, mode: 'walk', minutes: fitting } : leg,
           );
     },
     [...transfers],

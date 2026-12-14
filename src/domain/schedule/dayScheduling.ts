@@ -22,6 +22,8 @@ export interface PlannedStopTiming {
    * in minutes since the day's midnight: past 24:00 after midnight.
    */
   readonly latestStartTime?: number | undefined;
+  /** The visit must end this long before closing (a meal, before the kitchen closes). */
+  readonly closingMarginMinutes?: number | undefined;
 }
 
 // A fixed time more than half a day before the running time is read as after midnight
@@ -121,18 +123,49 @@ function measureLateStart(stop: PlannedStopTiming | undefined, laidOut: LaidOutS
 }
 
 /**
- * Minutes, in all, by which the day misses its times: the fixed ones that
- * cannot move (a booking, an event; not a meal, which moves back) and the
- * latest starts (the departure). 0 when every one is kept, or when the day
- * cannot be laid out.
+ * Whether the visit falls outside its known opening hours, ending
+ * `closingMarginMinutes` before closing (a kitchen). Unknown hours, or a
+ * place closed all day (which no time can help), never count.
  */
-export function measureMissedStartMinutes(stops: readonly PlannedStopTiming[]): number {
+function isOutsideOpeningHours(stop: PlannedStopTiming | undefined, axisStart: number): boolean {
+  const intervals = stop?.openingIntervals;
+  if (stop === undefined || intervals === undefined || intervals.length === 0) {
+    return false;
+  }
+  const visitEnd = Math.max(
+    axisStart,
+    axisStart + stop.durationMinutes - (stop.closingMarginMinutes ?? 0),
+  );
+  return !intervals.some(
+    (interval) => axisStart >= interval.startMinutes && visitEnd <= interval.endMinutes,
+  );
+}
+
+/** How a day misses its times; see {@link measureDayTimeMisses}. */
+export interface DayTimeMisses {
+  /**
+   * Minutes, in all, by which the fixed times that cannot move (a booking, an
+   * event; not a meal, which moves back) and the latest starts (the departure)
+   * are missed.
+   */
+  readonly lateMinutes: number;
+  /** Stops that fall when their place is closed (after midnight, by the day's own hours). */
+  readonly stopsOutsideOpeningHours: number;
+}
+
+/** How a day misses its times. Nothing when it cannot be laid out. */
+export function measureDayTimeMisses(stops: readonly PlannedStopTiming[]): DayTimeMisses {
   const laidOut = layOutDay(stops);
   if (!laidOut.ok) {
-    return 0;
+    return { lateMinutes: 0, stopsOutsideOpeningHours: 0 };
   }
   return laidOut.value.reduce(
-    (missedMinutes, entry, index) => missedMinutes + measureLateStart(stops[index], entry),
-    0,
+    (misses, entry, index) => ({
+      lateMinutes: misses.lateMinutes + measureLateStart(stops[index], entry),
+      stopsOutsideOpeningHours:
+        misses.stopsOutsideOpeningHours +
+        (isOutsideOpeningHours(stops[index], entry.axisStart) ? 1 : 0),
+    }),
+    { lateMinutes: 0, stopsOutsideOpeningHours: 0 },
   );
 }

@@ -1,6 +1,7 @@
 export {
-  measureMissedStartMinutes,
+  measureDayTimeMisses,
   scheduleDayStops,
+  type DayTimeMisses,
   type PlannedStopTiming,
 } from './dayScheduling';
 export {
