@@ -62,6 +62,22 @@ describe('walks the AI made too short', () => {
     ).toMatchObject({ minutes: 15, isEstimated: false });
   });
 
+  it('does not lengthen a walk so much that a sunset visit is reached after the sunset', () => {
+    const plan = loadV4Plan();
+    // The Padrão from 16:45 to 17:05: with the AI's 10 min, the Torre de Belém (a sunset place)
+    // starts at 17:15, a minute before the sunset; the rule's 17 min would miss it.
+    const belemDay = (plan.dias as JsonObject[]).find((day) => day.fecha === '2026-12-13') ?? {};
+    const padrao = (belemDay.paradas as JsonObject[])[5] ?? {};
+    padrao.hora_inicio = '16:45';
+    const { trip, issues } = validate(plan);
+    expect(issues).toEqual([]);
+    expect(trip?.days.find((day) => day.date === '2026-12-13')?.sunset).toBe(17 * 60 + 16);
+    expect(
+      findStop(trip?.itinerary, 'Padrão dos Descobrimentos (exterior)').transferToNext,
+    ).toMatchObject({ minutes: 11, isEstimated: false });
+    expect(findStop(trip?.itinerary, 'Torre de Belém (exterior)').startTime).toBe(17 * 60 + 16);
+  });
+
   it('counts the slopes when the AI says the terrain is hilly', () => {
     const plan = loadV4Plan();
     (plan.viaje as JsonObject).terreno = 'Cuestas';

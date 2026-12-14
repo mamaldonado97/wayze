@@ -321,6 +321,12 @@ interface DepartureDeadline {
   readonly bufferMinutes: number;
 }
 
+/** The places worth seeing at sunset, and when the sun sets each day. */
+interface SunsetVisits {
+  readonly placeIds: ReadonlySet<string>;
+  readonly sunsetByDate: ReadonlyMap<IsoDate, number>;
+}
+
 interface DayStopsContext {
   readonly travelMode: TravelMode;
   readonly day: ParsedPlanDay;
@@ -333,6 +339,7 @@ interface DayStopsContext {
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
   readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
+  readonly sunsetVisits: SunsetVisits;
 }
 
 /** Opening hours of what each stop visits; places seen only from outside are left out. */
@@ -455,12 +462,25 @@ function buildStopTimings(
     openingIntervals: getOpeningIntervals(stop, context),
     isFixedTimeFlexible: stop.tipo === 'meal',
     closingMarginMinutes: stop.tipo === 'meal' ? MEAL_CLOSING_MARGIN_MINUTES : 0,
-    latestStartTime:
-      stop.tipo === 'departure'
-        ? getMinutesSinceDate(context.departure.dateTime, context.day.fecha) -
-          context.departure.bufferMinutes
-        : undefined,
+    latestStartTime: getLatestStartTime(stop, context),
   }));
+}
+
+/**
+ * When a stop must start at the latest: the departure, its buffer before the
+ * flight or the drive; a visit for the sunset, the sunset.
+ */
+function getLatestStartTime(stop: ParsedPlanStop, context: DayStopsContext): number | undefined {
+  if (stop.tipo === 'departure') {
+    return (
+      getMinutesSinceDate(context.departure.dateTime, context.day.fecha) -
+      context.departure.bufferMinutes
+    );
+  }
+  const { placeIds, sunsetByDate } = context.sunsetVisits;
+  return stop.tipo === 'activity' && placeIds.has(stop.ref_id)
+    ? sunsetByDate.get(context.day.fecha)
+    : undefined;
 }
 
 function isNoWorse(misses: DayTimeMisses, missesNow: DayTimeMisses): boolean {
@@ -472,8 +492,8 @@ function isNoWorse(misses: DayTimeMisses, missesNow: DayTimeMisses): boolean {
 
 /**
  * The longest walk, from `transfer.minutes` up to `minutes`, with which the
- * day misses its times no more than the plan as it is: no fixed time or
- * departure reached later, no stop more left when its place is closed.
+ * day misses its times no more than the plan as it is: no fixed time,
+ * departure or sunset reached later, no stop more left when its place is closed.
  */
 function findLongestFittingWalk(params: {
   readonly transfers: readonly Transfer[];
@@ -594,6 +614,7 @@ function buildItinerary(params: {
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
   readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
+  readonly sunsetVisits: SunsetVisits;
 }): Result<{ stops: ItineraryStop[]; paths: JsonPath[] }, DayStartTimeMissing[]> {
   const { request, keepsWrittenTimes = false } = params.input;
   const tripDates = listIsoDatesBetween(request.fecha_inicio, request.fecha_fin);
@@ -613,6 +634,7 @@ function buildItinerary(params: {
       coordinatesById: params.coordinatesById,
       isBaseApproximate: params.isBaseApproximate,
       openingHoursById: params.openingHoursById,
+      sunsetVisits: params.sunsetVisits,
     });
     if (!dayStops.ok) {
       failures.push(dayStops.error);
@@ -720,6 +742,17 @@ function buildRowPaths(params: {
   ]);
 }
 
+function buildSunsetVisits(places: readonly Place[], days: readonly TripDay[]): SunsetVisits {
+  return {
+    placeIds: new Set(
+      places.filter((place) => place.bestTime === 'sunset').map((place) => place.id),
+    ),
+    sunsetByDate: new Map(
+      days.flatMap((day) => (day.sunset === undefined ? [] : [[day.date, day.sunset] as const])),
+    ),
+  };
+}
+
 /**
  * Builds the domain trip from the form and the AI's plan, working out every
  * field the AI no longer writes: the trip's `meta`, the form's data, weekday,
@@ -736,6 +769,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
     buildRestaurant(restaurant, request.creada_en),
   );
   const sortedDays = sortDaysByDate(plan.dias);
+  const days = sortedDays.map(({ day }) => buildTripDay(day, overview));
   const itinerary = buildItinerary({
     input,
     travelMode: overview.travel.mode,
@@ -748,6 +782,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
     coordinatesById: buildCoordinatesIndex({ plan, accommodation, places, restaurants }),
     isBaseApproximate: accommodation.isApproximate,
     openingHoursById: buildOpeningHoursIndex({ places, restaurants }),
+    sunsetVisits: buildSunsetVisits(places, days),
   });
   if (!itinerary.ok) {
     return itinerary;
@@ -762,7 +797,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
       generatedOn: request.creada_en,
     },
     overview,
-    days: sortedDays.map(({ day }) => buildTripDay(day, overview)),
+    days,
     places,
     guideSections: guideRows.sections,
     restaurants,
