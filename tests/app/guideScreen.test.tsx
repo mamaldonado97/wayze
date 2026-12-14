@@ -6,6 +6,7 @@ import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
 import { loadV4GuideEntries, loadV4Plan, loadV4RequestValue } from '../fixtures/v4Fixture';
 import { planLisbonTrip } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
+import { stopLinkName } from './stopLink';
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 const TRIP_ID = 'ana-trip';
@@ -62,7 +63,7 @@ describe('adding the guide to a planned trip', () => {
 
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Día' }));
     fireEvent.click(await screen.findByRole('tab', { name: /Día 2/ }));
-    fireEvent.click(await screen.findByRole('link', { name: /Graça/ }));
+    fireEvent.click(await screen.findByRole('link', { name: stopLinkName('Graça') }));
     expect(await screen.findByRole('heading', { name: 'Qué estás viendo' })).toBeInTheDocument();
   });
 
@@ -92,7 +93,7 @@ describe('adding the guide to a planned trip', () => {
   it('points to the guide from a place that has none yet', async () => {
     await planLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
-    fireEvent.click(await screen.findByRole('link', { name: /Graça/ }));
+    fireEvent.click(await screen.findByRole('link', { name: stopLinkName('Graça') }));
     expect(await screen.findByText(/Este viaje aún no tiene guía/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Añadir guía' })).toHaveAttribute(
       'href',

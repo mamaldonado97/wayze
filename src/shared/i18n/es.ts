@@ -469,6 +469,9 @@ export const es = {
     closedNow: (hours: string) => `Cerrado ahora · hoy ${hours}`,
     closedToday: 'Cerrado hoy',
     hoursOnDate: (date: string, hours: string) => `${date}: ${hours}`,
+    plannedVisit: ({ date, span, duration }: { date: string; span: string; duration: string }) =>
+      `En el plan: ${date} · ${span} · ${duration}`,
+    aboutTitle: 'Sobre el lugar',
     openingHoursLabels: {
       closed: 'cerrado',
       openAllDay: 'abierto 24 h',
@@ -493,7 +496,7 @@ export const es = {
     address: 'Dirección',
     otherDays: 'Otros días',
     rainPlan: 'Plan B si llueve',
-    temporaryClosure: 'Cierre temporal',
+    temporaryClosure: 'Cierre temporal:',
     tickets: 'Entradas',
     buyTickets: 'Comprar entradas',
     nextLegTitle: 'Siguiente tramo',

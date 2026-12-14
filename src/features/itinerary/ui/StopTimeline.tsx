@@ -104,7 +104,9 @@ function TimelineItem({
       {stop.progress === 'upcomingLate' && (
         <span className={styles.visuallyHidden}>{es.day.upcomingMarker}</span>
       )}
-      <div className={styles.stop}>
+      <div
+        className={`${styles.stop ?? ''} ${stop.mapsUrl === undefined ? '' : (styles.stopWithDirections ?? '')}`}
+      >
         {stop.link === undefined ? (
           <div className={styles.stopMain}>
             <StopContent stop={stop} />
@@ -113,6 +115,18 @@ function TimelineItem({
           <Link to={stop.link} className={`${styles.stopMain ?? ''} ${styles.stopLink ?? ''}`}>
             <StopContent stop={stop} />
           </Link>
+        )}
+        {/* Beside the link, not in it: under the time, without opening the place first. */}
+        {stop.mapsUrl !== undefined && (
+          <a
+            href={stop.mapsUrl}
+            className={styles.stopDirections}
+            aria-label={es.day.directionsLabel(stop.title)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="pin" size={20} />
+          </a>
         )}
         {stop.canBeVisited && (
           <VisitedToggle

@@ -28,6 +28,7 @@ import { routes } from '../../../shared/lib';
 import { describeBooking } from '../../reservations';
 import type { Fact, TabLink } from '../../../shared/ui';
 import { getMinutesBehindPlan } from './behindPlan';
+import { buildStopMapsUrl } from './nextStopDirections';
 import { describeTransfer, getStopDescription, getStopTag, type StopTag } from './stopPresentation';
 
 /**
@@ -58,6 +59,8 @@ export interface StopView {
   readonly isPassingBy: boolean;
   /** Where tapping the stop leads: a visit opens its place, a meal its options. */
   readonly link: string | undefined;
+  /** «Cómo llegar» in Google Maps; none once the stop is ticked off: they have left it. */
+  readonly mapsUrl: string | undefined;
   readonly transferToNext: string | undefined;
   readonly transferMode: TransferMode;
   /** Visits and meals can be ticked off; arrivals, departures and the accommodation cannot. */
@@ -98,6 +101,7 @@ interface DayViewParams {
   readonly dayChanges: DayChangesByDate;
   /** Where the travellers are; only for today, so other days show no progress. */
   readonly focus: ItineraryFocus | undefined;
+  readonly now: Date;
 }
 
 function describeStopReservation(
@@ -159,6 +163,7 @@ function buildStopView(
   const { trip, tripId, visitedStopIds, mealSelections } = params;
   const canBeVisited = canTickOffStop(stop);
   const isPassingBy = params.passingByStopIds.has(getStopId(stop));
+  const isVisited = canBeVisited && visitedStopIds.includes(getStopId(stop));
   return {
     stopId: getStopId(stop),
     elementId: getStopElementId(getStopId(stop)),
@@ -169,10 +174,13 @@ function buildStopView(
     description: getStopDescription(trip, stop, mealSelections),
     tag: getStopTag(trip, stop),
     link: getStopLink(tripId, stop),
+    mapsUrl: isVisited
+      ? undefined
+      : buildStopMapsUrl({ trip, stop, mealSelections, now: params.now }),
     transferToNext: describeTransfer(stop.transferToNext),
     transferMode: stop.transferToNext.mode,
     canBeVisited,
-    isVisited: canBeVisited && visitedStopIds.includes(getStopId(stop)),
+    isVisited,
     reservation: describeStopReservation(params, stop),
     progress: getStopProgress(params, stop),
   };

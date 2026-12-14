@@ -7,6 +7,7 @@ import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
 import { lisbonText } from '../fixtures/lisbonTrip';
 import { openSavedLisbonTrip } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
+import { stopLinkName } from './stopLink';
 
 const TRIP_ID = 'ana-trip';
 
@@ -236,7 +237,9 @@ describe('what each person can do with a shared trip', () => {
     const cloud = cloudWithAnasTrip();
     cloud.changeElsewhere(TRIP_ID, (trip) => trip.members.set(LUIS.email, 'reader'));
     renderAs(LUIS, cloud, `/viaje/${TRIP_ID}/dia/2026-12-12`);
-    fireEvent.click(await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: stopLinkName('Desayuno en Martim Moniz') }),
+    );
 
     expect(await screen.findByText(/Solo puedes ver este viaje/)).toBeInTheDocument();
     expect(screen.getByText('Doce Mila')).toBeInTheDocument();
@@ -247,7 +250,9 @@ describe('what each person can do with a shared trip', () => {
     const cloud = cloudWithAnasTrip();
     cloud.changeElsewhere(TRIP_ID, (trip) => trip.members.set(LUIS.email, 'writer'));
     renderAs(LUIS, cloud, `/viaje/${TRIP_ID}/dia/2026-12-12`);
-    fireEvent.click(await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: stopLinkName('Desayuno en Martim Moniz') }),
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Elegir Doce Mila' }));
     await waitFor(() => {
       expect(Object.values(cloud.trips.get(TRIP_ID)?.mealSelections ?? {})).toEqual(['R02']);

@@ -1,7 +1,12 @@
-import { buildGoogleMapsDirectionsUrl, type RouteTravelMode } from '../../../domain/routing';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsPlaceSearchUrl,
+  type RouteTravelMode,
+} from '../../../domain/routing';
 import {
   getMinutesUntilStopToday,
   getStopPlaceQuery,
+  getTodayDuringTrip,
   type ItineraryStop,
   type MealSelections,
   type TransferMode,
@@ -57,4 +62,26 @@ export function buildNextStopDirectionsUrl(params: {
     return undefined;
   }
   return buildGoogleMapsDirectionsUrl(placeQuery, findRouteTravelModeTo(trip, stop));
+}
+
+/**
+ * «Cómo llegar» on a stop of the day: during the trip, Google Maps directions
+ * from where the traveller is, by the plan's way of getting there; before or
+ * after it, the place itself. None for the arrival, where they already are.
+ */
+export function buildStopMapsUrl(params: {
+  readonly trip: Trip;
+  readonly stop: ItineraryStop;
+  readonly mealSelections: MealSelections;
+  readonly now: Date;
+}): string | undefined {
+  const { trip, stop } = params;
+  const placeQuery =
+    stop.kind === 'arrival' ? undefined : getStopPlaceQuery(trip, stop, params.mealSelections);
+  if (placeQuery === undefined) {
+    return undefined;
+  }
+  return getTodayDuringTrip(trip, params.now) === undefined
+    ? buildGoogleMapsPlaceSearchUrl(placeQuery)
+    : buildGoogleMapsDirectionsUrl(placeQuery, findRouteTravelModeTo(trip, stop));
 }

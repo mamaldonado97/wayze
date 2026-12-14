@@ -28,7 +28,7 @@ test('adds the guide to a planned trip and reads it on a place', async ({ page }
   await page.getByRole('tab', { name: /Día 2/ }).click();
   await page
     .getByRole('list', { name: 'Paradas del día' })
-    .getByRole('link', { name: /Graça/ })
+    .getByRole('link', { name: /^\d{1,2}:\d{2}\s*Graça/ })
     .click();
   await expect(page.getByRole('heading', { name: 'Qué estás viendo' })).toBeVisible();
   await page.getByRole('button', { name: 'Leer la explicación completa' }).click();

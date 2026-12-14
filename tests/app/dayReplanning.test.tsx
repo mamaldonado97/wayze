@@ -152,11 +152,15 @@ describe('Voy tarde', () => {
 
   it('sits next to «Cómo llegar», which opens Google Maps to the next stop', async () => {
     await openLastDayDuringLxFactory();
-    const directions = screen.getByRole('link', {
+    // The card's button and the pin of the stop in the timeline.
+    const links = screen.getAllByRole('link', {
       name: 'Cómo llegar a Comida en Belém en Google Maps',
     });
-    expect(directions).toHaveAttribute('href', expect.stringMatching(/&travelmode=transit$/));
-    expect(directions).toHaveAttribute('target', '_blank');
+    expect(links).toHaveLength(2);
+    for (const directions of links) {
+      expect(directions).toHaveAttribute('href', expect.stringMatching(/&travelmode=transit$/));
+      expect(directions).toHaveAttribute('target', '_blank');
+    }
   });
 
   it('is not offered on another day of the trip', async () => {

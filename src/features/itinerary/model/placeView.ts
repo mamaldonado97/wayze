@@ -13,7 +13,13 @@ import {
   type Trip,
 } from '../../../domain/trip';
 import { guideSectionTopicEnum } from '../../../schema';
-import { es, formatMoney, formatShortDate } from '../../../shared/i18n';
+import {
+  es,
+  formatDuration,
+  formatMoney,
+  formatShortDate,
+  formatTimeSpan,
+} from '../../../shared/i18n';
 import type { Fact } from '../../../shared/ui';
 import { findRouteTravelModeTo } from './nextStopDirections';
 import { describeOpeningStatus, formatHoursOnDate } from './openingHoursText';
@@ -38,7 +44,11 @@ export interface PlaceView {
    */
   readonly mapsUrl: string;
   readonly tag: StopTag | undefined;
+  /** «En el plan: sáb, 19 dic · 10:00–10:45 · 45 min»; `undefined` if the place is not visited. */
+  readonly plannedVisit: string | undefined;
   readonly openingStatus: string;
+  /** Shown as a warning at the top: it can rule the visit out. */
+  readonly temporaryClosure: string | undefined;
   readonly guideSections: readonly GuideSectionView[];
   readonly worthPaying:
     | {
@@ -48,6 +58,8 @@ export interface PlaceView {
       }
     | undefined;
   readonly facts: readonly Fact[];
+  /** «vie, 18 dic: 09:00–19:00», one per day of the trip other than the visit's. */
+  readonly otherDaysHours: readonly string[];
   readonly rainPlan: Place | undefined;
   readonly nextLeg: NextLegView | undefined;
 }
@@ -76,29 +88,35 @@ function findNextLeg(trip: Trip, visit: ItineraryStop | undefined): NextLegView 
     : { destinationTitle: nextStop.title, description };
 }
 
-function buildFacts(trip: Trip, place: Place, visit: ItineraryStop | undefined): Fact[] {
-  const otherDates = listIsoDatesBetween(trip.overview.startDate, trip.overview.endDate).filter(
-    (date) => date !== visit?.date,
-  );
+function listOtherDaysHours(trip: Trip, place: Place, visit: ItineraryStop | undefined): string[] {
+  const { openingHours } = place;
+  if (openingHours === undefined) {
+    return [];
+  }
+  return listIsoDatesBetween(trip.overview.startDate, trip.overview.endDate)
+    .filter((date) => date !== visit?.date)
+    .map((date) =>
+      es.place.hoursOnDate(formatShortDate(date), formatHoursOnDate(openingHours, date)),
+    );
+}
+
+function describePlannedVisit(visit: ItineraryStop | undefined): string | undefined {
+  return visit === undefined
+    ? undefined
+    : es.place.plannedVisit({
+        date: formatShortDate(visit.date),
+        span: formatTimeSpan(visit.startTime, visit.endTime),
+        duration: formatDuration(visit.durationMinutes),
+      });
+}
+
+function buildFacts(place: Place): Fact[] {
   const facts: Fact[] = [];
   if (place.bestTime !== undefined) {
     facts.push({ label: es.place.bestTime, value: es.bestTimes[place.bestTime] });
   }
   if (place.address !== undefined) {
     facts.push({ label: es.place.address, value: place.address });
-  }
-  if (place.temporaryClosure !== undefined) {
-    facts.push({ label: es.place.temporaryClosure, value: place.temporaryClosure });
-  }
-  if (place.openingHours !== undefined && otherDates.length > 0) {
-    facts.push({
-      label: es.place.otherDays,
-      value: otherDates
-        .map((date) =>
-          es.place.hoursOnDate(formatShortDate(date), formatHoursOnDate(place.openingHours, date)),
-        )
-        .join(' · '),
-    });
   }
   return facts;
 }
@@ -150,6 +168,8 @@ export function buildPlaceView(params: {
     place,
     mapsUrl: buildMapsUrl({ trip, place, visit, now }),
     tag: visit === undefined ? undefined : getStopTag(trip, visit),
+    plannedVisit: describePlannedVisit(visit),
+    temporaryClosure: place.temporaryClosure,
     openingStatus: describeOpeningStatus({
       openingHours: place.openingHours,
       visitDate: visit?.date ?? trip.overview.startDate,
@@ -158,7 +178,8 @@ export function buildPlaceView(params: {
     }),
     guideSections: toGuideSectionViews(trip.guideSections, placeId),
     worthPaying: buildWorthPaying(trip, place),
-    facts: buildFacts(trip, place, visit),
+    facts: buildFacts(place),
+    otherDaysHours: listOtherDaysHours(trip, place, visit),
     rainPlan:
       visit?.rainPlanPlaceId === undefined ? undefined : findPlace(trip, visit.rainPlanPlaceId),
     nextLeg: findNextLeg(trip, visit),

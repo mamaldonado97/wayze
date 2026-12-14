@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { routes } from '../../src/shared/lib';
 import { openSavedLisbonTrip } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
+import { stopLinkName } from './stopLink';
 
 // Leaflet needs a real layout engine; the map itself is checked by hand, its data here.
 vi.mock('react-leaflet', () => ({
@@ -88,7 +90,9 @@ describe('importing and browsing the Lisbon trip', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const timeline = within(await screen.findByRole('list', { name: 'Paradas del día' }));
     const scrollTo = vi.spyOn(window, 'scrollTo');
-    fireEvent.click(timeline.getByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }));
+    fireEvent.click(
+      timeline.getByRole('link', { name: stopLinkName('Castelo de São Jorge (exterior)') }),
+    );
     await screen.findByRole('heading', { name: /Castelo de São Jorge/ });
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
     scrollTo.mockRestore();
@@ -99,7 +103,7 @@ describe('importing and browsing the Lisbon trip', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const timeline = within(await screen.findByRole('list', { name: 'Paradas del día' }));
     expect(
-      timeline.getByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }),
+      timeline.getByRole('link', { name: stopLinkName('Castelo de São Jorge (exterior)') }),
     ).toBeInTheDocument();
     expect(timeline.getAllByText('Exterior').length).toBeGreaterThan(0);
     // The app estimates the distance (straight line × 1.35); the slope is not counted.
@@ -109,14 +113,37 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(screen.getByText('17:16')).toBeInTheDocument();
   });
 
+  it('puts the tickets next to «Cómo llegar» when paying is advised', async () => {
+    const app = await openSavedLisbonTrip();
+    await app.router.navigate(routes.place(app.tripId, 'L11'));
+    await screen.findByRole('heading', { name: 'Mosteiro dos Jerónimos', level: 1 });
+    const tickets = screen.getByRole('link', { name: 'Comprar entradas' });
+    expect(
+      tickets.compareDocumentPosition(
+        screen.getByRole('heading', { name: '¿Merece la pena pagar?' }),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getAllByRole('link', { name: 'Comprar entradas' })).toHaveLength(1);
+  });
+
   it('explains a place, reads the guide aloud and says whether to pay', async () => {
     await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
-    fireEvent.click(await screen.findByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: stopLinkName('Castelo de São Jorge (exterior)') }),
+    );
     expect(
       await screen.findByRole('heading', { name: 'Castelo de São Jorge', level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getByText('sáb, 12 dic: 09:00–18:00')).toBeInTheDocument();
+    expect(screen.getByText(/^En el plan: sáb, 12 dic · /)).toBeInTheDocument();
+    // «Cómo llegar» comes first, before anything to read.
+    const directions = screen.getByRole('link', { name: 'Cómo llegar' });
+    const guideTitle = screen.getByRole('heading', { name: 'Te lo cuenta el guía' });
+    expect(directions.compareDocumentPosition(guideTitle)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The other days' hours, one per line.
+    expect(screen.getByText(/^vie, 11 dic: /).tagName).toBe('LI');
+    expect(screen.getByText(/^dom, 13 dic: /).tagName).toBe('LI');
     expect(screen.getByRole('heading', { name: 'Qué estás viendo' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Un poco de historia' })).not.toBeInTheDocument();
 
@@ -139,6 +166,11 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(screen.getByRole('button', { name: 'Escuchar' })).toBeInTheDocument();
 
     expect(screen.getByText('Mejor verlo por fuera')).toBeInTheDocument();
+    // Better from outside: the tickets stay with the verdict, not up with «Cómo llegar».
+    const worthPaying = screen.getByRole('heading', { name: '¿Merece la pena pagar?' });
+    expect(
+      worthPaying.compareDocumentPosition(screen.getByRole('link', { name: 'Comprar entradas' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByText('Entrada de adulto: 17 €')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Museu do Aljube' })).toBeInTheDocument();
     expect(screen.getByText('Hasta Portas do Sol y Santa Luzia')).toBeInTheDocument();
@@ -153,7 +185,7 @@ describe('importing and browsing the Lisbon trip', () => {
     Reflect.deleteProperty(window, 'speechSynthesis');
     await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
-    fireEvent.click(await screen.findByRole('link', { name: /Graça/ }));
+    fireEvent.click(await screen.findByRole('link', { name: stopLinkName('Graça') }));
     await screen.findByRole('heading', { name: 'Graça', level: 1 });
     expect(screen.queryByRole('button', { name: 'Escuchar' })).not.toBeInTheDocument();
   });
@@ -161,7 +193,9 @@ describe('importing and browsing the Lisbon trip', () => {
   it('opens a meal like a place to choose among its options; the day shows only the chosen one', async () => {
     const { dependencies } = await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
-    const breakfast = await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ });
+    const breakfast = await screen.findByRole('link', {
+      name: stopLinkName('Desayuno en Martim Moniz'),
+    });
     expect(within(breakfast).getByText('Elegido: Continental')).toBeInTheDocument();
     expect(screen.queryByText(/Doce Mila/)).not.toBeInTheDocument();
 
@@ -204,7 +238,9 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(storedTrip?.mealSelections).toEqual({ '2-1': 'R02' });
 
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
-    const updatedBreakfast = await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ });
+    const updatedBreakfast = await screen.findByRole('link', {
+      name: stopLinkName('Desayuno en Martim Moniz'),
+    });
     expect(within(updatedBreakfast).getByText('Elegido: Doce Mila')).toBeInTheDocument();
   });
 

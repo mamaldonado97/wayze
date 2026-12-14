@@ -10,6 +10,7 @@ import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
 import { lisbonText, loadLisbonTrip } from '../fixtures/lisbonTrip';
 import { planLisbonTrip } from './lisbonTripSetup';
 import { createTestDatabase, renderApp } from './renderApp';
+import { stopLinkName } from './stopLink';
 
 const parseTrip = parseStoredTrip;
 
@@ -97,7 +98,9 @@ describe('trips in the account', () => {
     cloud.addTrip('ana-trip', newCloudTrip(ANA, lisbonText));
     const { services } = signedInAs(ANA, cloud);
     renderApp('/viaje/ana-trip/dia/2026-12-12', { accountServices: services });
-    const breakfast = await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ });
+    const breakfast = await screen.findByRole('link', {
+      name: stopLinkName('Desayuno en Martim Moniz'),
+    });
     expect(within(breakfast).getByText('Elegido: Continental')).toBeInTheDocument();
 
     act(() => {
@@ -107,9 +110,9 @@ describe('trips in the account', () => {
     });
     await waitFor(() => {
       expect(
-        within(screen.getByRole('link', { name: /Desayuno en Martim Moniz/ })).getByText(
-          'Elegido: Doce Mila',
-        ),
+        within(
+          screen.getByRole('link', { name: stopLinkName('Desayuno en Martim Moniz') }),
+        ).getByText('Elegido: Doce Mila'),
       ).toBeInTheDocument();
     });
   });

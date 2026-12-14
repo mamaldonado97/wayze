@@ -102,7 +102,12 @@ function TripDay({
   const canChange = canEditTrip(storage);
   const isToday = getTodayDuringTrip(trip, now) === date;
   const focus = getItineraryFocus({ trip, now, visitedStopIds, visitTimes });
-  const dayView = buildDayView({ ...currentTrip, date, focus: isToday ? focus : undefined });
+  const dayView = buildDayView({
+    ...currentTrip,
+    date,
+    focus: isToday ? focus : undefined,
+    now,
+  });
   const nextStopView = buildNextStopView({
     trip,
     tripId,
