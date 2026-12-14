@@ -74,7 +74,7 @@ describe('Voy tarde', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ajustar itinerario' })).toBeInTheDocument();
     expect(
-      screen.getByText('Faltan 7 min: elige qué parada ver de paso o saltar.', { exact: false }),
+      screen.getByText('Faltan 19 min: elige qué parada ver de paso o saltar.', { exact: false }),
     ).toBeInTheDocument();
     // The monastery is off the route: it cannot be seen on the way.
     const jeronimos = within(screen.getByRole('group', { name: `Qué hacer con ${JERONIMOS}` }));
@@ -338,7 +338,7 @@ describe('a booking at another time', () => {
     const { app, editor } = await openJeronimosEditor();
     fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '16:00' } });
     expect(
-      editor.getByText(/^Con esta hora no llegáis a la salida al aeropuerto: faltan 47 min\./),
+      editor.getByText(/^Con esta hora no llegáis a la salida al aeropuerto: faltan 59 min\./),
     ).toBeInTheDocument();
     expect(editor.queryByRole('button', { name: 'Listo' })).not.toBeInTheDocument();
     expect(editor.queryByRole('link', { name: 'Ver cómo queda el día' })).not.toBeInTheDocument();

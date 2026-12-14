@@ -1,4 +1,4 @@
-import type { Coordinates } from '../trip';
+import type { Coordinates, Terrain } from '../trip';
 
 const EARTH_RADIUS_METERS = 6_371_000;
 const DEGREES_TO_RADIANS = Math.PI / 180;
@@ -32,13 +32,27 @@ export const WALKING_SPEED_KMH = 4.5;
 const METERS_PER_KILOMETER = 1000;
 const MINUTES_PER_HOUR = 60;
 
+/** Slopes and steps (Lisbon, Porto): the prompt's rule adds this much to every walk. */
+export const HILLY_WALK_FACTOR = 1.25;
+
+const WALK_FACTOR_BY_TERRAIN: Readonly<Record<Terrain, number>> = {
+  flat: 1,
+  hilly: HILLY_WALK_FACTOR,
+};
+
 /**
  * Minutes to walk between two points, by the same rule as the prompt:
- * {@link estimateTransferDistanceMeters} at {@link WALKING_SPEED_KMH}.
- * Only a comparison aid (is a stop on the way?), never a real route time.
+ * {@link estimateTransferDistanceMeters} at {@link WALKING_SPEED_KMH}, and
+ * {@link HILLY_WALK_FACTOR} more on hilly terrain. An estimate, not a real route time.
  */
-export function estimateWalkingMinutes(from: Coordinates, to: Coordinates): number {
+export function estimateWalkingMinutes(
+  from: Coordinates,
+  to: Coordinates,
+  terrain: Terrain = 'flat',
+): number {
   const kilometers =
     (calculateStraightLineMeters(from, to) * STREET_DETOUR_FACTOR) / METERS_PER_KILOMETER;
-  return Math.round((kilometers / WALKING_SPEED_KMH) * MINUTES_PER_HOUR);
+  return Math.round(
+    (kilometers / WALKING_SPEED_KMH) * MINUTES_PER_HOUR * WALK_FACTOR_BY_TERRAIN[terrain],
+  );
 }

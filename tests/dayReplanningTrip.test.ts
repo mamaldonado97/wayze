@@ -45,7 +45,8 @@ describe('buildDayScheduleInput', () => {
       '3-8',
       '3-9',
     ]);
-    expect(input.stops.at(-1)?.plannedStart).toBe(at('19:25'));
+    // 19:27: the walks to the Torre de Belém and to dinner take what the rule says, not the AI's.
+    expect(input.stops.at(-1)?.plannedStart).toBe(at('19:27'));
     // 21:45 flight, carry-on only: at the airport 90 minutes before.
     expect(input.latestStartByStopId).toEqual(new Map([['3-9', at('20:15')]]));
     expect(input.fixedStartByStopId.size).toBe(0);
@@ -154,7 +155,7 @@ describe('buildDayScheduleInput', () => {
       buildLastDay({ adjustments: [{ kind: 'delay', stopId: '3-8', minutes: 30 }] }),
     );
     expect(late.deficits).toEqual([]);
-    expect(late.margins).toEqual([{ anchorStopId: '3-9', minutes: 20 }]);
+    expect(late.margins).toEqual([{ anchorStopId: '3-9', minutes: 18 }]);
   });
 });
 

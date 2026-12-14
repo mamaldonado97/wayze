@@ -117,14 +117,15 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
 
   it('moves a meal back when the previous stop runs later than its time', () => {
     const plan = loadV4Plan();
-    // Saturday's lunch comes after the Praça do Comércio stop, which ends at 12:50 plus 5 min.
+    // Saturday's lunch comes after the Praça do Comércio stop, which ends at 12:50, and a 10 min
+    // walk: the AI's 5 min are short for the distance.
     const saturday = (plan.dias as JsonObject[])[1] ?? {};
     const lunch = (saturday.paradas as JsonObject[])[7] ?? {};
     lunch.hora_inicio = '12:30';
     const report = validate(plan);
     expect(report.issues).toEqual([]);
     const lunchStop = report.trip?.itinerary.find((stop) => stop.refId === 'R04');
-    expect(lunchStop?.startTime).toBe(12 * 60 + 55);
+    expect(lunchStop?.startTime).toBe(13 * 60);
   });
 
   it('accepts airports without coordinates', () => {

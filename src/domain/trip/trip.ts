@@ -14,6 +14,9 @@ export interface Coordinates {
 export type TravelMode = 'flight' | 'car';
 export type LuggageKind = 'carryOnOnly' | 'checkedBag';
 export type TripPace = 'relaxed' | 'normal' | 'active';
+
+/** Whether walking the destination means slopes and steps, which make every walk slower. */
+export type Terrain = 'flat' | 'hilly';
 export type PlaceCategory =
   | 'monument'
   | 'viewpoint'
@@ -108,6 +111,8 @@ export interface TripOverview {
   readonly accommodationCoordinates: Coordinates;
   readonly travel: TripTravel;
   readonly pace: TripPace;
+  /** `flat` when the AI did not say. */
+  readonly terrain: Terrain;
   readonly currency: string;
   readonly timeZone: string;
   readonly language: string;

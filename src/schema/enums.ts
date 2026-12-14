@@ -13,6 +13,7 @@ import type {
   TicketRecommendation,
   TransferMode,
   TransportKind,
+  Terrain,
   TravelMode,
   TripPace,
 } from '../domain/trip';
@@ -57,6 +58,11 @@ export const travelModeEnum = defineCsvEnum<TravelMode>({
 export const luggageEnum = defineCsvEnum<LuggageKind>({
   carryOnOnly: 'solo mano',
   checkedBag: 'maleta facturada',
+});
+
+export const terrainEnum = defineCsvEnum<Terrain>({
+  flat: 'llano',
+  hilly: 'cuestas',
 });
 
 export const tripPaceEnum = defineCsvEnum<TripPace>({

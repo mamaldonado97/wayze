@@ -70,8 +70,8 @@ describe('buildBookingPreviewView', () => {
       const { view, findRow } = preview([stopId]);
       expect(findRow(PASTEIS)).toBeUndefined();
       expect(view?.removedStops).toEqual([{ stopId, title: PASTEIS }]);
-      // What follows is back at its planned time.
-      expect(findRow(TORRE)).toMatchObject({ time: '16:55', previousTime: undefined });
+      // What follows is back at its planned time (the walk from the Padrão, 17 min by the rule).
+      expect(findRow(TORRE)).toMatchObject({ time: '17:02', previousTime: undefined });
     });
   });
 

@@ -55,6 +55,7 @@ export type {
   TripMeta,
   TripNotice,
   TripOverview,
+  Terrain,
   TripPace,
   TripTravel,
   VerifiedLocation,

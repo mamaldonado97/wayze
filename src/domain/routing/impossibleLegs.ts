@@ -1,4 +1,4 @@
-import type { Coordinates, TransferMode } from '../trip';
+import type { Coordinates, Terrain, TransferMode } from '../trip';
 import { calculateStraightLineMeters, estimateWalkingMinutes } from './walkingDistance';
 
 /** A leg as the plan has it. */
@@ -54,6 +54,27 @@ export function correctImpossibleWalk(
     minutes <= MAX_BELIEVABLE_WALK_MINUTES &&
     isImpossibleWalk(leg, calculateStraightLineMeters(from, to))
     ? { mode: 'walk', minutes }
+    : undefined;
+}
+
+/**
+ * The minutes a walk takes by the prompt's own rule (slopes included), when
+ * the plan's are fewer by {@link MIN_WALK_ERROR_MINUTES} or more: below that it
+ * may be how big a place is. `undefined` when the plan's minutes are enough,
+ * when it is a ride, or when the distance itself is not believable.
+ */
+export function estimateShortWalkMinutes(params: {
+  readonly leg: PlannedLeg;
+  readonly from: Coordinates;
+  readonly to: Coordinates;
+  readonly terrain: Terrain;
+}): number | undefined {
+  const { leg } = params;
+  const minutes = estimateWalkingMinutes(params.from, params.to, params.terrain);
+  return isOnFoot(leg) &&
+    minutes <= MAX_BELIEVABLE_WALK_MINUTES &&
+    minutes - leg.minutes >= MIN_WALK_ERROR_MINUTES
+    ? minutes
     : undefined;
 }
 

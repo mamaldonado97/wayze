@@ -17,6 +17,11 @@ export interface PlannedStopTiming {
    * previous stop runs later, the stop moves back instead of overlapping it.
    */
   readonly isFixedTimeFlexible?: boolean;
+  /**
+   * The stop must start by then (the departure, before the airport buffer),
+   * in minutes since the day's midnight: past 24:00 after midnight.
+   */
+  readonly latestStartTime?: number | undefined;
 }
 
 // A fixed time more than half a day before the running time is read as after midnight
@@ -52,17 +57,17 @@ function waitUntilOpen(earliestStart: number, stop: PlannedStopTiming): number {
     : Math.max(earliestStart, fittingInterval.startMinutes);
 }
 
-/**
- * Start time of every stop of a day. A stop with a fixed time starts then;
- * any other starts when the previous one ends plus its transfer, or when its
- * place opens if it would arrive earlier. A fixed time
- * earlier than that is kept as it is, so the chaining rule can report it.
- * The first stop needs a fixed time, since nothing comes before it.
- */
-export function scheduleDayStops(
+/** Where a stop falls on the day's running axis (past 24:00 after midnight). */
+interface LaidOutStop {
+  readonly axisStart: number;
+  /** When the previous stop and its transfer let it start; `undefined` for the first one. */
+  readonly earliestStart: number | undefined;
+}
+
+function layOutDay(
   stops: readonly PlannedStopTiming[],
-): Result<MinutesOfDay[], 'firstStopWithoutTime'> {
-  const startTimes: MinutesOfDay[] = [];
+): Result<LaidOutStop[], 'firstStopWithoutTime'> {
+  const laidOut: LaidOutStop[] = [];
   let earliestStart: number | undefined;
   for (const stop of stops) {
     let axisStart: number;
@@ -83,8 +88,51 @@ export function scheduleDayStops(
     } else {
       axisStart = waitUntilOpen(earliestStart, stop);
     }
-    startTimes.push(axisStart % MINUTES_PER_DAY);
+    laidOut.push({ axisStart, earliestStart });
     earliestStart = axisStart + stop.durationMinutes + stop.transferMinutes;
   }
-  return succeed(startTimes);
+  return succeed(laidOut);
+}
+
+/**
+ * Start time of every stop of a day. A stop with a fixed time starts then;
+ * any other starts when the previous one ends plus its transfer, or when its
+ * place opens if it would arrive earlier. A fixed time
+ * earlier than that is kept as it is, so the chaining rule can report it.
+ * The first stop needs a fixed time, since nothing comes before it.
+ */
+export function scheduleDayStops(
+  stops: readonly PlannedStopTiming[],
+): Result<MinutesOfDay[], 'firstStopWithoutTime'> {
+  const laidOut = layOutDay(stops);
+  return laidOut.ok
+    ? succeed(laidOut.value.map(({ axisStart }) => axisStart % MINUTES_PER_DAY))
+    : laidOut;
+}
+
+function measureLateStart(stop: PlannedStopTiming | undefined, laidOut: LaidOutStop): number {
+  const { axisStart, earliestStart } = laidOut;
+  const isFixed = stop?.fixedStartTime !== undefined && stop.isFixedTimeFlexible !== true;
+  const lateForFixedTime =
+    isFixed && earliestStart !== undefined ? Math.max(0, earliestStart - axisStart) : 0;
+  const latestStart = stop?.latestStartTime;
+  const lateForLatestStart = latestStart === undefined ? 0 : Math.max(0, axisStart - latestStart);
+  return lateForFixedTime + lateForLatestStart;
+}
+
+/**
+ * Minutes, in all, by which the day misses its times: the fixed ones that
+ * cannot move (a booking, an event; not a meal, which moves back) and the
+ * latest starts (the departure). 0 when every one is kept, or when the day
+ * cannot be laid out.
+ */
+export function measureMissedStartMinutes(stops: readonly PlannedStopTiming[]): number {
+  const laidOut = layOutDay(stops);
+  if (!laidOut.ok) {
+    return 0;
+  }
+  return laidOut.value.reduce(
+    (missedMinutes, entry, index) => missedMinutes + measureLateStart(stops[index], entry),
+    0,
+  );
 }

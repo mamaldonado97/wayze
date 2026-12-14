@@ -1,6 +1,7 @@
 import {
   buildGoogleMapsPlaceUrl,
   correctImpossibleWalk,
+  estimateShortWalkMinutes,
   estimateTransferDistanceMeters,
   type PlannedLeg,
 } from '../../domain/routing';
@@ -8,13 +9,18 @@ import {
   calculateSolarTimes,
   getWeekdayOfIsoDate,
   listIsoDatesBetween,
+  getMinutesSinceDate,
+  measureMissedStartMinutes,
   scheduleDayStops,
   MINUTES_PER_DAY,
   type IsoDate,
+  type LocalDateTime,
   type OpeningHoursByDate,
   type OpeningInterval,
+  type PlannedStopTiming,
 } from '../../domain/schedule';
 import {
+  getDepartureBufferMinutes,
   getRequiredAirportBufferMinutes,
   getTripBase,
   type Coordinates,
@@ -28,6 +34,7 @@ import {
   type TripBase,
   type TripNotice,
   type TripOverview,
+  type Terrain,
   type TravelMode,
   type TripTravel,
 } from '../../domain/trip';
@@ -166,6 +173,7 @@ function buildOverview(input: DerivationInput, accommodation: AccommodationLocat
     accommodationCoordinates: accommodation.coordinates,
     travel: buildTravel(input),
     pace: request.ritmo,
+    terrain: trip.terreno ?? 'flat',
     currency: trip.moneda,
     timeZone: trip.zona_horaria,
     language: trip.idioma,
@@ -305,6 +313,12 @@ function buildCoordinatesIndex(params: {
   ]);
 }
 
+/** The `salida` stop must start this long before the departure, at the latest. */
+interface DepartureDeadline {
+  readonly dateTime: LocalDateTime;
+  readonly bufferMinutes: number;
+}
+
 interface DayStopsContext {
   readonly travelMode: TravelMode;
   readonly day: ParsedPlanDay;
@@ -312,6 +326,8 @@ interface DayStopsContext {
   readonly dayNumber: number;
   readonly request: ParsedTripRequest;
   readonly keepsWrittenTimes: boolean;
+  readonly terrain: Terrain;
+  readonly departure: DepartureDeadline;
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
   readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
@@ -377,8 +393,11 @@ function estimateDistanceAfter(stopIndex: number, context: DayStopsContext): num
   return from === undefined || to === undefined ? 0 : estimateTransferDistanceMeters(from, to);
 }
 
-/** The walk after a stop, put right when the AI's minutes are impossible. */
-function findCorrectedWalk(stopIndex: number, context: DayStopsContext): PlannedLeg | undefined {
+/** Where the walk after a stop starts and ends, when the app can tell and may correct it. */
+function findWalkEnds(
+  stopIndex: number,
+  context: DayStopsContext,
+): { readonly from: Coordinates; readonly to: Coordinates } | undefined {
   const [stop, next] = context.day.paradas.slice(stopIndex, stopIndex + 2);
   if (stop === undefined || next === undefined || context.keepsWrittenTimes) {
     return undefined;
@@ -391,9 +410,20 @@ function findCorrectedWalk(stopIndex: number, context: DayStopsContext): Planned
   }
   const from = context.coordinatesById.get(fromId ?? '');
   const to = context.coordinatesById.get(toId ?? '');
-  return from === undefined || to === undefined
+  return from === undefined || to === undefined ? undefined : { from, to };
+}
+
+/** The walk after a stop, put right when the AI's minutes are impossible. */
+function findCorrectedWalk(stopIndex: number, context: DayStopsContext): PlannedLeg | undefined {
+  const stop = context.day.paradas[stopIndex];
+  const ends = findWalkEnds(stopIndex, context);
+  return stop === undefined || ends === undefined
     ? undefined
-    : correctImpossibleWalk({ mode: stop.traslado_modo, minutes: stop.traslado_min }, from, to);
+    : correctImpossibleWalk(
+        { mode: stop.traslado_modo, minutes: stop.traslado_min },
+        ends.from,
+        ends.to,
+      );
 }
 
 function buildTransfer(
@@ -412,18 +442,90 @@ function buildTransfer(
   };
 }
 
+function buildStopTimings(
+  transfers: readonly Transfer[],
+  context: DayStopsContext,
+): PlannedStopTiming[] {
+  return context.day.paradas.map((stop, stopIndex) => ({
+    fixedStartTime: getFixedStartTime(stop, context),
+    durationMinutes: stop.duracion_min,
+    transferMinutes: transfers[stopIndex]?.minutes ?? stop.traslado_min,
+    openingIntervals: getOpeningIntervals(stop, context),
+    isFixedTimeFlexible: stop.tipo === 'meal',
+    latestStartTime:
+      stop.tipo === 'departure'
+        ? getMinutesSinceDate(context.departure.dateTime, context.day.fecha) -
+          context.departure.bufferMinutes
+        : undefined,
+  }));
+}
+
+/**
+ * The longest walk, from `transfer.minutes` up to `minutes`, that reaches the
+ * fixed times of the day no later than the plan as it is.
+ */
+function findLongestFittingWalk(params: {
+  readonly transfers: readonly Transfer[];
+  readonly stopIndex: number;
+  readonly minutes: number;
+  readonly context: DayStopsContext;
+}): number {
+  const { transfers, stopIndex, context } = params;
+  const planned = transfers[stopIndex]?.minutes ?? 0;
+  const missedMinutesNow = measureMissedStartMinutes(buildStopTimings(transfers, context));
+  for (let candidate = params.minutes; candidate > planned; candidate -= 1) {
+    const withCandidate = transfers.map((transfer, index) =>
+      index === stopIndex ? { ...transfer, minutes: candidate } : transfer,
+    );
+    if (measureMissedStartMinutes(buildStopTimings(withCandidate, context)) <= missedMinutesNow) {
+      return candidate;
+    }
+  }
+  return planned;
+}
+
+/**
+ * The walks the AI made shorter than the prompt's rule (slopes included),
+ * lengthened in order, each as far as the next fixed times allow: a booking
+ * or an event the plan reaches is never made unreachable by the app's guess.
+ */
+function lengthenShortWalks(transfers: readonly Transfer[], context: DayStopsContext): Transfer[] {
+  return context.day.paradas.reduce<Transfer[]>(
+    (lengthened, _stop, stopIndex) => {
+      const transfer = lengthened[stopIndex];
+      const ends = findWalkEnds(stopIndex, context);
+      const minutes =
+        transfer === undefined || transfer.isEstimated || ends === undefined
+          ? undefined
+          : estimateShortWalkMinutes({ leg: transfer, ...ends, terrain: context.terrain });
+      if (transfer === undefined || minutes === undefined) {
+        return lengthened;
+      }
+      const fitting = findLongestFittingWalk({
+        transfers: lengthened,
+        stopIndex,
+        minutes,
+        context,
+      });
+      return fitting === transfer.minutes
+        ? lengthened
+        : lengthened.map((leg, index) =>
+            index === stopIndex
+              ? { ...leg, mode: 'walk', minutes: fitting, isEstimated: true }
+              : leg,
+          );
+    },
+    [...transfers],
+  );
+}
+
 function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DayStartTimeMissing> {
   const stops = context.day.paradas;
-  const transfers = stops.map((stop, stopIndex) => buildTransfer(stop, stopIndex, context));
-  const schedule = scheduleDayStops(
-    stops.map((stop, stopIndex) => ({
-      fixedStartTime: getFixedStartTime(stop, context),
-      durationMinutes: stop.duracion_min,
-      transferMinutes: transfers[stopIndex]?.minutes ?? stop.traslado_min,
-      openingIntervals: getOpeningIntervals(stop, context),
-      isFixedTimeFlexible: stop.tipo === 'meal',
-    })),
+  const transfers = lengthenShortWalks(
+    stops.map((stop, stopIndex) => buildTransfer(stop, stopIndex, context)),
+    context,
   );
+  const schedule = scheduleDayStops(buildStopTimings(transfers, context));
   if (!schedule.ok) {
     return fail({
       kind: 'dayStartTimeMissing',
@@ -475,6 +577,8 @@ function getDayNumber(tripDates: readonly IsoDate[], date: IsoDate, fallbackInde
 function buildItinerary(params: {
   readonly input: DerivationInput;
   readonly travelMode: TravelMode;
+  readonly terrain: Terrain;
+  readonly departure: DepartureDeadline;
   readonly sortedDays: readonly IndexedDay[];
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
   readonly isBaseApproximate: boolean;
@@ -493,6 +597,8 @@ function buildItinerary(params: {
       dayNumber: getDayNumber(tripDates, day.fecha, sortedIndex),
       request,
       keepsWrittenTimes,
+      terrain: params.terrain,
+      departure: params.departure,
       coordinatesById: params.coordinatesById,
       isBaseApproximate: params.isBaseApproximate,
       openingHoursById: params.openingHoursById,
@@ -622,6 +728,11 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
   const itinerary = buildItinerary({
     input,
     travelMode: overview.travel.mode,
+    terrain: overview.terrain,
+    departure: {
+      dateTime: overview.travel.departure.dateTime,
+      bufferMinutes: getDepartureBufferMinutes(overview.travel),
+    },
     sortedDays,
     coordinatesById: buildCoordinatesIndex({ plan, accommodation, places, restaurants }),
     isBaseApproximate: accommodation.isApproximate,

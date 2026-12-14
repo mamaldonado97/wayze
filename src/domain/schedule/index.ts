@@ -1,4 +1,8 @@
-export { scheduleDayStops, type PlannedStopTiming } from './dayScheduling';
+export {
+  measureMissedStartMinutes,
+  scheduleDayStops,
+  type PlannedStopTiming,
+} from './dayScheduling';
 export {
   buildDayTimeline,
   LATEST_AFTER_MIDNIGHT_MINUTES,

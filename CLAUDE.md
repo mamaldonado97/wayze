@@ -62,6 +62,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 
 - La IA responde en JSON. Los contratos están en `src/schema/v4/` (`defineJsonRecord`): `requestContract` (el formulario), `planContract` (la respuesta al prompt del viaje) y `guideContract` (la guía opcional).
 - La IA solo escribe lo que hay que investigar o decidir. Todo lo calculable (horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, antelación del aeropuerto…) lo calcula `deriveTrip` al leer el viaje, con funciones puras de `domain/`. No añadas al contrato campos que la app pueda calcular.
+- Los tramos a pie más cortos que la regla del prompt (con `terreno` `cuestas`, un 25 % más) los alarga `deriveTrip`, pero solo hasta donde lo permitan las horas fijas y la salida ([ADR 0019](docs/adr/0019-walking-times.md)).
 - La lectura es tolerante (`jsonFormats.ts`): mayúsculas y acentos en las enumeraciones, `"si"` o `true`, coma decimal, campos omitidos… Lo que se puede arreglar sin preguntar a la IA no es un error.
 - Cada columna es `required`, `optional` o `unverifiable` (puede ir vacía solo si está en `campos_sin_verificar`).
 - Las incidencias llevan `path` (la ruta en el JSON). Las reglas de negocio trabajan sobre el `Trip` del dominio y se localizan con el `RowPathIndex` de `deriveTrip`.

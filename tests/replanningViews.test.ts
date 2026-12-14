@@ -88,7 +88,7 @@ describe('the replanning views', () => {
       today: undefined,
     });
     expect(late).toMatchObject({
-      title: 'No llegáis a la salida al aeropuerto: faltan 47 min.',
+      title: 'No llegáis a la salida al aeropuerto: faltan 59 min.',
       adjustLink: `/viaje/trip/dia/${LAST_DAY}/ajustar?retraso=0`,
     });
     expect(
@@ -114,7 +114,7 @@ describe('the replanning views', () => {
     expect(deficitAt('14:30')).toBeUndefined();
     expect(deficitAt('16:00')).toEqual({
       warning:
-        'Con esta hora no llegáis a la salida al aeropuerto: faltan 47 min. Al ajustar el itinerario eliges qué ver de paso o saltar.',
+        'Con esta hora no llegáis a la salida al aeropuerto: faltan 59 min. Al ajustar el itinerario eliges qué ver de paso o saltar.',
       adjustLink: `/viaje/trip/dia/${LAST_DAY}/ajustar?retraso=0`,
     });
     expect(deficitAt('16:')).toBeUndefined();

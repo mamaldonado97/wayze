@@ -31,6 +31,7 @@ exports[`the prompt for a trip by car > is fixed by a snapshot, so any change to
 ## HORARIO DE CADA DÍA
 Con ritmo activo, el día empieza entre las 09:00 y las 09:30, con 8-12 paradas, y termina tras la cena o un evento nocturno.
 Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hora del atardecer (miradores y paseos antes de anochecer, lo iluminado después), a una llegada tardía la noche anterior y a la hora de salida. No pases de unas 13 h de actividad al día.
+Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada.
 
 ## DURACIONES
 - Visitas: el tiempo real, con las colas y el control de seguridad.
@@ -42,7 +43,7 @@ Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hor
 - A pie si son 20 min o menos; hasta 30 si el paseo tiene interés propio o el transporte público ahorra menos de 10 min.
 - En los demás casos, transporte público. Cuenta la espera media, los transbordos (+5 min cada uno) y los tramos a pie.
 - Taxi/VTC si el transporte público está cerrado o pasa poco a esa hora, si ahorra 20 min o más, o cuando el margen es justo.
-- Si no tienes la ruta real, calcula el tiempo a pie con la distancia en línea recta × 1,35 a 4,5 km/h, y un 25 % más si hay cuestas fuertes o escaleras. En taxi/VTC cuenta el tráfico de esa hora y 5 min de espera.
+- A pie, nunca menos que la distancia en línea recta × 1,35 a 4,5 km/h, y un 25 % más en todos los tramos si terreno es "cuestas"; si la ruta real es más larga, usa la real. La app alarga los tramos a pie más cortos. En taxi/VTC cuenta el tráfico de esa hora y 5 min de espera.
 - Comprueba recorridos, horarios y desvíos vigentes (obras, líneas suspendidas).
 
 ## INVESTIGACIÓN (con búsquedas web actuales)
@@ -71,6 +72,7 @@ viaje: un objeto con
   - moneda: un código de moneda ISO 4217 de tres letras, por ejemplo EUR
   - zona_horaria: una zona horaria IANA, por ejemplo Europe/Lisbon
   - idioma: un texto — idioma local
+  - terreno [opcional]: uno de: llano, cuestas — "cuestas" si recorrer a pie el centro y los barrios del viaje supone cuestas fuertes o escaleras (Lisboa, Oporto); si no, "llano"
   - aloj_lat [opcional]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — coordenadas del alojamiento; si la dirección no basta para situarlo, omítelas (no las inventes)
   - aloj_lng [opcional]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - notas [opcional]: un texto

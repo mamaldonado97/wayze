@@ -12,6 +12,7 @@ import {
 } from '../../../../domain/trip';
 import {
   buildCoordinatesQuery,
+  HILLY_WALK_FACTOR,
   STREET_DETOUR_FACTOR,
   WALKING_SPEED_KMH,
 } from '../../../../domain/routing';
@@ -166,6 +167,9 @@ function describeDurations(travelMode: TravelMode): string[] {
   ];
 }
 
+const PERCENT = 100;
+const HILLY_WALK_EXTRA_PERCENT = Math.round((HILLY_WALK_FACTOR - 1) * PERCENT);
+
 // In the prompt's Spanish, decimals take a comma.
 function formatDecimal(value: number): string {
   return String(value).replace('.', ',');
@@ -182,6 +186,7 @@ function describeRules(request: TripRequest): string {
     '## HORARIO DE CADA DÍA',
     `Con ritmo ${tripPaceEnum.format.serialize(request.pace)}, el día ${DAILY_SCHEDULE_BY_PACE[request.pace]}.`,
     `Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hora del atardecer (miradores y paseos antes de anochecer, lo iluminado después), a una llegada tardía la noche anterior y ${DEPARTURE_FOR_SCHEDULE[request.travel.mode]}. No pases de unas 13 h de actividad al día.`,
+    'Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada.',
     '',
     ...describeDurations(request.travel.mode),
     '',
@@ -189,7 +194,7 @@ function describeRules(request: TripRequest): string {
     '- A pie si son 20 min o menos; hasta 30 si el paseo tiene interés propio o el transporte público ahorra menos de 10 min.',
     '- En los demás casos, transporte público. Cuenta la espera media, los transbordos (+5 min cada uno) y los tramos a pie.',
     `- Taxi/VTC si el transporte público está cerrado o pasa poco a esa hora, si ahorra 20 min o más, ${TAXI_AIRPORT_CASE[request.travel.mode]}cuando el margen es justo.`,
-    `- Si no tienes la ruta real, calcula el tiempo a pie con la distancia en línea recta × ${formatDecimal(STREET_DETOUR_FACTOR)} a ${formatDecimal(WALKING_SPEED_KMH)} km/h, y un 25 % más si hay cuestas fuertes o escaleras. En taxi/VTC cuenta el tráfico de esa hora y 5 min de espera.`,
+    `- A pie, nunca menos que la distancia en línea recta × ${formatDecimal(STREET_DETOUR_FACTOR)} a ${formatDecimal(WALKING_SPEED_KMH)} km/h, y un ${String(HILLY_WALK_EXTRA_PERCENT)} % más en todos los tramos si terreno es "cuestas"; si la ruta real es más larga, usa la real. La app alarga los tramos a pie más cortos. En taxi/VTC cuenta el tráfico de esa hora y 5 min de espera.`,
     '- Comprueba recorridos, horarios y desvíos vigentes (obras, líneas suspendidas).',
   ].join('\n');
 }

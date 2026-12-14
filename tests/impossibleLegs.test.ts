@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildTripDocumentText, parseStoredTrip, validatePlanValue } from '../src/features/import';
-import { correctImpossibleWalk, isImpossibleLeg } from '../src/domain/routing';
-import type { TransferMode } from '../src/domain/trip';
+import {
+  correctImpossibleWalk,
+  estimateShortWalkMinutes,
+  isImpossibleLeg,
+} from '../src/domain/routing';
+import type { Terrain, TransferMode } from '../src/domain/trip';
 import {
   loadV4Plan,
   loadV4Request,
@@ -28,6 +32,35 @@ describe('correctImpossibleWalk', () => {
     expect(correct('walk', 1, 400)).toBeUndefined();
     expect(correct('taxi', 1, 1000)).toBeUndefined();
     expect(correct('walk', 5, 20_000)).toBeUndefined();
+  });
+});
+
+describe('estimateShortWalkMinutes', () => {
+  const estimate = (
+    leg: { readonly mode: TransferMode; readonly minutes: number },
+    meters: number,
+    terrain: Terrain = 'flat',
+  ) => estimateShortWalkMinutes({ leg, from: start, to: metersAway(meters), terrain });
+
+  it('gives the minutes of the rule for a walk 5 minutes or more shorter', () => {
+    // A kilometre: 1.35 km of streets at 4.5 km/h, 18 min.
+    expect(estimate({ mode: 'walk', minutes: 10 }, 1000)).toBe(18);
+    expect(estimate({ mode: 'none', minutes: 10 }, 1000)).toBe(18);
+    expect(estimate({ mode: 'walk', minutes: 15 }, 1000)).toBeUndefined();
+    expect(estimate({ mode: 'walk', minutes: 25 }, 1000)).toBeUndefined();
+  });
+
+  it('adds a quarter on a hilly terrain', () => {
+    // 18 min on the flat, 22 with the slopes.
+    expect(estimate({ mode: 'walk', minutes: 17 }, 1000)).toBeUndefined();
+    expect(estimate({ mode: 'walk', minutes: 17 }, 1000, 'hilly')).toBe(22);
+  });
+
+  it('leaves a short one, a ride, and one too long to be meant', () => {
+    // 300 m: 5 min by the rule, and the place may be big.
+    expect(estimate({ mode: 'walk', minutes: 1 }, 300)).toBeUndefined();
+    expect(estimate({ mode: 'taxi', minutes: 1 }, 1000)).toBeUndefined();
+    expect(estimate({ mode: 'walk', minutes: 5 }, 20_000)).toBeUndefined();
   });
 });
 

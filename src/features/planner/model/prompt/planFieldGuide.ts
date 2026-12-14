@@ -81,6 +81,8 @@ const documentTrip = (options: PlanStructureOptions) =>
     hints: {
       pais: 'país del destino',
       idioma: 'idioma local',
+      terreno:
+        '"cuestas" si recorrer a pie el centro y los barrios del viaje supone cuestas fuertes o escaleras (Lisboa, Oporto); si no, "llano"',
       aloj_lat: BASE_COORDINATES_HINT[options.base],
       llegada_terminal:
         'la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso',

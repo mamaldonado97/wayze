@@ -4,11 +4,17 @@ export {
   doesGoogleMapsUrlMatchCoordinates,
   parseGoogleMapsPlaceUrl,
 } from './googleMapsUrls';
-export { correctImpossibleWalk, isImpossibleLeg, type PlannedLeg } from './impossibleLegs';
+export {
+  correctImpossibleWalk,
+  estimateShortWalkMinutes,
+  isImpossibleLeg,
+  type PlannedLeg,
+} from './impossibleLegs';
 export {
   calculateStraightLineMeters,
   estimateTransferDistanceMeters,
   estimateWalkingMinutes,
+  HILLY_WALK_FACTOR,
   STREET_DETOUR_FACTOR,
   WALKING_SPEED_KMH,
 } from './walkingDistance';

@@ -8,6 +8,7 @@ import {
   priceRangeEnum,
   reservationPolicyEnum,
   stopKindEnum,
+  terrainEnum,
   ticketRecommendationEnum,
   transferModeEnum,
   transportKindEnum,
@@ -63,6 +64,8 @@ export const planTripRecord = defineJsonRecord({
   moneda: requiredField(jsonCurrencyFormat),
   zona_horaria: requiredField(jsonTimeZoneFormat),
   idioma: requiredField(jsonTextFormat),
+  // Optional: plans from before it read as flat, and a missing one is no reason to ask the AI again.
+  terreno: optionalField(createJsonEnumFormat(terrainEnum)),
   // Optional: with a vague address the AI cannot place it, and it should not guess.
   aloj_lat: optionalField(jsonLatitudeFormat),
   aloj_lng: optionalField(jsonLongitudeFormat),
