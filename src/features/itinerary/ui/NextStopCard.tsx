@@ -27,6 +27,9 @@ export function NextStopCard({ view, ref, onReportDelay }: NextStopCardProps) {
         </span>
         <strong className={styles.nextTitle}>{view.title}</strong>
         {view.leaveHint !== undefined && <span className={styles.leaveHint}>{view.leaveHint}</span>}
+        {view.behindHint !== undefined && (
+          <span className={styles.behindHint}>{view.behindHint}</span>
+        )}
       </span>
       {/* Decorative: the card already says everything in text. */}
       <img className={styles.mascot} src={MASCOT_URL} alt="" width={64} height={64} />

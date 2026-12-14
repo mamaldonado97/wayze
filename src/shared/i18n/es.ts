@@ -426,6 +426,7 @@ export const es = {
     nowLabel: (time: string) => `Ahora · ${time}`,
     leaveAt: (time: string, duration: string) => `Sal a las ${time} · ${duration} de trayecto`,
     leaveNow: (duration: string) => `Sal ya · ${duration} de trayecto`,
+    behindPlan: (duration: string) => `Vais ${duration} por detrás del plan`,
     nowBadge: 'Ahora',
     /** Read out on the stop the travellers are heading to, where the line «ahora» is drawn. */
     upcomingMarker: 'Vais hacia aquí',

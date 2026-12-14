@@ -50,10 +50,11 @@ function findIndexByTicks(params: {
 
 /**
  * The stop the travellers are at or heading to, by the destination's clock and
- * the stops this person ticked off. The ticks win when they say the
- * travellers are ahead, and also when they are behind by no more than one
- * stop (running late, still at it). Further behind, a tick was most likely
- * forgotten, and the clock wins. `undefined` once every stop is over or ticked.
+ * the stops this person ticked off. Once a stop of the clock's day is ticked,
+ * the ticks win however far behind the clock they are: running late without
+ * telling the app is normal, and a forgotten tick costs one tap to fix. Only
+ * a new day starts again from the clock, so yesterday's forgotten ticks do not
+ * hold the travellers back. `undefined` once every stop is over or ticked.
  */
 export function getItineraryFocus(params: {
   readonly trip: Trip;
@@ -74,7 +75,7 @@ export function getItineraryFocus(params: {
     lastDayNumber: clockEntry.stop.dayNumber,
     nowMinutes,
   });
-  const focusIndex = chooseFocusIndex({ entries, clockIndex, ticksIndex, nowMinutes });
+  const focusIndex = chooseFocusIndex({ entries, clockIndex, ticksIndex });
   const focusEntry = entries[focusIndex];
   if (focusEntry === undefined) {
     return undefined;
@@ -90,9 +91,8 @@ function chooseFocusIndex(params: {
   readonly entries: readonly StopTimesSinceTripStart[];
   readonly clockIndex: number;
   readonly ticksIndex: number | undefined;
-  readonly nowMinutes: number;
 }): number {
-  const { entries, clockIndex, ticksIndex, nowMinutes } = params;
+  const { entries, clockIndex, ticksIndex } = params;
   if (ticksIndex === undefined) {
     return clockIndex;
   }
@@ -100,7 +100,7 @@ function chooseFocusIndex(params: {
   if (ticksIndex === -1 || ticksIndex >= clockIndex) {
     return ticksIndex;
   }
-  const afterTicked = entries[ticksIndex + 1];
-  const isBehindByOneStopAtMost = afterTicked === undefined || afterTicked.endMinutes > nowMinutes;
-  return isBehindByOneStopAtMost ? ticksIndex : clockIndex;
+  const isTicksDayOver =
+    entries[ticksIndex]?.stop.dayNumber !== entries[clockIndex]?.stop.dayNumber;
+  return isTicksDayOver ? clockIndex : ticksIndex;
 }

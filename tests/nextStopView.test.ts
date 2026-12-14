@@ -79,3 +79,34 @@ describe('a next stop just after midnight', () => {
     expect(view?.leaveHint).toBe('Sal a las 23:55 · 15 min de trayecto');
   });
 });
+
+describe('the line saying how far behind the plan the travellers are', () => {
+  const LAST_DAY = '2026-12-13' as IsoDate;
+
+  function viewOnLastDayAt(lisbonTime: string, visitedStopIds: readonly string[]) {
+    const now = atLisbonTime(`${LAST_DAY}T${lisbonTime}`);
+    return buildNextStopView({
+      trip: lisbon,
+      tripId: 'trip',
+      date: LAST_DAY,
+      now,
+      focus: getItineraryFocus({ trip: lisbon, now, visitedStopIds }),
+      mealSelections: {},
+    });
+  }
+
+  const breakfastIds = lisbon.itinerary
+    .filter((stop) => stop.date === LAST_DAY && stop.title === 'Desayuno')
+    .map(getStopId);
+
+  it('is left out while the travellers are on time', () => {
+    expect(viewOnLastDayAt('11:30', breakfastIds)?.behindHint).toBeUndefined();
+  });
+
+  it('says how late leaving now reaches the next stop, when still at a stop long over', () => {
+    const view = viewOnLastDayAt('14:30', breakfastIds);
+    expect(view?.title).toBe('Comida en Belém');
+    // The tram leaves LX Factory for a 12:15 lunch at 12:00.
+    expect(view?.behindHint).toBe('Vais 2 h 30 min por detrás del plan');
+  });
+});

@@ -111,6 +111,12 @@
   font-weight: 600;
 }
 
+/* «Vais 40 min por detrás del plan»: information, not an alarm; «Voy tarde» is right below. */
+.behindHint {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 /* The «Siguiente» card, compact, just above the bottom navigation (60 px), so nothing shows between them. */
 .nextBar {
   position: fixed;

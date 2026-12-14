@@ -55,10 +55,15 @@ describe('getItineraryFocus', () => {
     expect(focus?.followingStop?.title).toBe('Comida en Belém');
   });
 
-  it('follows the clock again when the ticks lag further: one was forgotten', () => {
-    expect(focusAt(`${LAST_DAY}T14:30`, tickUpTo('Desayuno'))?.stop.title).toBe(
-      'Mosteiro dos Jerónimos',
-    );
+  it('stays where the ticks are however far behind the clock, all day long', () => {
+    const focus = focusAt(`${LAST_DAY}T14:30`, tickUpTo('Desayuno'));
+    expect(focus?.stop.title).toBe('LX Factory');
+    expect(focus?.followingStop?.title).toBe('Comida en Belém');
+  });
+
+  it('starts a new day from the clock, whatever was left unticked the day before', () => {
+    const ticks = tickUpTo('Chiado', '2026-12-12');
+    expect(focusAt(`${LAST_DAY}T11:30`, ticks)?.stop.title).toBe('LX Factory');
   });
 
   it('moves ahead of the clock when the travellers are', () => {

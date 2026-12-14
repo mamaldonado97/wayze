@@ -1,3 +1,4 @@
+import { DELAY_STEP_MINUTES } from '../../../domain/replanning';
 import { formatTimeOfDay, MINUTES_PER_DAY, type IsoDate } from '../../../domain/schedule';
 import {
   getMinutesUntilStopToday,
@@ -23,7 +24,12 @@ export interface NextStopView {
   readonly directionsUrl: string | undefined;
   /** "Sal a las 12:00 · 15 min de trayecto", when there is a leg to it today. */
   readonly leaveHint: string | undefined;
+  /** "Vais 40 min por detrás del plan", when leaving now reaches the stop that late. */
+  readonly behindHint: string | undefined;
 }
+
+/** Below this, being behind is the plan's slack, not worth a line on the card. */
+const BEHIND_PLAN_HINT_MINUTES = 15;
 
 function getStopLink(tripId: string, stop: ItineraryStop): string | undefined {
   if (stop.kind === 'activity') {
@@ -56,6 +62,29 @@ function describeLeaveTime(params: {
 }
 
 /**
+ * How late the travellers reach `stop` if they set off now, rounded to
+ * {@link DELAY_STEP_MINUTES}: the ticks keep the card on the stop they are
+ * at however late they run, so the card says so instead of moving on.
+ */
+function describeBehindPlan(params: {
+  readonly trip: Trip;
+  readonly stop: ItineraryStop;
+  readonly now: Date;
+}): string | undefined {
+  const { trip, stop } = params;
+  const minutesUntilStop = getMinutesUntilStopToday(trip, stop, params.now);
+  if (minutesUntilStop === undefined) {
+    return undefined;
+  }
+  const legMinutes = findStopBefore(trip, stop)?.transferToNext.minutes ?? 0;
+  const lateMinutes =
+    Math.round((legMinutes - minutesUntilStop) / DELAY_STEP_MINUTES) * DELAY_STEP_MINUTES;
+  return lateMinutes >= BEHIND_PLAN_HINT_MINUTES
+    ? es.day.behindPlan(formatDuration(lateMinutes))
+    : undefined;
+}
+
+/**
  * What the «Siguiente» card shows. While the travellers are at a stop, the
  * card already points to the one after it, where «Cómo llegar» is useful
  * (the timeline marks the current one «Ahora»); on the last stop of the
@@ -78,15 +107,12 @@ export function buildNextStopView(params: {
   const isGoingOn = followingStop !== undefined;
   const stop = followingStop ?? focus.stop;
   const time = formatTimeOfDay(stop.startTime);
+  const isAtLastStop = focus.isUnderWay && !isGoingOn;
   return {
     stopId: getStopId(stop),
-    label:
-      focus.isUnderWay && !isGoingOn
-        ? es.day.nowLabel(time)
-        : es.day.nextLabel(
-            time,
-            stop.date === params.date ? undefined : formatShortDate(stop.date),
-          ),
+    label: isAtLastStop
+      ? es.day.nowLabel(time)
+      : es.day.nextLabel(time, stop.date === params.date ? undefined : formatShortDate(stop.date)),
     title: stop.title,
     link: getStopLink(params.tripId, stop),
     directionsUrl: buildNextStopDirectionsUrl({
@@ -96,5 +122,6 @@ export function buildNextStopView(params: {
       now,
     }),
     leaveHint: describeLeaveTime({ trip, stop, now }),
+    behindHint: isAtLastStop ? undefined : describeBehindPlan({ trip, stop, now }),
   };
 }
