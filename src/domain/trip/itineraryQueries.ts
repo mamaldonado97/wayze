@@ -199,6 +199,24 @@ export function getTripToday(trip: Trip, now: Date): IsoDate {
   return getLocalDateTimeInZone(now, trip.overview.timeZone).date;
 }
 
+/**
+ * Whether every stop of the day has ended by the destination's clock: there
+ * is nothing left to adjust. A day that runs past midnight is over only when
+ * its last stop is; a day with no stops, once its date has passed.
+ */
+export function isDayOver(params: {
+  readonly trip: Trip;
+  readonly date: IsoDate;
+  readonly now: Date;
+}): boolean {
+  const { trip, date, now } = params;
+  const dayEntries = listStopTimesSinceTripStart(trip).filter((entry) => entry.stop.date === date);
+  const lastEntry = dayEntries.at(-1);
+  return lastEntry === undefined
+    ? getTripToday(trip, now) > date
+    : lastEntry.endMinutes <= getMinutesSinceTripStart(trip, now);
+}
+
 /** Today in the destination's calendar, or `undefined` before and after the trip. */
 export function getTodayDuringTrip(trip: Trip, now: Date): IsoDate | undefined {
   const today = getTripToday(trip, now);

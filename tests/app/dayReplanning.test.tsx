@@ -393,4 +393,16 @@ describe('a day that no longer reaches a fixed time', () => {
     expect(await screen.findByRole('heading', { name: 'Ajustar itinerario' })).toBeInTheDocument();
     expect(screen.getAllByText('Por las horas fijas del día').length).toBeGreaterThan(0);
   });
+
+  it('stops warning once the day is over: nothing is left to adjust', async () => {
+    const { app, editor } = await openJeronimosEditor();
+    fireEvent.change(editor.getByLabelText('Hora'), { target: { value: '16:00' } });
+    fireEvent.click(editor.getByRole('button', { name: 'Ajustar itinerario' }));
+    await screen.findByRole('heading', { name: 'Ajustar itinerario' });
+
+    vi.setSystemTime(atLisbonTime('2026-12-14T10:00'));
+    await app.router.navigate(routes.day(app.tripId, LAST_DAY));
+    await screen.findByRole('list', { name: 'Paradas del día' });
+    expect(screen.queryByRole('region', { name: /^No llegáis/ })).not.toBeInTheDocument();
+  });
 });

@@ -7,6 +7,7 @@ import {
   getFocusDate,
   getItineraryFocus,
   getTodayDuringTrip,
+  isDayOver,
   listStopsChangedByVisit,
 } from '../../../domain/trip';
 import {
@@ -128,8 +129,10 @@ function TripDay({
     decisions: currentTrip,
     today: isToday ? { now, visitedStopIds } : undefined,
   };
-  const deficitView = buildDayDeficitView(warningParams);
-  const closureWarnings = buildDayClosureWarnings(warningParams);
+  // A day that is over has nothing left to adjust: its warnings would only alarm.
+  const isOver = isDayOver({ trip, date, now });
+  const deficitView = isOver ? undefined : buildDayDeficitView(warningParams);
+  const closureWarnings = isOver ? [] : buildDayClosureWarnings(warningParams);
   return (
     <div className={styles.screen}>
       <ScreenHeader

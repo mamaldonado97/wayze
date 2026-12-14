@@ -22,6 +22,7 @@ export {
   getStopPlaceQuery,
   getStopsOfDate,
   isAirportStop,
+  isDayOver,
   type MealSelections,
 } from './itineraryQueries';
 export type {

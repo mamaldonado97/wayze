@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { getItineraryFocus, getStopId, listStopsChangedByVisit } from '../src/domain/trip';
+import {
+  getItineraryFocus,
+  getStopId,
+  isDayOver,
+  listStopsChangedByVisit,
+} from '../src/domain/trip';
+import type { IsoDate } from '../src/domain/schedule';
 import { atLisbonTime, loadLisbonTrip } from './fixtures/lisbonTrip';
 
 const trip = loadLisbonTrip();
@@ -115,5 +121,23 @@ describe('getItineraryFocus', () => {
 
   it('is undefined after the trip', () => {
     expect(focusAt('2026-12-14T12:00')).toBeUndefined();
+  });
+});
+
+describe('isDayOver', () => {
+  const isOverAt = (date: string, lisbonTime: string) =>
+    isDayOver({ trip, date: date as IsoDate, now: atLisbonTime(lisbonTime) });
+
+  it('ends a day with its last stop, even past midnight', () => {
+    // The first day lands at 23:55 and reaches the accommodation at 00:35.
+    expect(isOverAt('2026-12-11', '2026-12-12T00:20')).toBe(false);
+    expect(isOverAt('2026-12-11', '2026-12-12T02:00')).toBe(true);
+    expect(isOverAt(LAST_DAY, `${LAST_DAY}T18:00`)).toBe(false);
+    expect(isOverAt(LAST_DAY, '2026-12-14T10:00')).toBe(true);
+  });
+
+  it('ends a day without stops when its date has passed', () => {
+    expect(isOverAt('2026-12-10', '2026-12-10T23:00')).toBe(false);
+    expect(isOverAt('2026-12-10', '2026-12-11T00:10')).toBe(true);
   });
 });
