@@ -38,6 +38,14 @@ function findBreakfastStopId(): string {
   return getStopId(breakfast);
 }
 
+async function openTripOptions() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Opciones del viaje a Lisboa' }));
+}
+
+async function openAccountMenu() {
+  fireEvent.click(await screen.findByRole('button', { name: /^Tu cuenta: / }));
+}
+
 async function saveDeviceTrip(database: EasyTravelDatabase) {
   const device = createTripRepository({ database, parseTrip });
   const saved = await device.saveTrip(lisbonText);
@@ -54,7 +62,7 @@ describe('trips in the account', () => {
 
     expect([...cloud.trips.values()].map((trip) => trip.ownerEmail)).toEqual([ANA.email]);
     fireEvent.click(screen.getAllByRole('link', { name: 'Volver' })[0] as HTMLElement);
-    expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
+    expect(await screen.findByRole('article')).toHaveTextContent('Lisboa');
   });
 
   it('shows each account only its own trips and those shared with it', async () => {
@@ -62,20 +70,17 @@ describe('trips in the account', () => {
     cloud.addTrip('ana-trip', newCloudTrip(ANA, lisbonText));
     const { services, session } = signedInAs(LUIS, cloud);
     renderApp('/', { accountServices: services });
-    expect(
-      await screen.findByText('Todavía no tienes viajes. Planifica el primero para empezar.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¿Adónde vamos?' })).toBeInTheDocument();
 
     cloud.changeElsewhere('ana-trip', (trip) => trip.members.set(LUIS.email, 'reader'));
     act(() => {
       session.setState({ status: 'signedIn', user: ANA });
     });
-    expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
+    expect(await screen.findByRole('article')).toHaveTextContent('Lisboa');
     act(() => {
       session.setState({ status: 'signedIn', user: LUIS });
     });
     expect(await screen.findByText('Compartido contigo')).toBeInTheDocument();
-    expect(screen.queryByText('En tu cuenta')).not.toBeInTheDocument();
   });
 
   it('lets someone leave a trip shared with them, which stays with its owner', async () => {
@@ -86,9 +91,10 @@ describe('trips in the account', () => {
     const { services } = signedInAs(LUIS, cloud);
     renderApp('/', { accountServices: services });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Dejar el viaje a Lisboa' }));
+    await openTripOptions();
+    fireEvent.click(screen.getByRole('button', { name: 'Dejar el viaje a Lisboa' }));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('quien lo compartió'));
-    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¿Adónde vamos?' })).toBeInTheDocument();
     expect(cloud.trips.has('ana-trip')).toBe(true);
     expect(cloud.trips.get('ana-trip')?.members.has(LUIS.email)).toBe(false);
   });
@@ -145,7 +151,8 @@ describe('changes that cannot be saved', () => {
     const { dependencies } = renderApp('/', { database });
     vi.spyOn(dependencies.tripRepository, 'deleteTrip').mockRejectedValue(new Error('no space'));
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    fireEvent.click(await screen.findByRole('button', { name: 'Borrar el viaje a Lisboa' }));
+    await openTripOptions();
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar el viaje a Lisboa' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido guardar');
     expect(await dependencies.tripRepository.getTrip(tripId)).toBeDefined();
   });
@@ -156,7 +163,8 @@ describe('changes that cannot be saved', () => {
     const { services, session } = signedInAs(ANA, cloud);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderApp('/', { accountServices: services });
-    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await openAccountMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     await waitFor(() => {
       expect(confirm).toHaveBeenCalledWith(expect.stringContaining('se perderán'));
     });
@@ -174,7 +182,8 @@ describe('changes that cannot be saved', () => {
     const { services, session } = signedInAs(ANA);
     const confirm = vi.spyOn(window, 'confirm');
     renderApp('/', { accountServices: services });
-    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await openAccountMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     await waitFor(() => {
       expect(session.getState().status).toBe('signedOut');
     });
@@ -197,9 +206,10 @@ describe('trips that cannot be opened any more', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copiar los datos' }));
     expect(await screen.findByRole('button', { name: 'Datos copiados' })).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(brokenText);
+    await openTripOptions();
 
     fireEvent.click(screen.getByRole('button', { name: 'Borrar el viaje a Lisboa' }));
-    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¿Adónde vamos?' })).toBeInTheDocument();
     expect(cloud.trips.size).toBe(0);
   });
 
@@ -210,8 +220,9 @@ describe('trips that cannot be opened any more', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/', { database, accountServices: signedInAs(ANA).services });
     expect(await screen.findByText('En este dispositivo')).toBeInTheDocument();
+    await openTripOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Borrar el viaje a Lisboa' }));
-    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¿Adónde vamos?' })).toBeInTheDocument();
     expect((await device.listTrips()).unreadableTrips).toEqual([]);
   });
 });
@@ -260,7 +271,7 @@ describe('uploading device trips to the account', () => {
     fireEvent.click(within(banner).getByRole('button', { name: 'Subir a mi cuenta' }));
 
     expect(await screen.findByText('Se ha subido 1 viaje a tu cuenta.')).toBeInTheDocument();
-    expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
+    expect(await screen.findByRole('article')).toHaveTextContent('Lisboa');
     expect((await device.listTrips()).trips).toEqual([]);
     const [uploaded] = [...cloud.trips.values()];
     expect(uploaded?.mealSelections).toEqual({ [stopId]: 'R02' });
@@ -276,7 +287,7 @@ describe('uploading device trips to the account', () => {
     const database = createTestDatabase();
     await saveDeviceTrip(database);
     renderApp('/', { database });
-    expect(await screen.findByText('En este dispositivo')).toBeInTheDocument();
+    expect(await screen.findByRole('article')).toHaveTextContent('Lisboa');
     expect(screen.queryByRole('button', { name: 'Subir a mi cuenta' })).not.toBeInTheDocument();
   });
 });

@@ -15,17 +15,19 @@ import { SummaryScreen } from '../features/summary';
 import { TripLayout, TripsScreen } from '../features/trips';
 import { es } from '../shared/i18n';
 import { ROUTE_PATTERNS, routes } from '../shared/lib';
-import { ButtonLink, ErrorState } from '../shared/ui';
+import { ButtonLink, WayziStatus } from '../shared/ui';
 import { RootLayout } from './RootLayout';
 import { ScreenError } from './ScreenError';
 
 function NotFoundScreen() {
   return (
-    <ErrorState title={es.common.notFoundTitle} message={es.common.tripNotFound}>
-      <ButtonLink to={routes.home()} variant="secondary">
-        {es.common.goHome}
-      </ButtonLink>
-    </ErrorState>
+    <main>
+      <WayziStatus title={es.common.pageNotFoundTitle} message={es.common.pageNotFound}>
+        <ButtonLink to={routes.home()} variant="secondary">
+          {es.common.goHome}
+        </ButtonLink>
+      </WayziStatus>
+    </main>
   );
 }
 

@@ -1,0 +1,79 @@
+.scene {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 32px;
+}
+
+.scene::before {
+  content: '';
+  position: absolute;
+  border-top: 3px dotted var(--color-secondary);
+}
+
+.mascot {
+  position: absolute;
+}
+
+.journey {
+  width: 330px;
+  height: 210px;
+  background:
+    radial-gradient(circle at 82% 26%, var(--color-sand) 0 32px, transparent 33px),
+    radial-gradient(circle at 16% 28%, var(--color-accent) 0 6px, transparent 7px),
+    radial-gradient(circle at 100% 108%, var(--card-featured-border) 0 74px, transparent 75px),
+    var(--color-tint-background);
+}
+
+.journey::before {
+  top: 61%;
+  right: -10%;
+  left: -10%;
+  height: 52%;
+  border-radius: 50%;
+}
+
+.journey .mascot {
+  top: 17%;
+  left: 29%;
+  width: 41%;
+}
+
+.lost {
+  width: 300px;
+  height: 190px;
+  background:
+    radial-gradient(circle at 100% 108%, var(--card-featured-border) 0 70px, transparent 71px),
+    var(--color-tint-background);
+}
+
+.lost::before {
+  top: 59%;
+  left: -4%;
+  width: 42%;
+}
+
+/* Where the route should have led. */
+.lost::after {
+  content: '';
+  position: absolute;
+  top: 55%;
+  right: 17%;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--color-accent);
+  border-radius: 50%;
+}
+
+.lost .mascot {
+  top: 18%;
+  left: 31%;
+  width: 41%;
+}
+
+@media (min-width: 900px) {
+  .journey {
+    width: 480px;
+    height: 340px;
+  }
+}

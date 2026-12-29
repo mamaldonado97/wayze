@@ -5,61 +5,6 @@
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
-/* A teal tint with a sand sun and a coral dot: the destination, drawn with the brand colours. */
-.hero {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  padding: calc(40px + env(safe-area-inset-top)) 24px 72px;
-  overflow: hidden;
-  border-radius: 0 0 36px 36px;
-  background:
-    radial-gradient(circle at 86% 18%, var(--color-sand) 0 38px, transparent 39px),
-    radial-gradient(circle at 14% 22%, var(--color-accent) 0 7px, transparent 8px),
-    radial-gradient(circle at 100% 100%, var(--card-featured-border) 0 90px, transparent 91px),
-    var(--color-tint-background);
-  text-align: center;
-}
-
-/* A dotted route crossing the hero behind the mascot, like the line between stops. */
-.hero::before {
-  content: '';
-  position: absolute;
-  top: calc(124px + env(safe-area-inset-top));
-  right: -10%;
-  left: -10%;
-  height: 120px;
-  border-top: 3px dotted var(--color-secondary);
-  border-radius: 50%;
-}
-
-.mascot {
-  position: relative;
-  width: 120px;
-  height: 120px;
-}
-
-.title {
-  position: relative;
-  margin: 4px 0 0;
-  font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 2.75rem;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.tagline {
-  position: relative;
-  max-width: 26ch;
-  margin: 8px 0 0;
-  text-wrap: balance;
-  color: var(--color-primary-text);
-  font-size: 1.125rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
 /* The sample day overlaps the hero, like a card lifted from it. */
 .preview {
   position: relative;

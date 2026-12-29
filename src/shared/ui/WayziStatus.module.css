@@ -1,0 +1,27 @@
+.status {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 100dvh;
+  padding: 24px 32px 100px;
+  text-align: center;
+}
+
+.title {
+  margin: 14px 0 0;
+  font-size: 1.625rem;
+  text-wrap: balance;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}

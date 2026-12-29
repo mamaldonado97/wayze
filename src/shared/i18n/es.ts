@@ -35,7 +35,10 @@ export const es = {
     offline: (savedAt: string) => `Sin conexión · datos del ${savedAt}`,
     openInGoogleMaps: 'Abrir en Google Maps',
     notFoundTitle: 'No encontrado',
-    tripNotFound: 'Este viaje no está en este dispositivo.',
+    tripNotFoundTitle: 'No encontramos este viaje',
+    tripNotFound: 'Puede que se haya borrado o que esté en otra cuenta o dispositivo.',
+    pageNotFoundTitle: 'Esta página no existe',
+    pageNotFound: 'Puede que el enlace esté incompleto.',
     goHome: 'Ir a Mis viajes',
     screenFailedTitle: 'Esta pantalla ha fallado',
     screenFailedDescription:
@@ -52,6 +55,7 @@ export const es = {
 
   account: {
     label: 'Tu cuenta',
+    openMenu: (name: string) => `Tu cuenta: ${name}`,
     tagline: 'Tu IA planifica el viaje. Wayze te guía cada día.',
     benefits: [
       { icon: 'calendar', text: 'Tu itinerario día a día, con horas y mapa.' },
@@ -75,7 +79,7 @@ export const es = {
     continueWithoutAccount: 'Continuar sin cuenta',
     withoutAccountNote:
       'Con Google, tus viajes están en todos tus dispositivos. Sin cuenta, solo en este; podrás entrar más tarde.',
-    deviceOnlyStatus: 'Sin cuenta: tus viajes están solo en este dispositivo.',
+    deviceOnlyStatus: 'Tus viajes se guardan solo en este dispositivo.',
     signOut: 'Cerrar sesión',
     signingOut: 'Cerrando…',
     unsentChangesQuestion:
@@ -177,13 +181,29 @@ export const es = {
       unknown: 'No se ha podido completar. Vuelve a intentarlo.',
     },
     join: {
-      title: 'Viaje compartido',
-      joining: 'Abriendo el viaje compartido…',
-      signInFirst: 'Te han compartido un viaje. Entra con tu cuenta de Google para abrirlo.',
+      title: 'Te vienes de viaje',
+      tagline: 'Alguien ha compartido contigo su itinerario en Wayze.',
+      benefitsTitle: 'Lo que podrás ver',
+      benefits: [
+        { icon: 'calendar', text: 'El plan de cada día, con sus horas' },
+        { icon: 'map', text: 'El mapa y cómo llegar a cada parada' },
+        { icon: 'utensils', text: 'Dónde coméis y qué hay reservado' },
+      ],
+      accountNote: 'Usa la cuenta que quieras: el viaje se guardará en ella.',
+      retry: 'Volver a intentarlo',
       failures: {
-        offline: 'Sin conexión. Conéctate a internet para abrir el viaje compartido.',
-        linkNotFound: 'Este enlace ya no funciona. Pide a quien te lo envió que cree uno nuevo.',
-        unknown: 'No se ha podido abrir el viaje compartido. Vuelve a intentarlo.',
+        offline: {
+          title: 'Necesitas conexión para abrirlo',
+          message: 'Solo la primera vez. Después podrás verlo también sin internet.',
+        },
+        linkNotFound: {
+          title: 'Este enlace ya no lleva a ningún viaje',
+          message: 'Pide a quien te lo envió que cree uno nuevo.',
+        },
+        unknown: {
+          title: 'No hemos podido abrir el viaje',
+          message: 'Espera un momento y vuelve a intentarlo.',
+        },
       },
     },
   },
@@ -198,14 +218,20 @@ export const es = {
 
   home: {
     title: 'Mis viajes',
-    emptyState: 'Todavía no tienes viajes. Planifica el primero para empezar.',
+    emptyTitle: '¿Adónde vamos?',
+    emptyDescription: 'Cuéntale a Wayze tu destino y tus fechas. Tu IA prepara el itinerario.',
+    planFirst: 'Planificar un viaje',
+    upcoming: 'Próximos',
+    past: 'Anteriores',
+    unreadableTitle: 'No se pueden abrir',
+    openDay: 'Ver el día',
+    openTrip: 'Ver el viaje',
+    openLabel: (action: string, destination: string) => `${action}: ${destination}`,
+    optionsLabel: (destination: string) => `Opciones del viaje a ${destination}`,
     importNew: 'Planificar un viaje nuevo',
-    openShared: 'Abrir viaje compartido conmigo',
-    stopCount: (count: number) => pluralize(count, 'parada', 'paradas'),
     pendingReservations: (count: number) =>
       pluralize(count, 'entrada por reservar', 'entradas por reservar'),
     savedOnDevice: 'En este dispositivo',
-    savedInAccount: 'En tu cuenta',
     sharedWithMe: 'Compartido contigo',
     deleteAccountTripConfirmation: (destination: string) =>
       `¿Borrar el viaje a ${destination}? Se borra de tu cuenta y de todos tus dispositivos.`,
@@ -236,18 +262,12 @@ export const es = {
       failed:
         'No se han podido subir todos los viajes. Siguen en este dispositivo: inténtalo de nuevo con conexión.',
     },
-    countdown: (daysUntilTrip: number, tripDayCount: number) => {
-      if (daysUntilTrip > 1) {
-        return `En ${String(daysUntilTrip)} días`;
-      }
-      if (daysUntilTrip === 1) {
-        return 'Mañana';
-      }
-      if (daysUntilTrip === 0) {
-        return 'Empieza hoy';
-      }
-      return -daysUntilTrip < tripDayCount ? 'En curso' : 'Terminado';
-    },
+    daysLeft: (days: number) => (days === 1 ? 'Empieza mañana' : `Faltan ${String(days)} días`),
+    underWay: (dayNumber: number, dayCount: number) =>
+      dayCount === 1 ? 'Es hoy' : `En curso, día ${String(dayNumber)} de ${String(dayCount)}`,
+    /** "14–18 ene, faltan 33 días" */
+    datesAndState: (dates: string, state: string) =>
+      `${dates}, ${state.charAt(0).toLowerCase()}${state.slice(1)}`,
     deleteTrip: (destination: string) => `Borrar el viaje a ${destination}`,
     deleteConfirmation: (destination: string) =>
       `¿Borrar el viaje a ${destination} de este dispositivo?`,

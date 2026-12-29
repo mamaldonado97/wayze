@@ -1,31 +1,12 @@
-import { listIsoDatesBetween } from '../../../domain/schedule';
-import {
-  countPendingReservations,
-  getDaysUntilTrip,
-  getTripToday,
-  type StoredTrip,
-  type TripStorage,
-  type UnreadableTrip,
-} from '../../../domain/trip';
-import { es, formatDateRange } from '../../../shared/i18n';
+import type { TripStorage, UnreadableTrip } from '../../../domain/trip';
+import { es } from '../../../shared/i18n';
 import { assertNever } from '../../../shared/lib';
-
-export interface TripCardModel {
-  readonly tripId: string;
-  readonly destination: string;
-  readonly country: string;
-  readonly dateRange: string;
-  readonly stopCount: number;
-  readonly countdown: string;
-  readonly pendingReservationCount: number;
-  /** Where the trip is kept, which also decides what deleting it means. */
-  readonly location: TripCardLocation;
-}
 
 /** `sharedWithMe`: someone else's account trip; deleting it only leaves it. */
 export type TripCardLocation = 'device' | 'account' | 'sharedWithMe';
 
-function getTripCardLocation(storage: TripStorage): TripCardLocation {
+/** Where the trip is kept, which also decides what deleting it means. */
+export function getTripCardLocation(storage: TripStorage): TripCardLocation {
   switch (storage.kind) {
     case 'device':
       return 'device';
@@ -36,25 +17,11 @@ function getTripCardLocation(storage: TripStorage): TripCardLocation {
   }
 }
 
-/** What a trip card on "Mis viajes" shows. */
-export function buildTripCardModel(storedTrip: StoredTrip, now: Date): TripCardModel {
-  const { trip } = storedTrip;
-  const tripDayCount = listIsoDatesBetween(trip.overview.startDate, trip.overview.endDate).length;
-  const daysUntilTrip = getDaysUntilTrip(trip, getTripToday(trip, now));
-  return {
-    tripId: storedTrip.tripId,
-    destination: trip.overview.destination,
-    country: trip.overview.country,
-    dateRange: formatDateRange(trip.overview.startDate, trip.overview.endDate),
-    stopCount: trip.itinerary.filter((stop) => stop.kind === 'activity' || stop.kind === 'meal')
-      .length,
-    countdown: es.home.countdown(daysUntilTrip, tripDayCount),
-    pendingReservationCount: countPendingReservations(trip, storedTrip.bookings),
-    location: getTripCardLocation(storedTrip.storage),
-  };
+export interface TripDeletionTarget {
+  readonly tripId: string;
+  readonly destination: string;
+  readonly location: TripCardLocation;
 }
-
-export type TripDeletionTarget = Pick<TripCardModel, 'tripId' | 'destination' | 'location'>;
 
 /** What the card of a trip that cannot be opened shows. */
 export interface UnreadableTripCardModel extends TripDeletionTarget {
@@ -72,21 +39,21 @@ export function buildUnreadableTripCardModel(
   };
 }
 
-const LOCATION_BADGES: Record<
-  TripCardLocation,
-  { label: string; tone: 'free' | 'neutral' | 'meal' }
-> = {
-  device: { label: es.home.savedOnDevice, tone: 'neutral' },
-  account: { label: es.home.savedInAccount, tone: 'free' },
-  sharedWithMe: { label: es.home.sharedWithMe, tone: 'meal' },
-};
-
-/** The badge that says where a trip is kept. */
-export function getTripLocationBadge(card: Pick<TripCardModel, 'location'>) {
-  return LOCATION_BADGES[card.location];
+/** Where a trip is kept, said only when it is not in the person's own account. */
+export function getTripLocationNote(location: TripCardLocation): string | undefined {
+  switch (location) {
+    case 'device':
+      return es.home.savedOnDevice;
+    case 'account':
+      return undefined;
+    case 'sharedWithMe':
+      return es.home.sharedWithMe;
+    default:
+      return assertNever(location);
+  }
 }
 
-/** The delete button's label and the question it asks first, by where the trip is kept. */
+/** The delete option's label and the question it asks first, by where the trip is kept. */
 export function describeTripDeletion(card: TripDeletionTarget): {
   label: string;
   question: string;

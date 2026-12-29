@@ -1,0 +1,66 @@
+.menu {
+  position: relative;
+}
+
+/* Above a card that is a link as a whole. */
+.trigger {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Above the triggers of the rows below. */
+.panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(290px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.destructive {
+  color: var(--color-error-text);
+}
+
+@media (hover: hover) {
+  .item:hover:not(:disabled) {
+    background: var(--color-background);
+  }
+}

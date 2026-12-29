@@ -1,5 +1,4 @@
 // Public API of the trips feature. Other modules may only import from this file.
-export { buildTripCardModel, type TripCardModel } from './model/tripCard';
 export {
   createDayChange,
   REPORTS_SAVE_FAILURE,

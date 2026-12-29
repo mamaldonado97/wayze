@@ -11,6 +11,7 @@ import {
   ErrorState,
   LoadingState,
   OfflineBanner,
+  WayziStatus,
   type BottomNavItem,
 } from '../../../shared/ui';
 import { useTripLiveUpdates } from '../model/accountTripQueries';
@@ -54,11 +55,13 @@ export function TripLayout() {
   const storedTrip = tripQuery.data;
   if (storedTrip === null || currentTrip === undefined) {
     return (
-      <ErrorState title={es.common.notFoundTitle} message={es.common.tripNotFound}>
-        <ButtonLink to={routes.home()} variant="secondary">
-          {es.common.goHome}
-        </ButtonLink>
-      </ErrorState>
+      <main>
+        <WayziStatus title={es.common.tripNotFoundTitle} message={es.common.tripNotFound}>
+          <ButtonLink to={routes.home()} variant="secondary">
+            {es.common.goHome}
+          </ButtonLink>
+        </WayziStatus>
+      </main>
     );
   }
 

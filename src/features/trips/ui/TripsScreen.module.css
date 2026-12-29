@@ -1,0 +1,84 @@
+.page {
+  position: relative;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 16px 32px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.trips {
+  display: grid;
+  gap: 14px;
+}
+
+.lists {
+  display: grid;
+  gap: 24px;
+  margin-top: 10px;
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 1.125rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 900px) {
+  .page {
+    max-width: calc(var(--wide-content-width) + 32px);
+    padding-top: 16px;
+  }
+
+  .header {
+    min-height: 84px;
+  }
+
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .withFeatured {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .withFeatured .lists {
+    margin-top: 0;
+  }
+
+  /* Beside the title, clear of the avatar. */
+  .plan {
+    position: absolute;
+    top: 36px;
+    right: 16px;
+  }
+
+  .header:has(button) ~ .trips .plan {
+    right: 76px;
+  }
+}

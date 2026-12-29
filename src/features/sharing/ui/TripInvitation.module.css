@@ -1,0 +1,97 @@
+.invitation {
+  display: flex;
+  flex-direction: column;
+  max-width: var(--content-width);
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* Overlaps the hero, like a card lifted from it. */
+.benefits {
+  position: relative;
+  margin: -60px 20px 0;
+  padding: 18px 18px 6px;
+  border-radius: var(--radius-featured);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.benefitsTitle {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+}
+
+.benefitList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.benefitIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-medium);
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+/* At the bottom, within reach of the thumb. */
+.actions {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 28px 24px calc(28px + env(safe-area-inset-bottom));
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .invitation {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    max-width: none;
+  }
+
+  .details {
+    justify-content: center;
+    justify-self: center;
+    gap: 24px;
+    width: 100%;
+    max-width: 430px;
+  }
+
+  .benefits {
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .actions {
+    justify-items: start;
+    margin: 0;
+    padding: 0;
+  }
+}

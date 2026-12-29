@@ -1,25 +1,15 @@
 import { useState } from 'react';
 import { es } from '../../../shared/i18n';
-import { Button } from '../../../shared/ui';
+import { MenuButton, MenuItem } from '../../../shared/ui';
 import { useAccount } from '../model/AccountContext';
 import styles from './account.module.css';
 
-/** Who is signed in, with a way out; or, without an account, a way to sign in. */
+/** The avatar of who is signed in, with the way out inside. Nothing without an account. */
 export function AccountMenu() {
   const account = useAccount();
   const [isSigningOut, setIsSigningOut] = useState(false);
-  if (!account.isAvailable) {
-    return null;
-  }
   if (account.state.status !== 'signedIn') {
-    return (
-      <section className={styles.accountBar} aria-label={es.account.label}>
-        <p className={styles.accountText}>{es.account.deviceOnlyStatus}</p>
-        <Button variant="secondary" onClick={account.chooseToSignIn}>
-          {es.account.signInWithGoogle}
-        </Button>
-      </section>
-    );
+    return null;
   }
   // Signing out erases this device's copy, and with it whatever was not sent yet.
   async function confirmAndSignOut() {
@@ -35,22 +25,29 @@ export function AccountMenu() {
 
   const { user } = account.state;
   const name = user.displayName ?? user.email;
+  const avatar =
+    user.photoUrl === undefined ? (
+      name.charAt(0).toUpperCase()
+    ) : (
+      <img className={styles.avatarPhoto} src={user.photoUrl} alt="" referrerPolicy="no-referrer" />
+    );
   return (
-    <section className={styles.accountBar} aria-label={es.account.label}>
-      {user.photoUrl === undefined ? (
-        <span className={styles.avatar} aria-hidden="true">
-          {name.charAt(0).toUpperCase()}
-        </span>
-      ) : (
-        <img className={styles.avatar} src={user.photoUrl} alt="" referrerPolicy="no-referrer" />
+    <MenuButton
+      label={es.account.openMenu(name)}
+      trigger={avatar}
+      triggerClassName={styles.avatarButton}
+    >
+      {() => (
+        <>
+          <p className={styles.identity}>
+            <strong>{name}</strong>
+            {user.displayName !== undefined && <span>{user.email}</span>}
+          </p>
+          <MenuItem isDisabled={isSigningOut} onClick={() => void confirmAndSignOut()}>
+            {isSigningOut ? es.account.signingOut : es.account.signOut}
+          </MenuItem>
+        </>
       )}
-      <p className={styles.accountText}>
-        <strong>{name}</strong>
-        {user.displayName !== undefined && <span>{user.email}</span>}
-      </p>
-      <Button variant="ghost" disabled={isSigningOut} onClick={() => void confirmAndSignOut()}>
-        {isSigningOut ? es.account.signingOut : es.account.signOut}
-      </Button>
-    </section>
+    </MenuButton>
   );
 }

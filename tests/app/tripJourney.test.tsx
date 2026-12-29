@@ -387,13 +387,14 @@ describe('importing and browsing the Lisbon trip', () => {
     await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
     const card = await screen.findByRole('article');
-    expect(within(card).getByText('En 13 días')).toBeInTheDocument();
+    expect(within(card).getByText('Faltan 13 días')).toBeInTheDocument();
     expect(within(card).getByText('1 entrada por reservar')).toBeInTheDocument();
-    expect(within(card).getByText('20 paradas')).toBeInTheDocument();
+    expect(within(card).getByText('11–13 dic')).toBeInTheDocument();
 
     vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(within(card).getByRole('button', { name: 'Opciones del viaje a Lisboa' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Borrar el viaje a Lisboa' }));
-    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¿Adónde vamos?' })).toBeInTheDocument();
   });
 
   it('warns when offline and keeps working from the device copy', async () => {
@@ -409,7 +410,9 @@ describe('importing and browsing the Lisbon trip', () => {
 describe('routes that lead nowhere', () => {
   it('reports a trip that is not on this device', async () => {
     renderApp('/viaje/no-existe/dia/2026-12-11');
-    expect(await screen.findByText('Este viaje no está en este dispositivo.')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'No encontramos este viaje' }),
+    ).toBeInTheDocument();
   });
 
   it('reports an unknown page', async () => {

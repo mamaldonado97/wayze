@@ -98,6 +98,7 @@ export {
   listStopsChangedByVisit,
   type StopVisitTimes,
 } from './visitedStops';
+export { findStopBefore, getDeparture, getStopToHeadTo, type Departure } from './nextLeg';
 export { getItineraryFocus, type ItineraryFocus } from './itineraryFocus';
 export {
   applyBookingChange,

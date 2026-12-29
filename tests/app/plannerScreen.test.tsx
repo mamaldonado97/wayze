@@ -18,7 +18,7 @@ afterEach(() => {
 describe('planning a new trip', () => {
   it('is reached from "Mis viajes"', async () => {
     renderApp('/');
-    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     expect(await screen.findByRole('heading', { name: 'Nuevo viaje' })).toBeInTheDocument();
     const steps = within(screen.getByRole('navigation', { name: 'Pasos' }));
     expect(steps.getByText(/Paso 1 de 3/).parentElement).toHaveAttribute('aria-current', 'step');
@@ -120,7 +120,7 @@ describe('planning a new trip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(await screen.findByRole('heading', { name: 'Mis viajes' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     expect(await screen.findByLabelText('Destino')).toHaveValue('Lisboa');
     expect(screen.getByRole('button', { name: /Paso 3 de 3/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
@@ -129,12 +129,12 @@ describe('planning a new trip', () => {
 
   it('drops the prompt when going back from it too, keeping the form', async () => {
     renderApp('/');
-    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     await fillLisbonForm();
     fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
     await screen.findByRole('heading', { name: 'Prompt para tu IA' });
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     expect(await screen.findByLabelText('Destino')).toHaveValue('Lisboa');
     expect(screen.getByRole('button', { name: /Paso 2 de 3/ })).toBeDisabled();
   });
@@ -147,17 +147,17 @@ describe('planning a new trip', () => {
     expect(screen.getByLabelText('Destino')).toHaveValue('');
 
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     expect(await screen.findByLabelText('Destino')).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Reiniciar' })).not.toBeInTheDocument();
   });
 
   it('keeps what was typed when leaving and coming back without reloading', async () => {
     renderApp('/');
-    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     await fillLisbonForm();
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Planificar un viaje/ }));
     expect(await screen.findByLabelText('Destino')).toHaveValue('Lisboa');
   });
 

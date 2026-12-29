@@ -1,7 +1,8 @@
-import { formatTimeOfDay, MINUTES_PER_DAY, type IsoDate } from '../../../domain/schedule';
+import { formatTimeOfDay, type IsoDate } from '../../../domain/schedule';
 import {
-  getMinutesUntilStopToday,
+  getDeparture,
   getStopId,
+  getStopToHeadTo,
   type ItineraryFocus,
   type ItineraryStop,
   type MealSelections,
@@ -10,7 +11,7 @@ import {
 import { es, formatDuration, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { getMinutesBehindPlan } from './behindPlan';
-import { buildNextStopDirectionsUrl, findStopBefore } from './nextStopDirections';
+import { buildNextStopDirectionsUrl } from './nextStopDirections';
 
 /** The «Siguiente» card of the Day screen, and the compact bar that repeats it. */
 export interface NextStopView {
@@ -35,27 +36,16 @@ function getStopLink(tripId: string, stop: ItineraryStop): string | undefined {
   return stop.kind === 'meal' ? routes.meal(tripId, getStopId(stop)) : undefined;
 }
 
-/**
- * When to set off for `stop` so as to arrive on time, by the leg the plan
- * takes to it. Only for a stop of today with a leg; "Sal ya" once that time is past.
- */
-function describeLeaveTime(params: {
-  readonly trip: Trip;
-  readonly stop: ItineraryStop;
-  readonly now: Date;
-}): string | undefined {
-  const { trip, stop } = params;
-  const legMinutes = findStopBefore(trip, stop)?.transferToNext.minutes ?? 0;
-  const minutesUntilStop = getMinutesUntilStopToday(trip, stop, params.now);
-  if (legMinutes <= 0 || minutesUntilStop === undefined) {
+/** When to set off for `stop`; "Sal ya" once that time is past. */
+function describeLeaveTime(trip: Trip, stop: ItineraryStop, now: Date): string | undefined {
+  const departure = getDeparture(trip, stop, now);
+  if (departure === undefined) {
     return undefined;
   }
-  // The evening before for a stop just after midnight.
-  const leaveTime = (stop.startTime - legMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  const duration = formatDuration(legMinutes);
-  return minutesUntilStop > legMinutes
-    ? es.day.leaveAt(formatTimeOfDay(leaveTime), duration)
-    : es.day.leaveNow(duration);
+  const duration = formatDuration(departure.legMinutes);
+  return departure.leaveTime === undefined
+    ? es.day.leaveNow(duration)
+    : es.day.leaveAt(formatTimeOfDay(departure.leaveTime), duration);
 }
 
 /** «Vais 40 min por detrás del plan»: the ticks keep the card where the travellers are, so it says so. */
@@ -83,11 +73,9 @@ export function buildNextStopView(params: {
   if (focus === undefined) {
     return undefined;
   }
-  const followingStop = focus.isUnderWay ? focus.followingStop : undefined;
-  const isGoingOn = followingStop !== undefined;
-  const stop = followingStop ?? focus.stop;
+  const stop = getStopToHeadTo(focus);
   const time = formatTimeOfDay(stop.startTime);
-  const isAtLastStop = focus.isUnderWay && !isGoingOn;
+  const isAtLastStop = focus.isUnderWay && stop === focus.stop;
   return {
     stopId: getStopId(stop),
     label: isAtLastStop
@@ -101,7 +89,7 @@ export function buildNextStopView(params: {
       mealSelections: params.mealSelections,
       now,
     }),
-    leaveHint: describeLeaveTime({ trip, stop, now }),
+    leaveHint: describeLeaveTime(trip, stop, now),
     behindHint: describeBehindPlan(focus.minutesLate),
   };
 }

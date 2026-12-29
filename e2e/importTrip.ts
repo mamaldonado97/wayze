@@ -12,7 +12,7 @@ const lisbonPlan = readFileSync(
  */
 export async function importLisbonTrip(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Planificar un viaje nuevo' }).click();
+  await page.getByRole('link', { name: /^Planificar un viaje/ }).click();
   await page.getByLabel('Destino', { exact: true }).fill('Lisboa');
   await page.getByLabel('Primer día').fill('2026-12-11');
   await page.getByLabel('Último día').fill('2026-12-13');

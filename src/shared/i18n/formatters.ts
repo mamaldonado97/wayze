@@ -43,6 +43,38 @@ export function formatDateRange(startDate: string, endDate: string): string {
   return `${formatShortDate(startDate)} – ${formatShortDate(endDate)}`;
 }
 
+const dayAndMonthFormatter = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const dayMonthAndYearFormatter = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "14–18 ene", "30 dic – 2 ene"; with the year, "2–5 oct 2026". A single day has no range. */
+export function formatCompactDateRange(
+  startDate: string,
+  endDate: string,
+  options: { readonly hasYear: boolean },
+): string {
+  const formatter = options.hasYear ? dayMonthAndYearFormatter : dayAndMonthFormatter;
+  return formatter.formatRange(toUtcDate(startDate), toUtcDate(endDate));
+}
+
+/** The two parts of a calendar page: "14" and "ene". */
+export function formatDayAndMonth(isoDate: string): {
+  readonly day: string;
+  readonly month: string;
+} {
+  const parts = dayAndMonthFormatter.formatToParts(toUtcDate(isoDate));
+  const findPart = (type: 'day' | 'month') => parts.find((part) => part.type === type)?.value ?? '';
+  return { day: findPart('day'), month: findPart('month') };
+}
+
 /** A device timestamp such as `savedAt`, in the device's own time zone. */
 export function formatTimestamp(isoTimestamp: string): string {
   return dateTimeFormatter.format(new Date(isoTimestamp));

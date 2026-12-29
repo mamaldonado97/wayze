@@ -4,6 +4,7 @@ import {
   type RouteTravelMode,
 } from '../../../domain/routing';
 import {
+  findStopBefore,
   getMinutesUntilStopToday,
   getStopPlaceQuery,
   getTodayDuringTrip,
@@ -25,13 +26,6 @@ const ROUTE_TRAVEL_MODES: Record<TransferMode, RouteTravelMode | undefined> = {
   taxi: 'driving',
   none: undefined,
 };
-
-/** The stop before `stop` on the same day, whose transfer is the leg that reaches it. */
-export function findStopBefore(trip: Trip, stop: ItineraryStop): ItineraryStop | undefined {
-  const dayStops = trip.itinerary.filter((candidate) => candidate.date === stop.date);
-  const index = dayStops.indexOf(stop);
-  return index > 0 ? dayStops[index - 1] : undefined;
-}
 
 /** How Google Maps should route the plan's leg to `stop`; `undefined` lets Google Maps choose. */
 export function findRouteTravelModeTo(

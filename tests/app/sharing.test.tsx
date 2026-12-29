@@ -259,16 +259,27 @@ describe('sharing a trip with a link', () => {
 
   it('explains a link that no longer works', async () => {
     renderAs(LUIS, cloudWithAnasTrip(), '/unirse/revoked-code-0123456789abcdef');
-    expect(await screen.findByText(/Este enlace ya no funciona/)).toBeInTheDocument();
+    expect(await screen.findByText('Este enlace ya no lleva a ningún viaje')).toBeInTheDocument();
   });
 
-  it('asks to sign in first after choosing to continue without an account', async () => {
+  it('says what the link is and signs in from there, without the welcome screen', async () => {
     const { services } = createFakeAccountServices({ cloud: cloudWithAnasTrip() });
     renderApp('/unirse/link-code-0123456789abcdef', { accountServices: services });
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuar sin cuenta' }));
-    expect(
-      await screen.findByText(/Entra con tu cuenta de Google para abrirlo/),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Te vienes de viaje' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continuar sin cuenta' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }));
+    // This code was never created: signing in went on to try the link.
+    expect(await screen.findByText('Este enlace ya no lleva a ningún viaje')).toBeInTheDocument();
+  });
+
+  it('can be tried again when there was no connection', async () => {
+    const cloud = cloudWithAnasTrip();
+    cloud.isOffline = true;
+    renderAs(LUIS, cloud, '/unirse/revoked-code-0123456789abcdef');
+    expect(await screen.findByText('Necesitas conexión para abrirlo')).toBeInTheDocument();
+    cloud.isOffline = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }));
+    expect(await screen.findByText('Este enlace ya no lleva a ningún viaje')).toBeInTheDocument();
   });
 });
 

@@ -1,0 +1,166 @@
+.featured {
+  position: relative;
+  /* Keeps the landscape above the card's background and below everything else. */
+  isolation: isolate;
+  border: 1px solid var(--card-featured-border);
+  border-radius: var(--radius-featured);
+  background: var(--card-featured-background);
+}
+
+/* Clipped on its own layer: the options menu has to come out of the card. */
+.landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at calc(100% - 68px) 54px, var(--color-sand) 0 34px, transparent 35px),
+    radial-gradient(circle at 58% 38px, var(--color-accent) 0 5px, transparent 6px);
+}
+
+/* On a very narrow phone the coral dot would touch the text. */
+@media (max-width: 359px) {
+  .landscape {
+    background: radial-gradient(
+      circle at calc(100% - 68px) 54px,
+      var(--color-sand) 0 34px,
+      transparent 35px
+    );
+  }
+}
+
+/* The dotted route behind Wayzi. */
+.landscape::after {
+  content: '';
+  position: absolute;
+  top: 74px;
+  right: -14%;
+  left: 46%;
+  height: 90px;
+  border-top: 3px dotted var(--color-secondary);
+  border-radius: 50%;
+}
+
+.mascot {
+  position: absolute;
+  top: 40px;
+  right: 26px;
+  z-index: 1;
+  width: 92px;
+}
+
+.heading {
+  /* Room for Wayzi. */
+  padding: 18px 124px 20px 18px;
+}
+
+.state {
+  margin: 0;
+  color: var(--color-primary-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.destination {
+  margin: 2px 0 0;
+  font-size: 2.25rem;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.dates {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.options {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  margin: 0 10px 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.nextStop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.nextStop strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.time {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* The whole card opens the trip; the options menu stays above. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--chip-paid-text);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .landscape {
+    background:
+      radial-gradient(
+        circle at calc(100% - 102px) 66px,
+        var(--color-sand) 0 34px,
+        transparent 35px
+      ),
+      radial-gradient(circle at 58% 46px, var(--color-accent) 0 5px, transparent 6px);
+  }
+
+  .landscape::after {
+    top: 92px;
+  }
+
+  .mascot {
+    top: 32px;
+    right: 52px;
+    width: 132px;
+  }
+
+  .heading {
+    padding: 26px 196px 46px 26px;
+  }
+
+  .destination {
+    font-size: 3rem;
+  }
+
+  .panel {
+    margin: 0 14px 14px;
+    padding: 18px;
+  }
+}

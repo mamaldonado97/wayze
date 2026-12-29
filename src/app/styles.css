@@ -60,6 +60,7 @@
   --radius-featured: 20px;
   --touch-target: 44px;
   --content-width: 560px;
+  --wide-content-width: 1080px;
 
   /* Radio buttons and checkboxes. */
   accent-color: var(--color-primary);
@@ -85,6 +86,11 @@ body {
   max-width: var(--content-width);
   min-height: 100dvh;
   margin: 0 auto;
+}
+
+/* Screens laid out for the whole width of a computer mark themselves with `data-wide-screen`. */
+#root:has([data-wide-screen]) {
+  max-width: none;
 }
 
 a {

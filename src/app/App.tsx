@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { AccountGate } from '../features/account';
 import type { AppDependencies } from './appDependencies';
 import { AppProviders } from './AppProviders';
 import { appRoutes } from './appRoutes';
@@ -20,9 +19,7 @@ export function App({ dependencies, router }: AppProps) {
   );
   return (
     <AppProviders dependencies={dependencies}>
-      <AccountGate>
-        <RouterProvider router={appRouter} />
-      </AccountGate>
+      <RouterProvider router={appRouter} />
     </AppProviders>
   );
 }

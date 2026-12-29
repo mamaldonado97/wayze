@@ -54,8 +54,9 @@ describe('welcome screen', () => {
     });
     renderApp('/', { accountServices: services });
     expect(await screen.findByRole('heading', { name: 'Mis viajes' })).toBeInTheDocument();
-    expect(getAccountBar().getByText('Ana García')).toBeInTheDocument();
-    expect(getAccountBar().getByText('ana@example.com')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tu cuenta: Ana García' }));
+    expect(screen.getByText('Ana García')).toBeInTheDocument();
+    expect(screen.getByText('ana@example.com')).toBeInTheDocument();
   });
 });
 
@@ -129,14 +130,16 @@ describe('using the app without an account', () => {
     renderApp('/', { accountServices: services });
     fireEvent.click(await screen.findByRole('button', { name: 'Continuar sin cuenta' }));
     expect(await screen.findByRole('heading', { name: 'Mis viajes' })).toBeInTheDocument();
+    await screen.findByRole('region', { name: 'Tu cuenta' });
     expect(
-      getAccountBar().getByText(/tus viajes están solo en este dispositivo/),
+      getAccountBar().getByText('Tus viajes se guardan solo en este dispositivo.'),
     ).toBeInTheDocument();
 
     cleanup();
     renderApp('/', { accountServices: services });
     expect(await screen.findByRole('heading', { name: 'Mis viajes' })).toBeInTheDocument();
 
+    await screen.findByRole('region', { name: 'Tu cuenta' });
     fireEvent.click(getAccountBar().getByRole('button', { name: 'Entrar con Google' }));
     expect(await screen.findByRole('button', { name: 'Continuar sin cuenta' })).toBeInTheDocument();
   });
@@ -147,7 +150,8 @@ describe('signing out', () => {
     const session = new FakeAccountSession({ status: 'signedIn', user: ANA });
     const { services } = createFakeAccountServices({ session });
     renderApp('/', { accountServices: services });
-    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tu cuenta: Ana García' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     expect(await screen.findByRole('button', { name: 'Continuar sin cuenta' })).toBeInTheDocument();
   });
 

@@ -100,6 +100,9 @@ export function createFakeCloudSharing(cloud: FakeCloud, user: AccountUser): Tri
       return Promise.resolve(succeed(undefined));
     },
     joinTrip: (code) => {
+      if (cloud.isOffline) {
+        return Promise.resolve(fail('offline'));
+      }
       const invite = cloud.invites.get(code);
       const trip = invite === undefined ? undefined : cloud.trips.get(invite.tripId);
       if (invite === undefined || trip === undefined) {

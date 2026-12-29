@@ -1,0 +1,62 @@
+.empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: calc(100dvh - 160px);
+  text-align: center;
+}
+
+.text {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 400px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.625rem;
+}
+
+.description {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.action {
+  width: 100%;
+  margin: 10px 0 22px;
+}
+
+@media (min-width: 900px) {
+  .empty {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    gap: 64px;
+    text-align: start;
+  }
+
+  .text {
+    justify-items: start;
+  }
+
+  .text section {
+    justify-items: start;
+  }
+
+  /* The text of the button, not its edge, lines up with the rest. */
+  .text section button {
+    margin-left: -18px;
+  }
+
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .action {
+    width: auto;
+  }
+}
