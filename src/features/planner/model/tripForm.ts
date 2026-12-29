@@ -132,6 +132,24 @@ export function applyTripFormChanges(
   };
 }
 
+/**
+ * The errors still worth showing after a change: those of the fields whose
+ * value changed are dropped, until the form is checked again.
+ */
+export function dropChangedFieldErrors(params: {
+  readonly errors: TripFormErrors;
+  readonly previousValues: TripFormValues;
+  readonly values: TripFormValues;
+}): TripFormErrors {
+  const { errors: formErrors, previousValues, values } = params;
+  return Object.fromEntries(
+    Object.entries(formErrors).filter(([field]) => {
+      const formField = field as TripFormField;
+      return previousValues[formField] === values[formField];
+    }),
+  );
+}
+
 /** Restores a saved draft, filling in whatever is missing or no longer valid. */
 export function readTripFormValues(saved: unknown): TripFormValues {
   const parsed = tripFormValuesSchema.safeParse(saved);

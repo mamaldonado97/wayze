@@ -1,6 +1,7 @@
 import { es } from '../../../shared/i18n';
+import { buildPreferencesSummary } from '../model/preferencesSummary';
+import { CollapsibleFormSection } from './CollapsibleFormSection';
 import { FormField } from './FormField';
-import { FormSection } from './FormSection';
 import { RestDatesChoice } from './RestDatesChoice';
 import type { TripFormSectionProps } from './tripFormProps';
 import styles from './planner.module.css';
@@ -20,11 +21,15 @@ const FREE_TEXT_FIELDS: readonly { field: FreeTextField; placeholder?: string }[
   { field: 'ticketPolicy' },
 ];
 
-/** What the travellers want: days off, excursions and free-text wishes for the AI. */
+/** What the travellers want, all optional: days off, excursions and free-text wishes for the AI. */
 export function PreferencesFieldset(props: TripFormSectionProps) {
   const { values, onChange } = props;
   return (
-    <FormSection title={es.planner.sections.preferences} iconName="star">
+    <CollapsibleFormSection
+      title={es.planner.sections.preferences}
+      summary={buildPreferencesSummary(values)}
+      iconName="star"
+    >
       <RestDatesChoice {...props} />
       <label className={styles.checkbox}>
         <input
@@ -51,6 +56,6 @@ export function PreferencesFieldset(props: TripFormSectionProps) {
           )}
         </FormField>
       ))}
-    </FormSection>
+    </CollapsibleFormSection>
   );
 }

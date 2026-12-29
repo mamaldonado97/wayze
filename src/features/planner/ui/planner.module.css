@@ -65,6 +65,63 @@
   color: var(--color-primary-text);
 }
 
+/* The same card, folded until it is opened. */
+.collapsible {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.collapsibleHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-target);
+  padding: 16px;
+  border-radius: var(--radius-large);
+  list-style: none;
+  cursor: pointer;
+}
+
+.collapsibleHeader::-webkit-details-marker {
+  display: none;
+}
+
+.collapsibleHeader:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.collapsibleTitles {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.collapsibleTitle {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.collapsibleChevron {
+  display: grid;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.collapsible[open] .collapsibleChevron {
+  transform: rotate(180deg);
+}
+
+.collapsibleBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 16px 20px;
+}
+
 /* The arrival or the departure: a quiet panel inside the section. */
 .journey {
   display: grid;
@@ -126,6 +183,8 @@
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+  /* Focused on an error, its label and its message stay clear of the bar at the foot. */
+  scroll-margin: 72px 0 160px;
 }
 
 .input::placeholder {
@@ -135,6 +194,15 @@
 /* Safari centres the date and time values; Chrome and Firefox keep them at the start. */
 .input::-webkit-date-and-time-value {
   text-align: start;
+}
+
+/* On a narrow phone the calendar icon would cover the end of the year. */
+.input[type='date'] {
+  padding: 0 8px;
+}
+
+.input::-webkit-calendar-picker-indicator {
+  margin-inline-start: 0;
 }
 
 textarea.input {

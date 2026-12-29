@@ -36,6 +36,30 @@ describe('planning a new trip', () => {
     );
   });
 
+  it('goes to the first field with an error, and drops the error once it is changed', async () => {
+    renderApp('/nuevo-viaje');
+    await fillLisbonForm();
+    fireEvent.change(screen.getByLabelText('Hora de llegada'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Dirección del alojamiento'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
+    const arrivalTime = screen.getByLabelText('Hora de llegada');
+    expect(arrivalTime).toHaveFocus();
+    fireEvent.change(arrivalTime, { target: { value: '23:55' } });
+    expect(arrivalTime).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByLabelText('Dirección del alojamiento')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+
+  it('starts with the preferences folded, naming what is already filled in', async () => {
+    renderApp('/nuevo-viaje');
+    await fillLisbonForm();
+    const title = screen.getByText('Preferencias (opcional)');
+    expect(title.closest('details')).not.toHaveAttribute('open');
+    expect(title.closest('summary')).toHaveTextContent('1 día sin actividades');
+  });
+
   it('takes the flight dates from the trip dates', async () => {
     renderApp('/nuevo-viaje');
     await fillLisbonForm();

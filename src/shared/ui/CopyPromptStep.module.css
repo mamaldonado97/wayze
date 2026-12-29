@@ -100,5 +100,6 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+  /* Any smaller and the iPhone zooms the page in when the box is focused. */
+  font-size: 1rem;
 }

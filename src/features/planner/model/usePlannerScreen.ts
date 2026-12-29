@@ -9,6 +9,7 @@ import { buildTripPrompt } from './prompt/buildTripPrompt';
 import {
   applyTripFormChanges,
   createEmptyTripForm,
+  dropChangedFieldErrors,
   readTripFormValues,
   validateTripForm,
   type TripFormErrors,
@@ -115,7 +116,11 @@ export function usePlannerScreen(initialDraft: PlannerDraftRecord | undefined) {
   }, [store, state]);
 
   function changeForm(changes: Partial<TripFormValues>) {
+    const values = applyTripFormChanges(state.form, changes);
     setState((current) => ({ ...current, form: applyTripFormChanges(current.form, changes) }));
+    setFormErrors((errors) =>
+      dropChangedFieldErrors({ errors, previousValues: state.form, values }),
+    );
   }
 
   function submitForm(): boolean {
