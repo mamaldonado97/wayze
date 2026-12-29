@@ -34,6 +34,7 @@ import { DayClosureWarnings } from './DayClosureWarnings';
 import { DayDeficitWarning } from './DayDeficitWarning';
 import { DayNextStop } from './DayNextStop';
 import { DelaySheet } from './DelaySheet';
+import { GuideInvitation } from './GuideInvitation';
 import { StopTimeline } from './StopTimeline';
 import { TimeZoneNotice } from './TimeZoneNotice';
 import styles from './itinerary.module.css';
@@ -160,6 +161,7 @@ function TripDay({
             : undefined
         }
       />
+      <GuideInvitation storedTrip={currentTrip} now={now} />
       {deficitView !== undefined && <DayDeficitWarning view={deficitView} canChange={canChange} />}
       <DayClosureWarnings
         warnings={closureWarnings}

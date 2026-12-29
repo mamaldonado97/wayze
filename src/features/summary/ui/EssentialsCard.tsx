@@ -1,19 +1,29 @@
+import { canReplaceTripContent, type StoredTrip } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import type { TopicView } from '../model/summaryTopics';
 import type { SummaryView } from '../model/summaryView';
+import { AddGuideRow } from './AddGuideRow';
 import { SummaryRow } from './SummaryRow';
 import { SummarySection } from './SummarySection';
 import styles from './summary.module.css';
 
 interface EssentialsCardProps {
+  readonly storedTrip: StoredTrip;
   readonly view: SummaryView;
   readonly onOpenTopic: (topic: TopicView) => void;
 }
 
-/** What to have at hand, one line each: where to sleep, the travel pass and the notices. */
-export function EssentialsCard({ view, onOpenTopic }: EssentialsCardProps) {
+/** What to have at hand, one line each: where to sleep, the travel pass, the notices and, if missing, the guide. */
+export function EssentialsCard({ storedTrip, view, onOpenTopic }: EssentialsCardProps) {
   const { accommodation, passes, notices } = view;
-  if (accommodation === undefined && passes.length === 0 && notices === undefined) {
+  const isGuideMissing =
+    storedTrip.trip.guideSections.length === 0 && canReplaceTripContent(storedTrip.storage);
+  if (
+    accommodation === undefined &&
+    passes.length === 0 &&
+    notices === undefined &&
+    !isGuideMissing
+  ) {
     return null;
   }
   return (
@@ -55,6 +65,7 @@ export function EssentialsCard({ view, onOpenTopic }: EssentialsCardProps) {
             }}
           />
         )}
+        {isGuideMissing && <AddGuideRow tripId={storedTrip.tripId} />}
       </div>
     </SummarySection>
   );

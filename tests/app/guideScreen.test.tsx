@@ -12,11 +12,14 @@ const writeText = vi.fn<(text: string) => Promise<void>>();
 const TRIP_ID = 'ana-trip';
 
 beforeEach(() => {
+  // Before the trip starts: the guide is no longer offered once it is over.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
   writeText.mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
@@ -68,6 +71,7 @@ describe('adding the guide to a planned trip', () => {
 
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Día' }));
     fireEvent.click(await screen.findByRole('tab', { name: /Día 2/ }));
+    expect(screen.queryByText('Lleva un guía contigo')).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('link', { name: stopLinkName('Graça') }));
     expect(await screen.findByRole('heading', { name: 'Qué estás viendo' })).toBeInTheDocument();
   });
@@ -93,6 +97,32 @@ describe('adding the guide to a planned trip', () => {
     expect(writeText.mock.calls[0]?.[0]).toContain('vuelve a enviar la guía completa');
     expect(box).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Guardar guía' })).toBeDisabled();
+  });
+
+  it('offers the guide as soon as the trip is saved, until it is turned down', async () => {
+    await planLisbonTrip();
+    const invitation = within(screen.getByRole('complementary', { name: 'Lleva un guía contigo' }));
+    expect(invitation.getByRole('link', { name: 'Añadir guía' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/guia$/),
+    );
+    fireEvent.click(invitation.getByRole('button', { name: 'Ahora no' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
+    expect(
+      screen.queryByRole('complementary', { name: 'Lleva un guía contigo' }),
+    ).not.toBeInTheDocument();
+
+    // It is still at hand among the essentials of the summary.
+    await openSummary();
+    const essentials = within(screen.getByRole('region', { name: 'Lo esencial' }));
+    expect(essentials.getByRole('link', { name: /^Añadir guía/ })).toBeInTheDocument();
+  });
+
+  it('no longer offers the guide on the day once the trip is over', async () => {
+    vi.setSystemTime(new Date('2026-12-14T10:00:00Z'));
+    await planLisbonTrip();
+    expect(screen.getByRole('tab', { name: /Día 2/ })).toBeInTheDocument();
+    expect(screen.queryByText('Lleva un guía contigo')).not.toBeInTheDocument();
   });
 
   it('points to the guide from a place that has none yet', async () => {

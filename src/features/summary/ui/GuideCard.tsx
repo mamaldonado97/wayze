@@ -6,25 +6,23 @@ import { SummarySection } from './SummarySection';
 import styles from './summary.module.css';
 
 /**
- * Whether the trip has its guide, with the way to add it (or write it again)
- * for whoever may change the trip. Last on the screen: it is done once. Others only see it once there is one.
+ * The guide the trip already has, and the way to write it again for whoever
+ * may change the trip. Last on the screen: hardly anyone does it twice.
  */
 export function GuideCard({ storedTrip }: { readonly storedTrip: StoredTrip }) {
   const { tripId, trip, storage } = storedTrip;
   const guidedPlaceCount = new Set(trip.guideSections.map((section) => section.placeId)).size;
-  const hasGuide = guidedPlaceCount > 0;
-  const detail = hasGuide ? es.guide.cardReady(guidedPlaceCount) : es.guide.cardEmpty;
-  const canWriteGuide = canReplaceTripContent(storage);
-  if (!hasGuide && !canWriteGuide) {
+  if (guidedPlaceCount === 0) {
     return null;
   }
+  const detail = es.guide.cardReady(guidedPlaceCount);
   return (
     <SummarySection title={es.guide.title}>
       <div className={styles.rows}>
-        {canWriteGuide ? (
+        {canReplaceTripContent(storage) ? (
           <SummaryRow
             iconName="book"
-            title={hasGuide ? es.guide.regenerate : es.guide.add}
+            title={es.guide.regenerate}
             detail={detail}
             action={{ to: routes.guide(tripId) }}
           />

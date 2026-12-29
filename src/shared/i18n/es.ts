@@ -413,6 +413,12 @@ export const es = {
       `${pluralize(placeCount, 'lugar tiene guía', 'lugares tienen guía')}.`,
     add: 'Añadir guía',
     regenerate: 'Volver a generar la guía',
+    invitation: {
+      title: 'Lleva un guía contigo',
+      description:
+        'Tu IA te cuenta qué estás viendo en cada lugar, para leerlo o escucharlo allí mismo.',
+      dismiss: 'Ahora no',
+    },
     placeNotice: 'Este viaje aún no tiene guía de los lugares.',
     steps: { prompt: 'Prompt para tu IA', answer: 'Respuesta de la IA' },
     promptIntro: (placeCount: number) =>
