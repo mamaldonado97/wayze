@@ -2,6 +2,7 @@
 export { buildTripCardModel, type TripCardModel } from './model/tripCard';
 export {
   createDayChange,
+  REPORTS_SAVE_FAILURE,
   tripQueryKeys,
   useAddDayChange,
   useClearDayChanges,

@@ -23,6 +23,18 @@ export const tripDocumentEnvelopeSchema = z.object({
   guia: z.unknown().optional(),
 });
 
+const savedDestinationSchema = z.object({ solicitud: z.object({ destino: z.string().min(1) }) });
+
+/** The destination of a saved trip, even if the rest of it is no longer valid. */
+export function readSavedDestination(sourceText: string): string | undefined {
+  try {
+    const parsed = savedDestinationSchema.safeParse(JSON.parse(sourceText));
+    return parsed.success ? parsed.data.solicitud.destino : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function serializeTripDocument(document: TripDocument): string {
   return JSON.stringify(document);
 }

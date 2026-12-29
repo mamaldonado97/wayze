@@ -100,6 +100,8 @@ export function useAccount() {
     chooseToSignIn: () => {
       setHasChosenDeviceOnly(false);
     },
+    /** Whether signing out now would lose changes that have not reached the account yet. */
+    hasUnsentChanges: () => services?.hasUnsentChanges() ?? Promise.resolve(false),
     signOut: async () => {
       await session?.signOut();
       setHasChosenDeviceOnly(false);

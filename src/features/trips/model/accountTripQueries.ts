@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { parseIsoDate } from '../../../domain/schedule';
-import type { StoredTrip, TripRepository } from '../../../domain/trip';
-import { TRIP_CHANGE_MUTATION_KEY, tripQueryKeys } from './tripQueries';
+import type { StoredTrip, TripList, TripRepository } from '../../../domain/trip';
+import { REPORTS_SAVE_FAILURE, TRIP_CHANGE_MUTATION_KEY, tripQueryKeys } from './tripQueries';
 import { useDeviceTripRepository, useTripRepository } from './TripRepositoryContext';
 
 const deviceTripsQueryKey = ['deviceTrips'] as const;
+const NO_TRIPS: TripList = { trips: [], unreadableTrips: [] };
 
 /**
  * Shows changes made elsewhere (another device, someone the trip is shared
@@ -27,50 +27,44 @@ export function useTripLiveUpdates(tripId: string): void {
   );
 }
 
-/** The visited stops of a trip, in groups ticked off at the same time (or at an unknown one). */
-function groupStopsByVisitTime(
-  storedTrip: StoredTrip,
-): { readonly visitedAt: string | undefined; readonly stopIds: string[] }[] {
-  const stopIdsByTime = new Map<string | undefined, string[]>();
-  for (const stopId of storedTrip.visitedStopIds) {
-    const visitedAt = storedTrip.visitTimes[stopId];
-    stopIdsByTime.set(visitedAt, [...(stopIdsByTime.get(visitedAt) ?? []), stopId]);
-  }
-  return [...stopIdsByTime].map(([visitedAt, stopIds]) => ({ visitedAt, stopIds }));
-}
-
-/** Copies one device trip, with its meal choices, bookings, day changes and visits, into the account. */
+/**
+ * Moves one device trip, with everything chosen on it, into the account. The
+ * device's copy is only deleted once the server has accepted the trip.
+ */
 async function uploadDeviceTrip(params: {
   readonly storedTrip: StoredTrip;
   readonly account: TripRepository;
   readonly device: TripRepository;
 }): Promise<boolean> {
   const { storedTrip, account, device } = params;
-  const saved = await account.saveTrip(storedTrip.sourceText);
-  if (!saved.ok) {
+  const uploaded = await account.uploadTrip?.(storedTrip);
+  if (uploaded?.ok !== true) {
     return false;
   }
-  const { tripId } = saved.value;
-  await Promise.all([
-    ...Object.entries(storedTrip.mealSelections).map(([stopId, restaurantId]) =>
-      account.selectMealOption({ tripId, stopId, restaurantId }),
-    ),
-    ...groupStopsByVisitTime(storedTrip).map(({ visitedAt, stopIds }) =>
-      account.setStopVisited({ tripId, stopIds, isVisited: true, visitedAt }),
-    ),
-    ...Object.entries(storedTrip.bookings).map(([reservationId, booking]) =>
-      account.setBooking({ tripId, reservationId, booking }),
-    ),
-    // Started in order, so each day keeps its changes oldest first.
-    ...Object.entries(storedTrip.dayChanges).flatMap(([dateText, changes]) => {
-      const date = parseIsoDate(dateText);
-      return date.ok
-        ? changes.map((change) => account.addDayChange({ tripId, date: date.value, change }))
-        : [];
-    }),
-  ]);
   await device.deleteTrip(storedTrip.tripId);
   return true;
+}
+
+/** The trips still only on this device while signed in; none without an account. */
+export function useDeviceTripList(): TripList {
+  const device = useDeviceTripRepository();
+  const deviceTrips = useQuery({
+    queryKey: deviceTripsQueryKey,
+    queryFn: () => device?.listTrips() ?? Promise.resolve(NO_TRIPS),
+    enabled: device !== undefined,
+  });
+  return deviceTrips.data ?? NO_TRIPS;
+}
+
+/** Deletes a trip from this device while signed in. */
+export function useDeleteDeviceTrip() {
+  const device = useDeviceTripRepository();
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: REPORTS_SAVE_FAILURE,
+    mutationFn: (tripId: string) => device?.deleteTrip(tripId) ?? Promise.resolve(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: deviceTripsQueryKey }),
+  });
 }
 
 /**
@@ -81,11 +75,7 @@ export function useDeviceTripUpload() {
   const account = useTripRepository();
   const device = useDeviceTripRepository();
   const queryClient = useQueryClient();
-  const deviceTrips = useQuery({
-    queryKey: deviceTripsQueryKey,
-    queryFn: () => device?.listTrips() ?? Promise.resolve([]),
-    enabled: device !== undefined,
-  });
+  const deviceTrips = useDeviceTripList();
   const upload = useMutation({
     mutationFn: async (storedTrips: readonly StoredTrip[]) => {
       if (device === undefined) {
@@ -105,5 +95,5 @@ export function useDeviceTripUpload() {
       await queryClient.invalidateQueries({ queryKey: tripQueryKeys.all });
     },
   });
-  return { deviceTrips: deviceTrips.data ?? [], upload };
+  return { deviceTrips: deviceTrips.trips, upload };
 }

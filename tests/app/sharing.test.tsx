@@ -138,6 +138,46 @@ describe('changing who has access', () => {
     });
   });
 
+  it('offers to switch the links off when removing someone, so they cannot come back', async () => {
+    const cloud = cloudSharedWithLuis();
+    const link = {
+      code: 'link-code-0123456789abcdef',
+      tripId: TRIP_ID,
+      role: 'reader',
+      createdAt: '2026-11-28T10:00:00.000Z',
+      createdBy: ANA.uid,
+    } as const;
+    cloud.invites.set(link.code, link);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    await screen.findByRole('button', { name: /Desactivar el enlace/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar a luis@example.com del viaje' }));
+
+    expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('podrá volver a entrar'));
+    expect(cloud.trips.get(TRIP_ID)?.members.size).toBe(0);
+    expect(cloud.invites.size).toBe(0);
+  });
+
+  it('can remove someone and keep the links', async () => {
+    const cloud = cloudSharedWithLuis();
+    cloud.invites.set('kept-code-0123456789abcdef', {
+      code: 'kept-code-0123456789abcdef',
+      tripId: TRIP_ID,
+      role: 'reader',
+      createdAt: '2026-11-28T10:00:00.000Z',
+      createdBy: ANA.uid,
+    });
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(true).mockReturnValueOnce(false);
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    await screen.findByRole('button', { name: /Desactivar el enlace/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar a luis@example.com del viaje' }));
+    await waitFor(() => {
+      expect(cloud.trips.get(TRIP_ID)?.members.size).toBe(0);
+    });
+    expect(cloud.invites.size).toBe(1);
+  });
+
   it('changes someone’s email, keeping their permission', async () => {
     const cloud = cloudSharedWithLuis();
     renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);

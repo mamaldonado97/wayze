@@ -45,6 +45,7 @@ export {
   type ParsedTripRequest,
 } from './requestContract';
 export {
+  readSavedDestination,
   serializeTripDocument,
   TRIP_DOCUMENT_FORMAT,
   tripDocumentEnvelopeSchema,

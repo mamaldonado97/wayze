@@ -1,18 +1,28 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useMemo, type ReactNode } from 'react';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { TripRepository } from '../domain/trip';
 import { useAccount } from '../features/account';
 import { parseStoredTrip } from '../features/import';
 import { TripSharingProvider } from '../features/sharing';
-import { TripRepositoryProvider } from '../features/trips';
+import { REPORTS_SAVE_FAILURE, TripRepositoryProvider, tripQueryKeys } from '../features/trips';
 import type { AccountServices } from '../infrastructure/firebase';
+import { es } from '../shared/i18n';
+import { Toast } from '../shared/ui';
 
 /**
  * Data lives on the device, so queries must run offline too: TanStack Query
- * would otherwise pause them until the network comes back.
+ * would otherwise pause them until the network comes back. `onSaveFailure`
+ * hears about the changes shown before saving them that then failed to save.
  */
-export function createQueryClient(): QueryClient {
+function createQueryClient(onSaveFailure: () => void): QueryClient {
   return new QueryClient({
+    mutationCache: new MutationCache({
+      onError: (...[, , , mutation]) => {
+        if (mutation.meta?.reportsSaveFailure === REPORTS_SAVE_FAILURE.reportsSaveFailure) {
+          onSaveFailure();
+        }
+      },
+    }),
     defaultOptions: {
       queries: { networkMode: 'always', retry: 1, staleTime: Number.POSITIVE_INFINITY },
       mutations: { networkMode: 'always' },
@@ -45,31 +55,55 @@ export function AccountTripRepositoryProvider({
   const { state } = useAccount();
   const user = state.status === 'signedIn' ? state.user : undefined;
   // The session hands out a new user object only when the person signs in or out.
-  const { accountRepository, sharing, queryClient } = useMemo(
-    () => ({
+  const accountKey = user?.uid ?? DEVICE_ONLY_KEY;
+  // Kept with its account, so a late failure is not told to whoever signs in next.
+  const [failedAccountKey, setFailedAccountKey] = useState<string>();
+  const dismissFailure = useCallback(() => {
+    setFailedAccountKey(undefined);
+  }, []);
+  const { accountRepository, sharing, queryClient } = useMemo(() => {
+    const reportSaveFailure = () => {
+      setFailedAccountKey(accountKey);
+    };
+    const newQueryClient = createQueryClient(reportSaveFailure);
+    return {
       accountRepository:
         user === undefined || accountServices === undefined
           ? undefined
-          : accountServices.createTripRepository({ user, parseTrip }),
+          : accountServices.createTripRepository({
+              user,
+              parseTrip,
+              onWriteError: () => {
+                reportSaveFailure();
+                // Firestore has already taken the change back: show the trips as they are.
+                void newQueryClient.invalidateQueries({ queryKey: tripQueryKeys.all });
+              },
+            }),
       sharing:
         user === undefined || accountServices === undefined
           ? undefined
           : accountServices.createTripSharing(user),
-      queryClient: createQueryClient(),
-    }),
-    [accountServices, user],
-  );
+      queryClient: newQueryClient,
+    };
+  }, [accountServices, user, accountKey]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Remounted per account: query hooks keep the client they started with. */}
       <TripRepositoryProvider
-        key={user?.uid ?? DEVICE_ONLY_KEY}
+        key={accountKey}
         repository={accountRepository ?? deviceRepository}
         deviceRepository={accountRepository === undefined ? undefined : deviceRepository}
       >
         <TripSharingProvider sharing={sharing}>{children}</TripSharingProvider>
       </TripRepositoryProvider>
+      {failedAccountKey === accountKey && (
+        <Toast
+          message={es.common.changeNotSaved}
+          actionLabel={es.common.understood}
+          onAction={dismissFailure}
+        />
+      )}
     </QueryClientProvider>
   );
 }

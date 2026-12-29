@@ -22,5 +22,5 @@ Con la sesión iniciada, los viajes tienen que estar en la cuenta: verse en cual
 ## Consecuencias
 
 - Firestore añade bastante al bundle principal (unos 1,4 MB sin comprimir en total). Cargarlo en diferido queda pendiente.
-- Si se cierra sesión con cambios todavía sin enviar (sin conexión), esos cambios se pierden.
+- Si se cierra sesión con cambios todavía sin enviar (sin conexión), esos cambios se pierden. Desde el [ADR 0020](0020-no-silent-data-loss.md), la app avisa antes.
 - Compartir viajes de la cuenta está en el ADR 0010.

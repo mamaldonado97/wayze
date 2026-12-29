@@ -9,6 +9,7 @@ import {
   doc,
   getDoc,
   getDocFromCache,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -28,10 +29,13 @@ import {
   type ShareRole,
   type StoredTrip,
   type Trip,
+  type TripList,
   type TripRepository,
+  type UnreadableTrip,
+  type UploadTripFailure,
 } from '../../domain/trip';
 import { readStoredDayChanges, toStoredDayChange } from '../../schema';
-import { fail, succeed } from '../../shared/lib';
+import { fail, succeed, type Result } from '../../shared/lib';
 import type { AccountUser } from './accountSession';
 import { INVITES, MEMBERS, memberDocumentSchema, TRIPS, USER_STATE } from './firestoreCollections';
 
@@ -59,6 +63,9 @@ const userStateSchema = z.object({
 type UserState = z.infer<typeof userStateSchema>;
 const EMPTY_USER_STATE: UserState = { visitedStopIds: [], visitTimes: {} };
 
+// With a connection that barely works, Firestore would wait for the server without end.
+const UPLOAD_TIMEOUT_MILLISECONDS = 20_000;
+
 export interface CloudTripRepositoryDependencies {
   readonly firestore: Firestore;
   readonly user: AccountUser;
@@ -68,6 +75,41 @@ export interface CloudTripRepositoryDependencies {
   readonly now?: () => Date;
   /** Writes are confirmed by Firestore later (or once back online); failures end up here. */
   readonly onWriteError?: (error: unknown) => void;
+  readonly isOnline?: () => boolean;
+  readonly uploadTimeoutMilliseconds?: number;
+}
+
+/** Waits for the server to accept a write, but not for ever. */
+async function waitForServer(
+  write: Promise<unknown>,
+  timeoutMilliseconds: number,
+): Promise<Result<void, UploadTripFailure>> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<Result<void, UploadTripFailure>>((resolve) => {
+    timeoutId = setTimeout(() => {
+      resolve(fail('offline'));
+    }, timeoutMilliseconds);
+  });
+  const outcome = write.then(
+    () => succeed(undefined),
+    () => fail('rejected' as const),
+  );
+  try {
+    return await Promise.race([outcome, timeout]);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/** Whether the server already has a document; one only written on this device does not count. */
+async function isOnServer(reference: DocumentReference): Promise<boolean> {
+  try {
+    const snapshot = await getDocFromServer(reference);
+    return snapshot.exists() && !snapshot.metadata.hasPendingWrites;
+  } catch {
+    // The rules also refuse to read a trip that does not exist.
+    return false;
+  }
 }
 
 /**
@@ -99,6 +141,9 @@ export function createCloudTripRepository(
   const createTripId = dependencies.createTripId ?? (() => doc(collection(firestore, TRIPS)).id);
   const timestamp = () => (dependencies.now?.() ?? new Date()).toISOString();
   const reportWriteError = dependencies.onWriteError ?? (() => undefined);
+  const isOnline = dependencies.isOnline ?? (() => globalThis.navigator.onLine);
+  const uploadTimeoutMilliseconds =
+    dependencies.uploadTimeoutMilliseconds ?? UPLOAD_TIMEOUT_MILLISECONDS;
 
   const tripReference = (tripId: string) => doc(firestore, TRIPS, tripId);
   const userStateReference = (tripId: string) =>
@@ -145,10 +190,10 @@ export function createCloudTripRepository(
         };
   }
 
-  async function readTrip(
+  /** The trip as saved and what the user can do with it, whether or not it still validates. */
+  async function readAccessibleDocument(
     tripId: string,
-    withPrivateState: boolean,
-  ): Promise<StoredTrip | undefined> {
+  ): Promise<{ readonly document: TripDocument; readonly role: 'owner' | ShareRole } | undefined> {
     const parsed = tripDocumentSchema.safeParse(
       (await readDocument(tripReference(tripId)))?.data(),
     );
@@ -156,17 +201,21 @@ export function createCloudTripRepository(
       return undefined;
     }
     const role = await readMyRole(tripId, parsed.data);
-    if (role === undefined) {
+    return role === undefined ? undefined : { document: parsed.data, role };
+  }
+
+  async function readTrip(tripId: string): Promise<StoredTrip | undefined> {
+    const accessible = await readAccessibleDocument(tripId);
+    if (accessible === undefined) {
       return undefined;
     }
-    const state = withPrivateState
-      ? userStateSchema.safeParse((await readDocument(userStateReference(tripId)))?.data())
-      : undefined;
+    const state = userStateSchema.safeParse(
+      (await readDocument(userStateReference(tripId)))?.data(),
+    );
     return toStoredTrip({
       tripId,
-      document: parsed.data,
-      role,
-      userState: state?.success === true ? state.data : EMPTY_USER_STATE,
+      ...accessible,
+      userState: state.success ? state.data : EMPTY_USER_STATE,
     });
   }
 
@@ -233,19 +282,119 @@ export function createCloudTripRepository(
     return [...new Set([...owned.docs.map((trip) => trip.id), ...sharedIds])];
   }
 
-  async function listTrips(): Promise<StoredTrip[]> {
+  async function listTrips(): Promise<TripList> {
     const tripIds = await listTripIds();
-    const trips = await Promise.all(tripIds.map((tripId) => readTrip(tripId, false)));
-    return trips
-      .filter((storedTrip) => storedTrip !== undefined)
-      .sort((first, second) =>
-        first.trip.overview.startDate.localeCompare(second.trip.overview.startDate),
-      );
+    const trips: StoredTrip[] = [];
+    const unreadableTrips: UnreadableTrip[] = [];
+    await Promise.all(
+      tripIds.map(async (tripId) => {
+        const accessible = await readAccessibleDocument(tripId);
+        if (accessible === undefined) {
+          return;
+        }
+        const { document, role } = accessible;
+        const storedTrip = toStoredTrip({ tripId, ...accessible, userState: EMPTY_USER_STATE });
+        if (storedTrip === undefined) {
+          unreadableTrips.push({
+            tripId,
+            title: document.title,
+            sourceText: document.sourceText,
+            storage: { kind: 'cloud', role, ownerEmail: document.ownerEmail },
+          });
+        } else {
+          trips.push(storedTrip);
+        }
+      }),
+    );
+    trips.sort((first, second) =>
+      first.trip.overview.startDate.localeCompare(second.trip.overview.startDate),
+    );
+    unreadableTrips.sort((first, second) => first.tripId.localeCompare(second.tripId));
+    return { trips, unreadableTrips };
+  }
+
+  function buildTripDocument(params: {
+    readonly trip: Trip;
+    readonly sourceText: string;
+    readonly createdAt: string;
+  }) {
+    const { trip, sourceText, createdAt } = params;
+    return {
+      ownerId: user.uid,
+      ownerEmail: user.email,
+      title: trip.overview.destination,
+      destination: trip.overview.destination,
+      startDate: trip.overview.startDate,
+      endDate: trip.overview.endDate,
+      schemaVersion: trip.meta.schemaVersion,
+      sourceText,
+      mealSelections: {},
+      bookings: {},
+      dayChanges: {},
+      createdAt,
+      updatedAt: createdAt,
+    };
+  }
+
+  /** What was chosen on a trip of this device, in the shape the account keeps it. */
+  function buildUploadedChoices(storedTrip: StoredTrip) {
+    return {
+      mealSelections: storedTrip.mealSelections,
+      bookings: Object.fromEntries(
+        Object.entries(storedTrip.bookings).map(([reservationId, booking]) => [
+          reservationId,
+          toStoredBooking(booking),
+        ]),
+      ),
+      dayChanges: Object.fromEntries(
+        Object.entries(storedTrip.dayChanges).map(([date, changes]) => [
+          date,
+          changes.map((change) =>
+            toStoredDayChange({ ...change, createdBy: change.createdBy ?? user.email }),
+          ),
+        ]),
+      ),
+    };
+  }
+
+  /**
+   * The trip keeps its device id, so trying again after a lost connection
+   * finds the first attempt instead of making a second copy. What the server
+   * already has is left alone: it may have been changed there since. The
+   * visits go afterwards, because the rules check them against the trip.
+   */
+  async function uploadTrip(storedTrip: StoredTrip): Promise<Result<void, UploadTripFailure>> {
+    if (!isOnline()) {
+      return fail('offline');
+    }
+    const { tripId, trip, sourceText, savedAt } = storedTrip;
+    const documents = [
+      {
+        reference: tripReference(tripId),
+        data: {
+          ...buildTripDocument({ trip, sourceText, createdAt: savedAt }),
+          ...buildUploadedChoices(storedTrip),
+        },
+      },
+      {
+        reference: userStateReference(tripId),
+        data: { visitedStopIds: storedTrip.visitedStopIds, visitTimes: storedTrip.visitTimes },
+      },
+    ];
+    const uploadAll = async () => {
+      for (const { reference, data } of documents) {
+        if (!(await isOnServer(reference))) {
+          await setDoc(reference, data);
+        }
+      }
+    };
+    return waitForServer(uploadAll(), uploadTimeoutMilliseconds);
   }
 
   return {
     listTrips,
-    getTrip: (tripId) => readTrip(tripId, true),
+    getTrip: readTrip,
+    uploadTrip,
 
     // Every trip of a signed-in user lives in the account, whatever the import screen asks for.
     saveTrip: (sourceText) => {
@@ -255,21 +404,7 @@ export function createCloudTripRepository(
       }
       const tripId = createTripId();
       const now = timestamp();
-      const document = {
-        ownerId: user.uid,
-        ownerEmail: user.email,
-        title: trip.overview.destination,
-        destination: trip.overview.destination,
-        startDate: trip.overview.startDate,
-        endDate: trip.overview.endDate,
-        schemaVersion: trip.meta.schemaVersion,
-        sourceText,
-        mealSelections: {},
-        bookings: {},
-        dayChanges: {},
-        createdAt: now,
-        updatedAt: now,
-      };
+      const document = buildTripDocument({ trip, sourceText, createdAt: now });
       queueWrite(setDoc(tripReference(tripId), document));
       return Promise.resolve(
         succeed({
@@ -289,7 +424,7 @@ export function createCloudTripRepository(
 
     // Only the owner may change what the trip is made of (firestore.rules).
     replaceTripSource: async ({ tripId, sourceText }) => {
-      const storedTrip = await readTrip(tripId, true);
+      const storedTrip = await readTrip(tripId);
       if (storedTrip === undefined) {
         return fail('notFound');
       }
@@ -307,9 +442,8 @@ export function createCloudTripRepository(
 
     // The owner deletes the trip for everyone; anyone else just leaves it.
     deleteTrip: async (tripId) => {
-      const storedTrip = await readTrip(tripId, false);
-      const isOwner = storedTrip?.storage.kind === 'cloud' && storedTrip.storage.role === 'owner';
-      if (isOwner) {
+      // Not `readTrip`: a trip that no longer validates can be deleted too.
+      if ((await readAccessibleDocument(tripId))?.role === 'owner') {
         queueWrite(deleteOwnedTrip(tripId));
       } else {
         queueWrite(deleteDoc(userStateReference(tripId)));
@@ -398,7 +532,7 @@ export function createCloudTripRepository(
       const refresh = () => {
         latestReadNumber += 1;
         const readNumber = latestReadNumber;
-        void readTrip(tripId, true).then((storedTrip) => {
+        void readTrip(tripId).then((storedTrip) => {
           if (readNumber === latestReadNumber) {
             onChange(storedTrip);
           }

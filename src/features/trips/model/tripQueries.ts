@@ -65,10 +65,14 @@ export function useReplaceTripSource() {
   });
 }
 
+/** Marks the changes shown before they are saved: the app says so if saving fails. */
+export const REPORTS_SAVE_FAILURE = { reportsSaveFailure: true } as const;
+
 export function useDeleteTrip() {
   const repository = useTripRepository();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: REPORTS_SAVE_FAILURE,
     mutationFn: (tripId: string) => repository.deleteTrip(tripId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripQueryKeys.all }),
   });
@@ -87,6 +91,7 @@ function useOptimisticTripChange<Change extends { readonly tripId: string }>(par
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: TRIP_CHANGE_MUTATION_KEY,
+    meta: REPORTS_SAVE_FAILURE,
     mutationFn: params.save,
     onMutate: async (change: Change) => {
       const queryKey = tripQueryKeys.detail(change.tripId);

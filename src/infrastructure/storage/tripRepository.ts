@@ -12,8 +12,9 @@ import {
   type StoredTrip,
   type Trip,
   type TripRepository,
+  type UnreadableTrip,
 } from '../../domain/trip';
-import { readStoredDayChanges } from '../../schema';
+import { readSavedDestination, readStoredDayChanges } from '../../schema';
 import { fail, succeed } from '../../shared/lib';
 import { storedTripRecordSchema, type EasyTravelDatabase, type StoredTripRecord } from './database';
 
@@ -57,6 +58,17 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     };
   }
 
+  /** A row that is still a saved trip, but whose content no longer validates. */
+  function toUnreadableTrip(row: unknown): UnreadableTrip | undefined {
+    const record = storedTripRecordSchema.safeParse(row);
+    if (!record.success || parseTrip(record.data.sourceText) !== undefined) {
+      return undefined;
+    }
+    const { tripId, sourceText } = record.data;
+    const title = readSavedDestination(sourceText);
+    return { tripId, title, sourceText, storage: { kind: 'device' } };
+  }
+
   async function readRecord(tripId: string): Promise<StoredTripRecord | undefined> {
     const record = storedTripRecordSchema.safeParse(await database.trips.get(tripId));
     return record.success ? record.data : undefined;
@@ -90,12 +102,17 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
   return {
     listTrips: async () => {
       const rows = await database.trips.toArray();
-      return rows
-        .map(toStoredTrip)
-        .filter((storedTrip) => storedTrip !== undefined)
-        .sort((first, second) =>
-          first.trip.overview.startDate.localeCompare(second.trip.overview.startDate),
-        );
+      return {
+        trips: rows
+          .map(toStoredTrip)
+          .filter((storedTrip) => storedTrip !== undefined)
+          .sort((first, second) =>
+            first.trip.overview.startDate.localeCompare(second.trip.overview.startDate),
+          ),
+        unreadableTrips: rows
+          .map(toUnreadableTrip)
+          .filter((unreadableTrip) => unreadableTrip !== undefined),
+      };
     },
     getTrip: async (tripId) => toStoredTrip(await database.trips.get(tripId)),
     replaceTripSource: async ({ tripId, sourceText }) => {

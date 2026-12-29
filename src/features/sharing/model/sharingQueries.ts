@@ -35,13 +35,13 @@ export function useTripMembers(tripId: string) {
   });
 }
 
-/** The owner's active share links for the trip. */
-export function useShareLinks(tripId: string) {
+/** The owner's active share links for the trip; nobody else has any to ask for. */
+export function useShareLinks(tripId: string, isOwner = true) {
   const sharing = useTripSharing();
   return useQuery({
     queryKey: sharingQueryKeys.links(tripId),
     queryFn: () => withSharing(sharing, (service) => service.listShareLinks(tripId)),
-    enabled: sharing !== undefined,
+    enabled: sharing !== undefined && isOwner,
     staleTime: 0,
   });
 }
@@ -50,26 +50,27 @@ export function useShareLinks(tripId: string) {
 function useSharingChange<Request, Value>(params: {
   readonly tripId: string;
   readonly run: (sharing: TripSharing, request: Request) => Promise<Result<Value, SharingFailure>>;
-  readonly refreshes: 'members' | 'links';
+  readonly refreshes: readonly ('members' | 'links')[];
 }) {
   const sharing = useTripSharing();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: Request) =>
       withSharing(sharing, (service) => params.run(service, request)),
-    onSuccess: (result) =>
-      result.ok
-        ? queryClient.invalidateQueries({
-            queryKey: sharingQueryKeys[params.refreshes](params.tripId),
-          })
-        : undefined,
+    // Also after a failure: part of the change may have been made.
+    onSettled: () =>
+      Promise.all(
+        params.refreshes.map((list) =>
+          queryClient.invalidateQueries({ queryKey: sharingQueryKeys[list](params.tripId) }),
+        ),
+      ),
   });
 }
 
 export function useAddMember(tripId: string) {
   return useSharingChange({
     tripId,
-    refreshes: 'members',
+    refreshes: ['members'],
     run: (sharing, request: { readonly email: string; readonly role: ShareRole }) =>
       sharing.addMember({ tripId, ...request }),
   });
@@ -78,7 +79,7 @@ export function useAddMember(tripId: string) {
 export function useUpdateMember(tripId: string) {
   return useSharingChange({
     tripId,
-    refreshes: 'members',
+    refreshes: ['members'],
     run: (
       sharing,
       request: { readonly email: string; readonly newEmail: string; readonly role: ShareRole },
@@ -86,18 +87,33 @@ export function useUpdateMember(tripId: string) {
   });
 }
 
+export interface MemberRemoval {
+  readonly email: string;
+  /** Links to switch off too, so that the person cannot come back through them. */
+  readonly linksToRevoke: readonly ShareLink[];
+}
+
 export function useRemoveMember(tripId: string) {
   return useSharingChange({
     tripId,
-    refreshes: 'members',
-    run: (sharing, email: string) => sharing.removeMember({ tripId, email }),
+    refreshes: ['members', 'links'],
+    // The links go first: between both steps the person must not be able to join again.
+    run: async (sharing, { email, linksToRevoke }: MemberRemoval) => {
+      for (const link of linksToRevoke) {
+        const revoked = await sharing.revokeShareLink(link);
+        if (!revoked.ok) {
+          return revoked;
+        }
+      }
+      return sharing.removeMember({ tripId, email });
+    },
   });
 }
 
 export function useCreateShareLink(tripId: string) {
   return useSharingChange({
     tripId,
-    refreshes: 'links',
+    refreshes: ['links'],
     run: (sharing, role: ShareRole) => sharing.createShareLink({ tripId, role }),
   });
 }
@@ -105,7 +121,7 @@ export function useCreateShareLink(tripId: string) {
 export function useRevokeShareLink(tripId: string) {
   return useSharingChange({
     tripId,
-    refreshes: 'links',
+    refreshes: ['links'],
     run: (sharing, link: ShareLink) => sharing.revokeShareLink(link),
   });
 }

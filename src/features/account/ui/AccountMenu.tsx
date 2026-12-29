@@ -21,6 +21,18 @@ export function AccountMenu() {
       </section>
     );
   }
+  // Signing out erases this device's copy, and with it whatever was not sent yet.
+  async function confirmAndSignOut() {
+    setIsSigningOut(true);
+    try {
+      if (!(await account.hasUnsentChanges()) || window.confirm(es.account.unsentChangesQuestion)) {
+        await account.signOut();
+      }
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   const { user } = account.state;
   const name = user.displayName ?? user.email;
   return (
@@ -36,17 +48,8 @@ export function AccountMenu() {
         <strong>{name}</strong>
         {user.displayName !== undefined && <span>{user.email}</span>}
       </p>
-      <Button
-        variant="ghost"
-        disabled={isSigningOut}
-        onClick={() => {
-          setIsSigningOut(true);
-          void account.signOut().finally(() => {
-            setIsSigningOut(false);
-          });
-        }}
-      >
-        {es.account.signOut}
+      <Button variant="ghost" disabled={isSigningOut} onClick={() => void confirmAndSignOut()}>
+        {isSigningOut ? es.account.signingOut : es.account.signOut}
       </Button>
     </section>
   );

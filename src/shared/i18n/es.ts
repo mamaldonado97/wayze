@@ -37,6 +37,12 @@ export const es = {
     notFoundTitle: 'No encontrado',
     tripNotFound: 'Este viaje no está en este dispositivo.',
     goHome: 'Ir a Mis viajes',
+    screenFailedTitle: 'Esta pantalla ha fallado',
+    screenFailedDescription:
+      'Tus viajes siguen guardados. Recarga la app o vuelve a Mis viajes para seguir.',
+    reload: 'Recargar',
+    changeNotSaved: 'No se ha podido guardar el último cambio. Revísalo y vuelve a intentarlo.',
+    understood: 'Entendido',
     minutes: (minutes: number) => `${String(minutes)} min`,
     hoursAndMinutes: (hours: number, minutes: number) =>
       minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`,
@@ -71,6 +77,9 @@ export const es = {
       'Con Google, tus viajes están en todos tus dispositivos. Sin cuenta, solo en este; podrás entrar más tarde.',
     deviceOnlyStatus: 'Sin cuenta: tus viajes están solo en este dispositivo.',
     signOut: 'Cerrar sesión',
+    signingOut: 'Cerrando…',
+    unsentChangesQuestion:
+      'Hay cambios que todavía no se han guardado en tu cuenta, quizá por falta de conexión. Si cierras sesión ahora, se perderán. ¿Cerrar sesión de todos modos?',
     failures: {
       blocked:
         'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.',
@@ -150,6 +159,10 @@ export const es = {
       cancel: 'Cancelar',
       removeLabel: (person: string) => `Quitar a ${person} del viaje`,
       removeConfirmation: (person: string) => `¿Quitar a ${person}? Dejará de ver el viaje.`,
+      disableLinksQuestion: (count: number) =>
+        count === 1
+          ? 'Hay un enlace activo: si lo tiene, podrá volver a entrar. ¿Desactivar también el enlace?'
+          : `Hay ${String(count)} enlaces activos: si tiene alguno, podrá volver a entrar. ¿Desactivar también los enlaces?`,
       onlyOwnerShares: 'Solo quien creó el viaje puede compartirlo con más gente.',
     },
     failures: {
@@ -195,6 +208,14 @@ export const es = {
     leaveTrip: (destination: string) => `Dejar el viaje a ${destination}`,
     leaveConfirmation: (destination: string) =>
       `¿Dejar el viaje a ${destination}? Dejarás de verlo, pero quien lo compartió lo conserva.`,
+    unreadable: {
+      untitled: 'Viaje sin nombre',
+      description:
+        'Este viaje no se puede abrir con esta versión de la app. Sus datos siguen guardados: puedes copiarlos antes de borrarlo.',
+      copy: 'Copiar los datos',
+      copied: 'Datos copiados',
+      copyFailed: 'No se han podido copiar los datos.',
+    },
     deviceTrips: {
       title: (count: number) =>
         count === 1
@@ -208,7 +229,8 @@ export const es = {
         count === 1
           ? 'Se ha subido 1 viaje a tu cuenta.'
           : `Se han subido ${String(count)} viajes a tu cuenta.`,
-      failed: 'No se han podido subir todos los viajes. Inténtalo de nuevo.',
+      failed:
+        'No se han podido subir todos los viajes. Siguen en este dispositivo: inténtalo de nuevo con conexión.',
     },
     countdown: (daysUntilTrip: number, tripDayCount: number) => {
       if (daysUntilTrip > 1) {

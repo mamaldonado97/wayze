@@ -42,6 +42,14 @@
   text-decoration: none;
 }
 
+.unreadableTrip {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px 0 14px 16px;
+}
+
 .tripCountdown {
   color: var(--color-primary-text);
   font-size: 0.8125rem;

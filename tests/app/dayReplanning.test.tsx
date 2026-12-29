@@ -33,7 +33,7 @@ async function openDelaySheet() {
 }
 
 async function readDayChanges(app: Awaited<ReturnType<typeof openSavedLisbonTrip>>) {
-  const [storedTrip] = await app.dependencies.tripRepository.listTrips();
+  const [storedTrip] = (await app.dependencies.tripRepository.listTrips()).trips;
   return storedTrip?.dayChanges ?? {};
 }
 
@@ -188,7 +188,7 @@ async function openJeronimosEditor(tripText?: string) {
 }
 
 async function readBookings(app: Awaited<ReturnType<typeof openSavedLisbonTrip>>) {
-  const [storedTrip] = await app.dependencies.tripRepository.listTrips();
+  const [storedTrip] = (await app.dependencies.tripRepository.listTrips()).trips;
   return storedTrip?.bookings;
 }
 

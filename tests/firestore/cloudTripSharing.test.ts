@@ -55,7 +55,7 @@ async function saveAnasTrip() {
 function listedTripIds(user: AccountUser) {
   return servicesFor(user)
     .trips.listTrips()
-    .then((trips) => trips.map((storedTrip) => storedTrip.tripId));
+    .then(({ trips }) => trips.map((storedTrip) => storedTrip.tripId));
 }
 
 beforeAll(async () => {

@@ -70,7 +70,9 @@ describe('the Reservas tab', () => {
     });
     expect(pending.getByText('Reservado')).toBeInTheDocument();
     await waitFor(async () => {
-      expect((await dependencies.tripRepository.listTrips())[0]?.bookings).toEqual({ L11: {} });
+      expect((await dependencies.tripRepository.listTrips()).trips[0]?.bookings).toEqual({
+        L11: {},
+      });
     });
     expect(getBottomNav().getByRole('link', { name: 'Reservas' })).not.toHaveTextContent(/\d/);
 
@@ -86,7 +88,7 @@ describe('the Reservas tab', () => {
     expect(booked.getByText('Reservado')).toBeInTheDocument();
     expect(booked.getByText('Código 1234')).toBeInTheDocument();
     await waitFor(async () => {
-      expect((await dependencies.tripRepository.listTrips())[0]?.bookings).toEqual({
+      expect((await dependencies.tripRepository.listTrips()).trips[0]?.bookings).toEqual({
         L11: { time: '14:30', note: 'Código 1234' },
       });
     });
@@ -116,7 +118,7 @@ describe('the Reservas tab', () => {
       await screen.findByRole('button', { name: `Marcar ${JERONIMOS} como reservado` }),
     ).toBeInTheDocument();
     await waitFor(async () => {
-      expect((await dependencies.tripRepository.listTrips())[0]?.bookings).toEqual({});
+      expect((await dependencies.tripRepository.listTrips()).trips[0]?.bookings).toEqual({});
     });
     expect(getBottomNav().getByRole('link', { name: 'Reservas, 1 pendiente' })).toBeInTheDocument();
   });

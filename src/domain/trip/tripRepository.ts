@@ -37,7 +37,28 @@ export interface StoredTrip {
   readonly storage: TripStorage;
 }
 
+/**
+ * A saved trip that no longer passes validation (a newer version of the app is
+ * stricter, or the data is damaged). It is listed so that it never vanishes silently.
+ */
+export interface UnreadableTrip {
+  readonly tripId: string;
+  /** Where the trip goes, if that much can still be read. */
+  readonly title: string | undefined;
+  /** What is saved, exactly as it is, so that it can be recovered. */
+  readonly sourceText: string;
+  readonly storage: TripStorage;
+}
+
+export interface TripList {
+  readonly trips: readonly StoredTrip[];
+  readonly unreadableTrips: readonly UnreadableTrip[];
+}
+
 export type SaveTripFailure = 'invalidTrip';
+
+/** Why a trip of this device could not be copied to the account. */
+export type UploadTripFailure = 'offline' | 'rejected';
 
 /** Why the content of a saved trip could not be replaced. */
 export type ReplaceTripFailure = 'invalidTrip' | 'notFound' | 'notAllowed';
@@ -98,7 +119,7 @@ export interface DayChangesReset {
  * answer from this device straight away, also offline.
  */
 export interface TripRepository {
-  listTrips(): Promise<StoredTrip[]>;
+  listTrips(): Promise<TripList>;
   getTrip(tripId: string): Promise<StoredTrip | undefined>;
   /** Saves a validated prompt output as a new trip. */
   saveTrip(sourceText: string): Promise<Result<StoredTrip, SaveTripFailure>>;
@@ -120,6 +141,12 @@ export interface TripRepository {
   addDayChange(addition: DayChangeAddition): Promise<void>;
   removeDayChange(removal: DayChangeRemoval): Promise<void>;
   clearDayChanges(reset: DayChangesReset): Promise<void>;
+  /**
+   * Copies a trip of this device, with everything chosen on it, and answers
+   * only once the server has accepted it: the device's copy may then be
+   * deleted. Trying again does not create a second copy. Only for accounts.
+   */
+  uploadTrip?(storedTrip: StoredTrip): Promise<Result<void, UploadTripFailure>>;
   /**
    * Calls `onChange` whenever the trip changes elsewhere (another device, a
    * member of the trip), with `undefined` if it stops being available.

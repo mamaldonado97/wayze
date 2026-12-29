@@ -78,7 +78,10 @@ export type {
   TripSourceChange,
   StopVisitChange,
   StoredTrip,
+  TripList,
   TripRepository,
+  UnreadableTrip,
+  UploadTripFailure,
   TripStorage,
 } from './tripRepository';
 export type {

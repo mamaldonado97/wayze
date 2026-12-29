@@ -4,6 +4,8 @@ import {
   getDaysUntilTrip,
   getTripToday,
   type StoredTrip,
+  type TripStorage,
+  type UnreadableTrip,
 } from '../../../domain/trip';
 import { es, formatDateRange } from '../../../shared/i18n';
 import { assertNever } from '../../../shared/lib';
@@ -23,8 +25,7 @@ export interface TripCardModel {
 /** `sharedWithMe`: someone else's account trip; deleting it only leaves it. */
 export type TripCardLocation = 'device' | 'account' | 'sharedWithMe';
 
-function getTripCardLocation(storedTrip: StoredTrip): TripCardLocation {
-  const { storage } = storedTrip;
+function getTripCardLocation(storage: TripStorage): TripCardLocation {
   switch (storage.kind) {
     case 'device':
       return 'device';
@@ -49,7 +50,25 @@ export function buildTripCardModel(storedTrip: StoredTrip, now: Date): TripCardM
       .length,
     countdown: es.home.countdown(daysUntilTrip, tripDayCount),
     pendingReservationCount: countPendingReservations(trip, storedTrip.bookings),
-    location: getTripCardLocation(storedTrip),
+    location: getTripCardLocation(storedTrip.storage),
+  };
+}
+
+export type TripDeletionTarget = Pick<TripCardModel, 'tripId' | 'destination' | 'location'>;
+
+/** What the card of a trip that cannot be opened shows. */
+export interface UnreadableTripCardModel extends TripDeletionTarget {
+  readonly sourceText: string;
+}
+
+export function buildUnreadableTripCardModel(
+  unreadableTrip: UnreadableTrip,
+): UnreadableTripCardModel {
+  return {
+    tripId: unreadableTrip.tripId,
+    destination: unreadableTrip.title ?? es.home.unreadable.untitled,
+    location: getTripCardLocation(unreadableTrip.storage),
+    sourceText: unreadableTrip.sourceText,
   };
 }
 
@@ -63,12 +82,15 @@ const LOCATION_BADGES: Record<
 };
 
 /** The badge that says where a trip is kept. */
-export function getTripLocationBadge(card: TripCardModel) {
+export function getTripLocationBadge(card: Pick<TripCardModel, 'location'>) {
   return LOCATION_BADGES[card.location];
 }
 
 /** The delete button's label and the question it asks first, by where the trip is kept. */
-export function describeTripDeletion(card: TripCardModel): { label: string; question: string } {
+export function describeTripDeletion(card: TripDeletionTarget): {
+  label: string;
+  question: string;
+} {
   const { destination } = card;
   switch (card.location) {
     case 'device':

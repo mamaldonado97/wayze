@@ -15,7 +15,9 @@ import {
   type StopVisitTimes,
   type StoredTrip,
   type Trip,
+  type TripList,
   type TripRepository,
+  toStoredBooking,
 } from '../../src/domain/trip';
 import type { AccountUser } from '../../src/infrastructure/firebase';
 import { fail, succeed } from '../../src/shared/lib';
@@ -49,11 +51,19 @@ export class FakeCloud {
   readonly invites = new Map<string, ShareLink & { readonly createdBy: string }>();
   /** Sharing waits for the server, so it fails while this is set. */
   isOffline = false;
+  /** Signing out now would lose changes. */
+  hasUnsentChanges = false;
+  /** The server refuses meal choices and uploads, as firestore.rules may. */
+  isRefusingWrites = false;
   private readonly listeners = new Map<string, Set<() => void>>();
   private nextTripNumber = 1;
 
-  createRepository(user: AccountUser, parseTrip: (sourceText: string) => Trip | undefined) {
-    return createFakeCloudRepository({ cloud: this, user, parseTrip });
+  createRepository(
+    user: AccountUser,
+    parseTrip: (sourceText: string) => Trip | undefined,
+    onWriteError?: (error: unknown) => void,
+  ) {
+    return createFakeCloudRepository({ cloud: this, user, parseTrip, onWriteError });
   }
 
   createSharing(user: AccountUser) {
@@ -113,6 +123,7 @@ function createFakeCloudRepository(params: {
   readonly cloud: FakeCloud;
   readonly user: AccountUser;
   readonly parseTrip: (sourceText: string) => Trip | undefined;
+  readonly onWriteError?: ((error: unknown) => void) | undefined;
 }): TripRepository {
   const { cloud, user, parseTrip } = params;
 
@@ -152,8 +163,16 @@ function createFakeCloudRepository(params: {
     return Promise.resolve();
   }
 
-  function listTrips() {
-    return [...cloud.trips.keys()].map(read).filter((storedTrip) => storedTrip !== undefined);
+  function listTrips(): TripList {
+    return {
+      trips: [...cloud.trips.keys()].map(read).filter((storedTrip) => storedTrip !== undefined),
+      unreadableTrips: [...cloud.trips].flatMap(([tripId, { sourceText, ownerEmail, ...trip }]) => {
+        const role = roleOf({ sourceText, ownerEmail, ...trip });
+        return role === undefined || parseTrip(sourceText) !== undefined
+          ? []
+          : [{ tripId, title: 'Lisboa', sourceText, storage: { kind: 'cloud', role, ownerEmail } }];
+      }),
+    };
   }
 
   return {
@@ -167,6 +186,30 @@ function createFakeCloudRepository(params: {
       cloud.addTrip(tripId, newCloudTrip(user, sourceText));
       const storedTrip = read(tripId);
       return Promise.resolve(storedTrip === undefined ? fail('invalidTrip') : succeed(storedTrip));
+    },
+    uploadTrip: (storedTrip) => {
+      if (cloud.isOffline || cloud.isRefusingWrites) {
+        return Promise.resolve(fail(cloud.isOffline ? 'offline' : 'rejected'));
+      }
+      cloud.addTrip(storedTrip.tripId, {
+        ...newCloudTrip(user, storedTrip.sourceText),
+        mealSelections: { ...storedTrip.mealSelections },
+        bookings: Object.fromEntries(
+          Object.entries(storedTrip.bookings).map(([id, booking]) => [
+            id,
+            toStoredBooking(booking),
+          ]),
+        ),
+        dayChanges: Object.fromEntries(
+          Object.entries(storedTrip.dayChanges).map(([date, changes]) => [
+            date,
+            changes.map((change) => ({ ...change, createdBy: change.createdBy ?? user.email })),
+          ]),
+        ),
+        visitedStopIds: new Map([[user.uid, [...storedTrip.visitedStopIds]]]),
+        visitTimes: new Map([[user.uid, storedTrip.visitTimes]]),
+      });
+      return Promise.resolve(succeed(undefined));
     },
     replaceTripSource: ({ tripId, sourceText }) => {
       const cloudTrip = cloud.trips.get(tripId);
@@ -195,6 +238,10 @@ function createFakeCloudRepository(params: {
       return Promise.resolve();
     },
     selectMealOption: ({ tripId, stopId, restaurantId }) => {
+      if (cloud.isRefusingWrites) {
+        params.onWriteError?.(new Error('permission-denied'));
+        return Promise.resolve();
+      }
       const trip = cloud.trips.get(tripId);
       const role = trip === undefined ? undefined : roleOf(trip);
       if (trip !== undefined && (role === 'owner' || role === 'writer')) {

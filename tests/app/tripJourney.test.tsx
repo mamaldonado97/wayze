@@ -234,7 +234,7 @@ describe('importing and browsing the Lisbon trip', () => {
     });
     expect(within(findOption('Doce Mila')).getByText('Elegida')).toBeVisible();
     expect(options.getByRole('button', { name: 'Elegir Continental' })).toBeInTheDocument();
-    const [storedTrip] = await dependencies.tripRepository.listTrips();
+    const [storedTrip] = (await dependencies.tripRepository.listTrips()).trips;
     expect(storedTrip?.mealSelections).toEqual({ '2-1': 'R02' });
 
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
@@ -265,7 +265,7 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(getToggle('Desayuno en Martim Moniz')).toHaveAttribute('aria-pressed', 'true');
     expect(getToggle('Miradouro da Senhora do Monte')).toHaveAttribute('aria-pressed', 'true');
     expect(getToggle('Castelo de São Jorge (exterior)')).toHaveAttribute('aria-pressed', 'false');
-    expect((await dependencies.tripRepository.listTrips())[0]?.visitedStopIds).toEqual([
+    expect((await dependencies.tripRepository.listTrips()).trips[0]?.visitedStopIds).toEqual([
       '2-1',
       '2-2',
       '2-3',

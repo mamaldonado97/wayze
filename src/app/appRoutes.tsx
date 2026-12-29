@@ -17,6 +17,7 @@ import { es } from '../shared/i18n';
 import { ROUTE_PATTERNS, routes } from '../shared/lib';
 import { ButtonLink, ErrorState } from '../shared/ui';
 import { RootLayout } from './RootLayout';
+import { ScreenError } from './ScreenError';
 
 function NotFoundScreen() {
   return (
@@ -31,6 +32,7 @@ function NotFoundScreen() {
 export const appRoutes: RouteObject[] = [
   {
     element: <RootLayout />,
+    errorElement: <ScreenError />,
     children: [
       { path: ROUTE_PATTERNS.home, element: <TripsScreen /> },
       { path: ROUTE_PATTERNS.planTrip, element: <PlannerScreen /> },
@@ -39,18 +41,24 @@ export const appRoutes: RouteObject[] = [
         path: ROUTE_PATTERNS.trip,
         element: <TripLayout />,
         children: [
-          // The layout redirects the bare trip URL to the day that makes sense right now.
-          { index: true, element: null },
-          { path: ROUTE_PATTERNS.day, element: <DayScreen /> },
-          { path: ROUTE_PATTERNS.adjustItinerary, element: <AdjustItineraryScreen /> },
-          { path: ROUTE_PATTERNS.place, element: <PlaceScreen /> },
-          { path: ROUTE_PATTERNS.meal, element: <MealScreen /> },
-          { path: ROUTE_PATTERNS.map, element: <DayMapScreen /> },
-          { path: ROUTE_PATTERNS.summary, element: <SummaryScreen /> },
-          { path: ROUTE_PATTERNS.reservations, element: <ReservationsScreen /> },
-          { path: ROUTE_PATTERNS.bookingPreview, element: <BookingPreviewScreen /> },
-          { path: ROUTE_PATTERNS.guide, element: <GuideScreen /> },
-          { path: ROUTE_PATTERNS.share, element: <ShareTripScreen /> },
+          {
+            // Inside the layout, so a broken screen keeps the trip's navigation.
+            errorElement: <ScreenError />,
+            children: [
+              // The layout redirects the bare trip URL to the day that makes sense right now.
+              { index: true, element: null },
+              { path: ROUTE_PATTERNS.day, element: <DayScreen /> },
+              { path: ROUTE_PATTERNS.adjustItinerary, element: <AdjustItineraryScreen /> },
+              { path: ROUTE_PATTERNS.place, element: <PlaceScreen /> },
+              { path: ROUTE_PATTERNS.meal, element: <MealScreen /> },
+              { path: ROUTE_PATTERNS.map, element: <DayMapScreen /> },
+              { path: ROUTE_PATTERNS.summary, element: <SummaryScreen /> },
+              { path: ROUTE_PATTERNS.reservations, element: <ReservationsScreen /> },
+              { path: ROUTE_PATTERNS.bookingPreview, element: <BookingPreviewScreen /> },
+              { path: ROUTE_PATTERNS.guide, element: <GuideScreen /> },
+              { path: ROUTE_PATTERNS.share, element: <ShareTripScreen /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundScreen /> },

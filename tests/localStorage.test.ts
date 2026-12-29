@@ -31,7 +31,7 @@ describe('trip repository on this device', () => {
     const storedTrip = await repository.getTrip('trip-1');
     expect(storedTrip?.trip.overview.destination).toBe('Lisboa');
     expect(storedTrip?.sourceText).toBe(lisbonText);
-    expect(await repository.listTrips()).toHaveLength(1);
+    expect((await repository.listTrips()).trips).toHaveLength(1);
   });
 
   it('replaces what a trip is made of, keeping the choices made on it', async () => {
@@ -165,10 +165,29 @@ describe('trip repository on this device', () => {
       mealSelections: {},
       savedAt: '',
     });
-    expect(await repository.listTrips()).toEqual([]);
+    expect((await repository.listTrips()).trips).toEqual([]);
     await repository.saveTrip(lisbonText);
     await repository.deleteTrip('trip-1');
-    expect(await repository.listTrips()).toEqual([]);
+    expect((await repository.listTrips()).trips).toEqual([]);
+  });
+
+  it('lists a trip that no longer validates apart, with its data', async () => {
+    const database = createTestDatabase();
+    const repository = createRepository({ database });
+    const brokenText = JSON.stringify({ ...JSON.parse(lisbonText), plan: {} });
+    await repository.saveTrip(lisbonText);
+    await database.trips.update('trip-1', { sourceText: brokenText });
+    expect(await repository.listTrips()).toEqual({
+      trips: [],
+      unreadableTrips: [
+        {
+          tripId: 'trip-1',
+          title: 'Lisboa',
+          sourceText: brokenText,
+          storage: { kind: 'device' },
+        },
+      ],
+    });
   });
 
   it('keeps the trips that v1 kept in Google Sheets, as device trips', async () => {

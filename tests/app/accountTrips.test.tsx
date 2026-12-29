@@ -118,7 +118,120 @@ describe('trips in the account', () => {
   });
 });
 
+describe('changes that cannot be saved', () => {
+  it('says so when the account refuses a change, until it is read', async () => {
+    const cloud = new FakeCloud();
+    cloud.addTrip('ana-trip', newCloudTrip(ANA, lisbonText));
+    cloud.isRefusingWrites = true;
+    const { services } = signedInAs(ANA, cloud);
+    renderApp('/viaje/ana-trip/dia/2026-12-12', { accountServices: services });
+    fireEvent.click(
+      await screen.findByRole('link', { name: stopLinkName('Desayuno en Martim Moniz') }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir Doce Mila' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se ha podido guardar el último cambio.',
+    );
+    // The choice is taken back on screen too.
+    expect(await screen.findByRole('button', { name: 'Elegir Doce Mila' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says so when this device cannot save', async () => {
+    const database = createTestDatabase();
+    const { tripId } = await saveDeviceTrip(database);
+    const { dependencies } = renderApp('/', { database });
+    vi.spyOn(dependencies.tripRepository, 'deleteTrip').mockRejectedValue(new Error('no space'));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar el viaje a Lisboa' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido guardar');
+    expect(await dependencies.tripRepository.getTrip(tripId)).toBeDefined();
+  });
+
+  it('asks before signing out with changes not sent yet', async () => {
+    const cloud = new FakeCloud();
+    cloud.hasUnsentChanges = true;
+    const { services, session } = signedInAs(ANA, cloud);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderApp('/', { accountServices: services });
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await waitFor(() => {
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('se perderán'));
+    });
+    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeEnabled();
+    expect(session.getState().status).toBe('signedIn');
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await waitFor(() => {
+      expect(session.getState().status).toBe('signedOut');
+    });
+  });
+
+  it('signs out without asking when everything is saved', async () => {
+    const { services, session } = signedInAs(ANA);
+    const confirm = vi.spyOn(window, 'confirm');
+    renderApp('/', { accountServices: services });
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await waitFor(() => {
+      expect(session.getState().status).toBe('signedOut');
+    });
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('trips that cannot be opened any more', () => {
+  const brokenText = JSON.stringify({ ...JSON.parse(lisbonText), plan: {} });
+
+  it('are listed with their data, and can be deleted', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', Object.assign(navigator, { clipboard: { writeText } }));
+    const cloud = new FakeCloud();
+    cloud.addTrip('ana-trip', newCloudTrip(ANA, brokenText));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp('/', { accountServices: signedInAs(ANA, cloud).services });
+
+    expect(await screen.findByText(/Este viaje no se puede abrir/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar los datos' }));
+    expect(await screen.findByRole('button', { name: 'Datos copiados' })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(brokenText);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar el viaje a Lisboa' }));
+    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect(cloud.trips.size).toBe(0);
+  });
+
+  it('are also shown when signed in and they are only on this device', async () => {
+    const database = createTestDatabase();
+    const { device, tripId } = await saveDeviceTrip(database);
+    await database.trips.update(tripId, { sourceText: brokenText });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp('/', { database, accountServices: signedInAs(ANA).services });
+    expect(await screen.findByText('En este dispositivo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar el viaje a Lisboa' }));
+    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect((await device.listTrips()).unreadableTrips).toEqual([]);
+  });
+});
+
 describe('uploading device trips to the account', () => {
+  it.each(['isOffline', 'isRefusingWrites'] as const)(
+    'keeps them on this device when the account does not get them (%s)',
+    async (problem) => {
+      const database = createTestDatabase();
+      const { device } = await saveDeviceTrip(database);
+      const { services, cloud } = signedInAs(ANA);
+      cloud[problem] = true;
+      renderApp('/', { database, accountServices: services });
+      fireEvent.click(await screen.findByRole('button', { name: 'Subir a mi cuenta' }));
+      expect(await screen.findByText(/Siguen en este dispositivo/)).toBeInTheDocument();
+      expect((await device.listTrips()).trips).toHaveLength(1);
+      expect(cloud.trips.size).toBe(0);
+    },
+  );
+
   it('moves them with their meal choices, reservations, day changes and visited stops', async () => {
     const database = createTestDatabase();
     const { device, tripId } = await saveDeviceTrip(database);
@@ -148,7 +261,7 @@ describe('uploading device trips to the account', () => {
 
     expect(await screen.findByText('Se ha subido 1 viaje a tu cuenta.')).toBeInTheDocument();
     expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
-    expect(await device.listTrips()).toEqual([]);
+    expect((await device.listTrips()).trips).toEqual([]);
     const [uploaded] = [...cloud.trips.values()];
     expect(uploaded?.mealSelections).toEqual({ [stopId]: 'R02' });
     expect(uploaded?.visitedStopIds.get(ANA.uid)).toEqual([stopId]);

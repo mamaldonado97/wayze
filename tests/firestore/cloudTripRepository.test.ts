@@ -1,9 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
+import {
+  disableNetwork,
+  doc,
+  setDoc,
+  updateDoc,
+  waitForPendingWrites,
+  type Firestore,
+} from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { IsoDate } from '../../src/domain/schedule';
-import type { TripRepository } from '../../src/domain/trip';
+import type { StoredTrip, TripRepository } from '../../src/domain/trip';
 import { buildTripDocumentText, parseStoredTrip } from '../../src/features/import';
 import { createCloudTripRepository, type AccountUser } from '../../src/infrastructure/firebase';
 import { lisbonText } from '../fixtures/lisbonTrip';
@@ -33,7 +40,10 @@ function firestoreFor(user: AccountUser): Firestore {
     .firestore() as unknown as Firestore;
 }
 
-function repositoryFor(user: AccountUser): {
+function repositoryFor(
+  user: AccountUser,
+  options: { readonly uploadTimeoutMilliseconds?: number } = {},
+): {
   repository: TripRepository;
   firestore: Firestore;
   errors: unknown[];
@@ -46,6 +56,8 @@ function repositoryFor(user: AccountUser): {
     parseTrip: parseStoredTrip,
     now: () => NOW,
     onWriteError: (error) => errors.push(error),
+    isOnline: () => true,
+    ...options,
   });
   return { repository, firestore, errors };
 }
@@ -91,12 +103,12 @@ afterAll(async () => {
 describe('the account trip repository against firestore.rules', () => {
   it('saves a trip that only its owner lists', async () => {
     const { repository, tripId, errors } = await saveAnasTrip();
-    const trips = await repository.listTrips();
+    const { trips } = await repository.listTrips();
     expect(trips.map((storedTrip) => storedTrip.tripId)).toEqual([tripId]);
     expect(trips[0]?.storage).toEqual({ kind: 'cloud', role: 'owner', ownerEmail: ana.email });
     expect(errors).toEqual([]);
 
-    expect(await repositoryFor(luis).repository.listTrips()).toEqual([]);
+    expect((await repositoryFor(luis).repository.listTrips()).trips).toEqual([]);
     expect(await repositoryFor(luis).repository.getTrip(tripId)).toBeUndefined();
   });
 
@@ -164,9 +176,9 @@ describe('the account trip repository against firestore.rules', () => {
     expect(seenByLuis?.storage).toMatchObject({ role: 'writer', ownerEmail: ana.email });
     expect(seenByLuis?.visitedStopIds).toEqual(['2-1']);
     expect(seenByLuis?.visitTimes).toEqual({ '2-1': '2026-12-12T10:00:00.000Z' });
-    expect((await member.repository.listTrips()).map((storedTrip) => storedTrip.tripId)).toEqual([
-      owner.tripId,
-    ]);
+    expect(
+      (await member.repository.listTrips()).trips.map((storedTrip) => storedTrip.tripId),
+    ).toEqual([owner.tripId]);
 
     const seenByAna = await repositoryFor(ana).repository.getTrip(owner.tripId);
     expect(seenByAna?.mealSelections).toEqual({ '2-1': 'R02' });
@@ -270,13 +282,110 @@ describe('the account trip repository against firestore.rules', () => {
 
     await member.repository.deleteTrip(owner.tripId);
     await waitForPendingWrites(member.firestore);
-    expect(await member.repository.listTrips()).toEqual([]);
+    expect((await member.repository.listTrips()).trips).toEqual([]);
     expect(await owner.repository.getTrip(owner.tripId)).toBeDefined();
 
     await owner.repository.deleteTrip(owner.tripId);
     await waitForPendingWrites(owner.firestore);
-    expect(await owner.repository.listTrips()).toEqual([]);
+    expect((await owner.repository.listTrips()).trips).toEqual([]);
     expect(owner.errors).toEqual([]);
+  });
+
+  it('lists a trip that no longer validates, and lets its owner delete it', async () => {
+    const owner = await saveAnasTrip();
+    await updateDoc(doc(owner.firestore, 'trips', owner.tripId), { sourceText: '{}' });
+    expect(await owner.repository.listTrips()).toEqual({
+      trips: [],
+      unreadableTrips: [
+        {
+          tripId: owner.tripId,
+          title: 'Lisboa',
+          sourceText: '{}',
+          storage: { kind: 'cloud', role: 'owner', ownerEmail: ana.email },
+        },
+      ],
+    });
+    await owner.repository.deleteTrip(owner.tripId);
+    await waitForPendingWrites(owner.firestore);
+    expect(await owner.repository.listTrips()).toEqual({ trips: [], unreadableTrips: [] });
+    expect(owner.errors).toEqual([]);
+  });
+
+  describe('uploading a trip of this device', () => {
+    const date = '2026-12-13' as IsoDate;
+
+    function deviceTrip(): StoredTrip {
+      const trip = parseStoredTrip(lisbonText);
+      if (trip === undefined) {
+        throw new Error('The Lisbon fixture no longer validates');
+      }
+      return {
+        tripId: 'device-trip',
+        trip,
+        sourceText: lisbonText,
+        mealSelections: { '2-1': 'R02' },
+        bookings: { L11: { time: '14:00', note: undefined } },
+        dayChanges: {
+          [date]: [
+            {
+              changeId: 'delay',
+              createdAt: NOW.toISOString(),
+              createdBy: undefined,
+              adjustments: [{ kind: 'delay', stopId: '3-3', minutes: 25 }],
+            },
+          ],
+        },
+        visitedStopIds: ['2-1'],
+        visitTimes: { '2-1': NOW.toISOString() },
+        savedAt: NOW.toISOString(),
+        storage: { kind: 'device' },
+      };
+    }
+
+    it('copies everything chosen on it, once the server accepts it', async () => {
+      const { repository } = repositoryFor(ana);
+      expect(await repository.uploadTrip?.(deviceTrip())).toEqual({ ok: true, value: undefined });
+      const uploaded = await repositoryFor(ana).repository.getTrip('device-trip');
+      expect(uploaded).toMatchObject({
+        mealSelections: { '2-1': 'R02' },
+        bookings: { L11: { time: '14:00' } },
+        visitedStopIds: ['2-1'],
+        visitTimes: { '2-1': NOW.toISOString() },
+        storage: { kind: 'cloud', role: 'owner' },
+      });
+      expect(uploaded?.dayChanges[date]).toMatchObject([
+        { changeId: 'delay', createdBy: ana.email },
+      ]);
+    });
+
+    it('keeps what changed in the account since, and makes no second copy, if repeated', async () => {
+      const { repository, firestore } = repositoryFor(ana);
+      await repository.uploadTrip?.(deviceTrip());
+      await repository.selectMealOption({
+        tripId: 'device-trip',
+        stopId: '2-1',
+        restaurantId: 'R03',
+      });
+      await waitForPendingWrites(firestore);
+      expect((await repository.uploadTrip?.(deviceTrip()))?.ok).toBe(true);
+      const { trips } = await repository.listTrips();
+      expect(trips.map((trip) => trip.mealSelections)).toEqual([{ '2-1': 'R03' }]);
+    });
+
+    it('fails when the server refuses it', async () => {
+      await repositoryFor(ana).repository.uploadTrip?.(deviceTrip());
+      // The id belongs to someone else's trip.
+      expect(await repositoryFor(luis).repository.uploadTrip?.(deviceTrip())).toEqual({
+        ok: false,
+        error: 'rejected',
+      });
+    });
+
+    it('fails instead of waiting for ever without a connection', async () => {
+      const { repository, firestore } = repositoryFor(ana, { uploadTimeoutMilliseconds: 200 });
+      await disableNetwork(firestore);
+      expect(await repository.uploadTrip?.(deviceTrip())).toEqual({ ok: false, error: 'offline' });
+    });
   });
 
   it('tells an open trip about changes made by someone else', async () => {
