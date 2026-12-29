@@ -33,7 +33,7 @@
 
 - **Por qué cambia:** el login de Firebase solo admite dominios autorizados, y en un iPhone con la app instalada el login por redirección necesita que la app y Firebase compartan dominio. Hosting sirve la app en `web.app`, que ya es un dominio de Firebase. Además tiene reescrituras: los enlaces profundos (`/unirse/…`) funcionan sin el truco del `404.html`.
 - **`firebase.json`:** sirve `dist`, reescribe todas las rutas a `index.html`, guarda en caché un año los archivos con hash (`/assets/**`) y nunca el service worker, el manifest ni `index.html`, para que una versión nueva llegue en la siguiente visita.
-- **Workflow `deploy.yml`:** en cada push a `main` pasa lint, tipos y tests, compila con las variables `VITE_FIREBASE_*` del repositorio y publica Hosting y reglas con `firebase-tools` (ya era una dependencia) y la cuenta de servicio del secreto `FIREBASE_SERVICE_ACCOUNT`. Si falta algo, falla antes de publicar.
+- **Workflow `deploy.yml`:** en cada push a `main` pasa antes todas las comprobaciones de `ci.yml` (desde el 2026-12-29 también los e2e y los tests de reglas, que hasta entonces no impedían publicar), compila con las variables `VITE_FIREBASE_*` del repositorio y publica Hosting y reglas con `firebase-tools` (ya era una dependencia) y la cuenta de servicio del secreto `FIREBASE_SERVICE_ACCOUNT`. Si falta algo, falla antes de publicar.
 - **Ramas:** `main` es la versión publicada; el trabajo se hace en `develop`.
 - GitHub Pages queda retirado.
 

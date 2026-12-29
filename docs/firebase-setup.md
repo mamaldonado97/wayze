@@ -87,7 +87,7 @@ La app se publica en `https://tu-proyecto.web.app`. Hay dos formas:
   npm run deploy   # build + Hosting + reglas de Firestore
   ```
 
-- **Automática:** cada push a `main` la publica (`.github/workflows/deploy.yml`) si antes pasan lint, tipos y tests. Necesita, una vez, dos cosas en GitHub (**Settings → Secrets and variables → Actions**):
+- **Automática:** cada push a `main` la publica (`.github/workflows/deploy.yml`) si antes pasan todas las comprobaciones de `ci.yml`: formato, lint, tipos, tests con cobertura, e2e y reglas de Firestore. Necesita, una vez, dos cosas en GitHub (**Settings → Secrets and variables → Actions**):
   1. **Variables** (pestaña _Variables_): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` y `VITE_FIREBASE_GOOGLE_CLIENT_ID`, con los mismos valores que `.env.local`. Son públicos: acaban en la app.
   2. **Secreto** (pestaña _Secrets_) `FIREBASE_SERVICE_ACCOUNT`: en la consola de Firebase, **Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada**, y pega el contenido entero del JSON que se descarga. Ese archivo **sí es secreto**: no lo guardes en el repositorio y bórralo de tu ordenador después de pegarlo.
 

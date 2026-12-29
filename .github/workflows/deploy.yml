@@ -13,7 +13,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Never publish a version that does not pass every check: unit, end-to-end and security rules.
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
+    # A manual run must not publish another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -25,10 +32,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Never publish a version that does not pass the checks.
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
       - run: npm run build
         env:
           # Repository variables (Settings → Secrets and variables → Actions → Variables).

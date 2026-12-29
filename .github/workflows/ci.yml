@@ -2,7 +2,13 @@ name: CI
 
 on:
   push:
+    # On main these checks run inside deploy.yml, which publishes only if they all pass.
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
