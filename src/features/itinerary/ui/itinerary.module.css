@@ -251,10 +251,6 @@ button.nextBarText {
 }
 
 .stop {
-  /* Below the time: the card's padding and one line of text. */
-  --stop-directions-top: calc(14px + 1.5rem);
-
-  position: relative;
   display: flex;
   align-items: stretch;
   border: 1px solid var(--color-border);
@@ -265,65 +261,64 @@ button.nextBarText {
 .stopMain {
   flex: 1;
   display: grid;
-  grid-template-columns: 3.25rem 1fr auto;
-  align-items: start;
-  gap: 10px;
+  align-content: start;
+  gap: 4px;
   min-width: 0;
   min-height: var(--touch-target);
-  padding: 14px;
+  padding: 14px 4px 14px 14px;
   color: inherit;
   text-decoration: none;
 }
 
-/*
- * «Cómo llegar» sits in the time column, centred in the card like the tick
- * across it; in a short card, just below the time, with room kept for it.
- */
-.stopWithDirections .stopMain {
-  min-height: calc(var(--stop-directions-top) + var(--touch-target) + 8px);
-}
-
-.stopDirections {
-  --stop-directions-left: calc(14px + 1.625rem - var(--touch-target) / 2);
-
-  position: absolute;
-  top: max(var(--stop-directions-top), calc(50% - var(--touch-target) / 2));
-  left: var(--stop-directions-left);
-  display: grid;
-  place-items: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  border-radius: 50%;
-  color: var(--color-primary-text);
-}
-
-.stopDirections:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.visitedToggle {
+/* Ticking off, by far the most used, on top; «Cómo llegar» below it. */
+.stopActions {
   flex: none;
-  align-self: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px;
+}
+
+.stopDirections,
+.visitedToggle {
   display: grid;
   place-items: center;
   width: var(--touch-target);
   height: var(--touch-target);
-  margin-right: 8px;
-  border: 2px solid var(--color-border);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: var(--color-surface);
-  /* The light border alone is too faint to find the button; the check mark carries the contrast. */
-  color: var(--color-text-muted);
+  background: none;
   cursor: pointer;
 }
 
-.visitedToggle[aria-pressed='true'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
+/* The marks are smaller than the area that takes the finger. */
+.stopDirectionsMark,
+.visitedMark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.stopDirectionsMark {
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+}
+
+/* An empty circle has only its border to be seen by: 3:1 or more against the card. */
+.visitedMark {
+  border: 2px solid var(--color-text-muted);
   color: var(--color-on-primary);
 }
 
+.visitedToggle[aria-pressed='true'] .visitedMark {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.stopDirections:focus-visible,
 .visitedToggle:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -347,37 +342,40 @@ button.nextBarText {
   outline-offset: 2px;
 }
 
-.stopMain > svg {
-  align-self: center;
-  color: var(--color-text-muted);
+.stopHeading {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 8px;
 }
 
 .stopTime {
-  font-family: var(--font-body);
   font-weight: 700;
-}
-
-.stopBody {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.stopHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 .stopTitle {
   font-weight: 600;
 }
 
+.stopMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
 .stopMeta,
 .stopDescription {
   color: var(--color-text-muted);
   font-size: 0.875rem;
+}
+
+.stopDescriptionShort {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .transfer {

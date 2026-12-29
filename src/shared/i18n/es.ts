@@ -605,17 +605,19 @@ export const es = {
     stopListLabel: 'Paradas en el mapa',
     routesTitle: 'Abrir en Google Maps',
     routes: {
-      morning: 'Itinerario de mañana',
-      afternoon: 'Itinerario de tarde',
+      morning: 'Por la mañana',
+      afternoon: 'Por la tarde',
       fullDay: 'Itinerario completo',
     },
     routeStops: (firstTitle: string, lastTitle: string, stopCount: number) =>
       `${firstTitle} → ${lastTitle} · ${pluralize(stopCount, 'parada', 'paradas')}`,
     routeTooLong: (maximumStops: number) =>
-      `Tiene más de ${String(maximumStops)} paradas, el máximo que acepta Google Maps en un enlace: abre la mañana y la tarde por separado.`,
+      `El día completo no cabe en un solo enlace: Google Maps admite ${String(maximumStops)} paradas.`,
     mobileBrowserNote:
       'Si el enlace se abre en el navegador en lugar de la app de Google Maps, puede que solo muestre algunas paradas intermedias.',
     noLocations: 'Este día no tiene paradas con ubicación.',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
     markerLabel: (order: number, title: string) => `${String(order)}. ${title}`,
     accommodation: 'Alojamiento',
     parking: 'Aparcamiento',

@@ -12,6 +12,7 @@ vi.mock('react-leaflet', () => ({
     <div data-testid="leaflet-map">{children}</div>
   ),
   TileLayer: () => null,
+  ZoomControl: () => null,
   Polyline: () => null,
   Tooltip: () => null,
   Marker: ({ title }: { title: string }) => <span data-testid="marker">{title}</span>,
@@ -106,6 +107,9 @@ describe('importing and browsing the Lisbon trip', () => {
       timeline.getByRole('link', { name: stopLinkName('Castelo de São Jorge (exterior)') }),
     ).toBeInTheDocument();
     expect(timeline.getAllByText('Exterior').length).toBeGreaterThan(0);
+    // Only the tags that change what to do: most visits are free, and meals already say so.
+    expect(timeline.queryByText('Gratis')).not.toBeInTheDocument();
+    expect(timeline.queryByText('Comida')).not.toBeInTheDocument();
     // The app estimates the distance (straight line × 1.35); the slope is not counted.
     expect(timeline.getByText('A pie · 15 min · 710 m')).toBeInTheDocument();
     expect(screen.getByText('9:00 a 22:45')).toBeInTheDocument();
@@ -305,21 +309,21 @@ describe('importing and browsing the Lisbon trip', () => {
       'Alojamiento',
     ]);
     const routes = within(screen.getByRole('region', { name: 'Abrir en Google Maps' }));
-    const morning = routes.getByRole('link', { name: 'Itinerario de mañana' });
+    const morning = routes.getByRole('link', { name: 'Por la mañana' });
     expect(morning).toHaveAttribute('href', expect.stringContaining('origin=Rua%20Martim%20Vaz'));
     expect(morning).toHaveAttribute(
       'href',
       expect.stringContaining('destination=Taberna%20da%20Baixa'),
     );
     expect(routes.getByText('Alojamiento → Comida en la Baixa · 9 paradas')).toBeInTheDocument();
-    expect(routes.getByRole('link', { name: 'Itinerario de tarde' })).toHaveAttribute(
+    expect(routes.getByRole('link', { name: 'Por la tarde' })).toHaveAttribute(
       'href',
       expect.stringContaining('destination=Rua%20Martim%20Vaz'),
     );
     expect(routes.getByText('Comida en la Baixa → Alojamiento · 6 paradas')).toBeInTheDocument();
     // 14 points are more than the 11 a Google Maps link accepts.
-    expect(routes.getByRole('button', { name: 'Itinerario completo' })).toBeDisabled();
-    expect(routes.getByText(/Tiene más de 11 paradas/)).toBeInTheDocument();
+    expect(routes.queryByText('Itinerario completo')).not.toBeInTheDocument();
+    expect(routes.getByText(/Google Maps admite 11 paradas/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Día 3/ }));
     const dayThreeRoutes = within(

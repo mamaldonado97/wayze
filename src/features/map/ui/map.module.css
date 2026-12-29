@@ -33,6 +33,13 @@
   line-height: 1;
 }
 
+.map :global(.leaflet-control-zoom.leaflet-bar) a {
+  /* Leaflet's 30 px are too small for a finger; its stylesheet loads later, hence the specificity. */
+  width: var(--touch-target);
+  height: var(--touch-target);
+  line-height: var(--touch-target);
+}
+
 .marker-free {
   background: var(--chip-free-text);
   color: var(--color-on-primary);
@@ -68,11 +75,12 @@
 }
 
 .pointItem {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: var(--touch-target);
-  padding: 0 12px;
+  padding: 6px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
@@ -83,7 +91,16 @@
   font-weight: 600;
 }
 
+/* The whole row opens the stop, not only its name. */
+.pointItem a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-medium);
+}
+
 .pointNumber {
+  flex: none;
   display: grid;
   place-items: center;
   width: 26px;
@@ -116,7 +133,26 @@
   font-size: 1.125rem;
 }
 
+/* The morning and the afternoon side by side; the whole day below. */
+.routeList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
 .route {
+  align-content: start;
+  min-width: 0;
   display: grid;
   gap: 4px;
+}
+
+.routeFullDay {
+  grid-column: 1 / -1;
+}
+
+/* Half a narrow phone: the label stays on one line. */
+.route a {
+  padding-inline: 8px;
+  white-space: nowrap;
 }

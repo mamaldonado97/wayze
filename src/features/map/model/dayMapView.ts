@@ -1,9 +1,5 @@
 import { formatTimeOfDay, listIsoDatesBetween, type IsoDate } from '../../../domain/schedule';
-import {
-  buildGoogleMapsRouteUrl,
-  canBuildGoogleMapsRoute,
-  MAXIMUM_STOPS_PER_ROUTE_URL,
-} from '../../../domain/routing';
+import { buildGoogleMapsRouteUrl, canBuildGoogleMapsRoute } from '../../../domain/routing';
 import {
   findPlace,
   findRestaurant,
@@ -64,14 +60,16 @@ export interface DayRoute {
   readonly kind: DayRouteKind;
   readonly label: string;
   readonly description: string;
-  /** `undefined` when the route has more stops than Google Maps accepts in one link. */
-  readonly url: string | undefined;
+  readonly url: string;
 }
 
 export interface DayMapView {
   readonly tabs: readonly TabLink[];
   readonly points: readonly MapPoint[];
+  /** Those that fit in a Google Maps link. */
   readonly routes: readonly DayRoute[];
+  /** The whole day has more stops than Google Maps accepts in one link. */
+  readonly isFullDayTooLong: boolean;
 }
 
 const RECOMMENDATION_TONE = { free: 'free', exteriorOnly: 'exterior', pay: 'paid' } as const;
@@ -207,29 +205,26 @@ function buildPoints(params: DayMapParams): MapPoint[] {
 function buildRoute(kind: DayRouteKind, points: readonly MapPoint[]): DayRoute | undefined {
   const first = points.at(0);
   const last = points.at(-1);
-  if (first === undefined || last === undefined || points.length < 2) {
+  const url = buildGoogleMapsRouteUrl(
+    points.map((point) => point.placeQuery),
+    'walking',
+  );
+  if (first === undefined || last === undefined || points.length < 2 || url === undefined) {
     return undefined;
   }
   return {
     kind,
     label: es.map.routes[kind],
-    description: canBuildGoogleMapsRoute(points.length)
-      ? es.map.routeStops(first.title, last.title, points.length)
-      : es.map.routeTooLong(MAXIMUM_STOPS_PER_ROUTE_URL),
-    url: buildGoogleMapsRouteUrl(
-      points.map((point) => point.placeQuery),
-      'walking',
-    ),
+    description: es.map.routeStops(first.title, last.title, points.length),
+    url,
   };
 }
 
 /**
  * Morning (start to lunch), afternoon (lunch to the end) and the whole day.
  * Lunch belongs to both halves, so the afternoon starts where the morning ends.
- * The routes are walked, so the airport legs are left out of them.
  */
-function buildDayRoutes(mapPoints: readonly MapPoint[]): DayRoute[] {
-  const points = mapPoints.filter((point) => point.marker !== 'airport');
+function buildDayRoutes(points: readonly MapPoint[]): DayRoute[] {
   const lunchIndex = points.findIndex((point) => point.isLunch);
   const hasHalves = lunchIndex > 0 && lunchIndex < points.length - 1;
   const candidates = [
@@ -251,5 +246,12 @@ export function buildDayMapView(params: DayMapParams): DayMapView {
       detail: formatShortDate(tripDate),
     }),
   );
-  return { tabs, points, routes: buildDayRoutes(points) };
+  // The routes are walked, so the airport legs are left out of them.
+  const walkedPoints = points.filter((point) => point.marker !== 'airport');
+  return {
+    tabs,
+    points,
+    routes: buildDayRoutes(walkedPoints),
+    isFullDayTooLong: walkedPoints.length > 1 && !canBuildGoogleMapsRoute(walkedPoints.length),
+  };
 }

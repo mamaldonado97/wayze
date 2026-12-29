@@ -29,7 +29,12 @@ import { describeBooking } from '../../reservations';
 import type { Fact, TabLink } from '../../../shared/ui';
 import { getMinutesBehindPlan } from './behindPlan';
 import { buildStopMapsUrl } from './nextStopDirections';
-import { describeTransfer, getStopDescription, getStopTag, type StopTag } from './stopPresentation';
+import {
+  describeTransfer,
+  getNotableStopTag,
+  getStopDescription,
+  type StopTag,
+} from './stopPresentation';
 
 /**
  * Where the travellers are today: at the stop (`underWay`) or heading to it
@@ -54,6 +59,7 @@ export interface StopView {
   readonly meta: string;
   readonly startTime: string;
   readonly description: string | undefined;
+  /** «De pago» or «Exterior»; free visits and meals carry none. */
   readonly tag: StopTag | undefined;
   /** Seen on the way, without stopping (ADR 0016). */
   readonly isPassingBy: boolean;
@@ -172,7 +178,7 @@ function buildStopView(
     startTime: formatTimeOfDay(stop.startTime),
     isPassingBy,
     description: getStopDescription(trip, stop, mealSelections),
-    tag: getStopTag(trip, stop),
+    tag: getNotableStopTag(trip, stop),
     link: getStopLink(tripId, stop),
     mapsUrl: isVisited
       ? undefined

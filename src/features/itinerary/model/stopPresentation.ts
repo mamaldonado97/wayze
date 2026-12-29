@@ -28,6 +28,16 @@ export function getStopTag(trip: Trip, stop: ItineraryStop): StopTag | undefined
     : { label: es.tags[place.recommendation], tone: RECOMMENDATION_TONE[place.recommendation] };
 }
 
+/**
+ * The badge of a stop in the day's timeline, only when it changes what to do
+ * there. Most visits are free and a meal already says so in its details:
+ * repeated on every card, those badges hid the ones that matter.
+ */
+export function getNotableStopTag(trip: Trip, stop: ItineraryStop): StopTag | undefined {
+  const tag = getStopTag(trip, stop);
+  return tag?.tone === 'free' || tag?.tone === 'meal' ? undefined : tag;
+}
+
 /** One line under the title: what the place is, or the restaurant chosen for a meal. */
 export function getStopDescription(
   trip: Trip,

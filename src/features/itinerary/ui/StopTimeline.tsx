@@ -25,29 +25,40 @@ interface StopTimelineProps {
   readonly onToggleVisited: (stop: StopView) => void;
 }
 
-function StopContent({ stop }: { readonly stop: StopView }) {
+function StopBadges({ stop }: { readonly stop: StopView }) {
   return (
     <>
-      <span className={styles.stopTime}>{stop.startTime}</span>
-      <span className={styles.stopBody}>
-        <span className={styles.stopHeading}>
-          <span className={styles.stopTitle}>{stop.title}</span>
-          {stop.tag !== undefined && <Badge tone={stop.tag.tone}>{stop.tag.label}</Badge>}
-          {stop.isPassingBy && <Badge tone="passingBy">{es.tags.passingBy}</Badge>}
-          {stop.reservation !== undefined && (
-            <Badge tone={stop.reservation.isBooked ? 'done' : 'paid'}>
-              {stop.reservation.label}
-            </Badge>
-          )}
-          {stop.isVisited && <Badge tone="neutral">{es.day.visited}</Badge>}
-          {stop.progress === 'underWay' && <Badge tone="now">{es.day.nowBadge}</Badge>}
-        </span>
-        <span className={styles.stopMeta}>{stop.meta}</span>
-        {stop.description !== undefined && (
-          <span className={styles.stopDescription}>{stop.description}</span>
-        )}
+      {stop.progress === 'underWay' && <Badge tone="now">{es.day.nowBadge}</Badge>}
+      {stop.tag !== undefined && <Badge tone={stop.tag.tone}>{stop.tag.label}</Badge>}
+      {stop.isPassingBy && <Badge tone="passingBy">{es.tags.passingBy}</Badge>}
+      {stop.reservation !== undefined && (
+        <Badge tone={stop.reservation.isBooked ? 'done' : 'paid'}>{stop.reservation.label}</Badge>
+      )}
+      {stop.isVisited && <Badge tone="neutral">{es.day.visited}</Badge>}
+    </>
+  );
+}
+
+function StopContent({ stop }: { readonly stop: StopView }) {
+  const hasLink = stop.link !== undefined;
+  return (
+    <>
+      <span className={styles.stopHeading}>
+        <span className={styles.stopTime}>{stop.startTime}</span>
+        <span className={styles.stopTitle}>{stop.title}</span>
       </span>
-      {stop.link !== undefined && <Icon name="chevronRight" />}
+      <span className={styles.stopMeta}>
+        {stop.meta}
+        <StopBadges stop={stop} />
+      </span>
+      {stop.description !== undefined && (
+        // Cut short only where opening the stop shows the whole text.
+        <span
+          className={`${styles.stopDescription ?? ''} ${hasLink ? (styles.stopDescriptionShort ?? '') : ''}`}
+        >
+          {stop.description}
+        </span>
+      )}
     </>
   );
 }
@@ -67,7 +78,10 @@ function VisitedToggle({
       aria-label={es.day.markVisited(stop.title)}
       onClick={onToggle}
     >
-      <Icon name="check" />
+      {/* Empty while pending: a check mark there read as already visited. */}
+      <span className={styles.visitedMark}>
+        {stop.isVisited && <Icon name="check" size={18} />}
+      </span>
     </button>
   );
 }
@@ -104,9 +118,7 @@ function TimelineItem({
       {stop.progress === 'upcomingLate' && (
         <span className={styles.visuallyHidden}>{es.day.upcomingMarker}</span>
       )}
-      <div
-        className={`${styles.stop ?? ''} ${stop.mapsUrl === undefined ? '' : (styles.stopWithDirections ?? '')}`}
-      >
+      <div className={styles.stop}>
         {stop.link === undefined ? (
           <div className={styles.stopMain}>
             <StopContent stop={stop} />
@@ -116,25 +128,31 @@ function TimelineItem({
             <StopContent stop={stop} />
           </Link>
         )}
-        {/* Beside the link, not in it: under the time, without opening the place first. */}
-        {stop.mapsUrl !== undefined && (
-          <a
-            href={stop.mapsUrl}
-            className={styles.stopDirections}
-            aria-label={es.day.directionsLabel(stop.title)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon name="pin" size={20} />
-          </a>
-        )}
-        {stop.canBeVisited && (
-          <VisitedToggle
-            stop={stop}
-            onToggle={() => {
-              onToggleVisited(stop);
-            }}
-          />
+        {(stop.canBeVisited || stop.mapsUrl !== undefined) && (
+          <div className={styles.stopActions}>
+            {stop.canBeVisited && (
+              <VisitedToggle
+                stop={stop}
+                onToggle={() => {
+                  onToggleVisited(stop);
+                }}
+              />
+            )}
+            {/* Beside the link, not in it: without opening the place first. */}
+            {stop.mapsUrl !== undefined && (
+              <a
+                href={stop.mapsUrl}
+                className={styles.stopDirections}
+                aria-label={es.day.directionsLabel(stop.title)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span className={styles.stopDirectionsMark}>
+                  <Icon name="pin" size={18} />
+                </span>
+              </a>
+            )}
+          </div>
         )}
       </div>
       {stop.transferToNext !== undefined && !isLast && (

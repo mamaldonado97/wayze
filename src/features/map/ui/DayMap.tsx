@@ -1,6 +1,6 @@
 import 'leaflet/dist/leaflet.css';
 import { divIcon, latLngBounds } from 'leaflet';
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, ZoomControl } from 'react-leaflet';
 import { es } from '../../../shared/i18n';
 import { renderIconMarkup } from '../../../shared/ui';
 import { END_MARKER_ICONS, type MapPoint } from '../model/dayMapView';
@@ -65,7 +65,13 @@ export default function DayMap({ points }: DayMapProps) {
       }
     : { center: firstPosition ?? FALLBACK_CENTER, zoom: SINGLE_POINT_ZOOM };
   return (
-    <MapContainer className={styles.map ?? ''} {...viewport} scrollWheelZoom={false}>
+    <MapContainer
+      className={styles.map ?? ''}
+      {...viewport}
+      scrollWheelZoom={false}
+      zoomControl={false}
+    >
+      <ZoomControl zoomInTitle={es.map.zoomIn} zoomOutTitle={es.map.zoomOut} />
       <TileLayer
         // CORS requests let the service worker keep the tiles already seen for offline use.
         crossOrigin
