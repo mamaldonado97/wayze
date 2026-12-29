@@ -41,6 +41,9 @@ export function describeOpeningStatus(params: OpeningStatusParams): string {
   if (hoursToday.kind === 'closed') {
     return es.place.closedToday;
   }
+  if (hoursToday.kind === 'openAllDay') {
+    return es.place.openAllDayToday;
+  }
   const hoursText = formatDayOpeningHours(hoursToday, OPENING_HOURS_LABELS);
   return isOpenAt(params.openingHours, localNow)
     ? es.place.openToday(hoursText)

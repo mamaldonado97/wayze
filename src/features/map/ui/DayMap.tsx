@@ -14,6 +14,8 @@ const OPEN_STREET_MAP_ATTRIBUTION =
 const MAXIMUM_ZOOM = 19;
 const SINGLE_POINT_ZOOM = 16;
 const BOUNDS_PADDING_PIXELS = 32;
+// Keeps the stops clear of the zoom buttons, on the left.
+const BOUNDS_LEFT_PADDING_PIXELS = 76;
 const MARKER_SIZE_PIXELS = 30;
 // Leaflet draws the route outside CSS, so it is given the brand colour read from the tokens.
 const ROUTE_COLOR_TOKEN = '--color-primary';
@@ -60,7 +62,8 @@ export default function DayMap({ points }: DayMapProps) {
     ? {
         bounds: latLngBounds(positions),
         boundsOptions: {
-          padding: [BOUNDS_PADDING_PIXELS, BOUNDS_PADDING_PIXELS] as [number, number],
+          paddingTopLeft: [BOUNDS_LEFT_PADDING_PIXELS, BOUNDS_PADDING_PIXELS] as [number, number],
+          paddingBottomRight: [BOUNDS_PADDING_PIXELS, BOUNDS_PADDING_PIXELS] as [number, number],
         },
       }
     : { center: firstPosition ?? FALLBACK_CENTER, zoom: SINGLE_POINT_ZOOM };

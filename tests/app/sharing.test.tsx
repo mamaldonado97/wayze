@@ -226,7 +226,7 @@ describe('sharing a trip with a link', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear enlace' }));
 
     const linkField = await screen.findByRole('textbox', {
-      name: 'Enlace para ver y elegir comidas',
+      name: 'Enlace para ver y ajustar el viaje',
     });
     const [code = ''] = [...cloud.invites.keys()];
     expect(linkField).toHaveValue(
@@ -234,7 +234,7 @@ describe('sharing a trip with a link', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Desactivar el enlace para ver y elegir comidas' }),
+      screen.getByRole('button', { name: 'Desactivar el enlace para ver y ajustar el viaje' }),
     );
     expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
     expect(cloud.invites.size).toBe(0);

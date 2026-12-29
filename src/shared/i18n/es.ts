@@ -115,7 +115,11 @@ export const es = {
     roleLegend: 'Qué puede hacer',
     roles: {
       reader: 'Ver el viaje',
-      writer: 'Ver y elegir comidas',
+      writer: 'Ver y ajustar el viaje',
+    },
+    roleHints: {
+      reader: 'No puede cambiar nada.',
+      writer: 'Puede elegir comidas, marcar reservas y ajustar los días.',
     },
     byEmail: {
       title: 'Por correo',
@@ -148,7 +152,7 @@ export const es = {
       empty: 'Todavía no lo has compartido con nadie.',
       roles: {
         reader: 'Puede ver',
-        writer: 'Puede elegir comidas',
+        writer: 'Puede ajustar el viaje',
       },
       remove: 'Quitar',
       roleLabel: (person: string) => `Permiso de ${person}`,
@@ -536,6 +540,7 @@ export const es = {
 
   place: {
     openToday: (hours: string) => `Abierto hoy ${hours}`,
+    openAllDayToday: 'Abierto hoy, 24 h',
     closedNow: (hours: string) => `Cerrado ahora · hoy ${hours}`,
     closedToday: 'Cerrado hoy',
     hoursOnDate: (date: string, hours: string) => `${date}: ${hours}`,
@@ -646,7 +651,7 @@ export const es = {
     price: 'Precio',
     pricePerPerson: (price: string) => `${price} por persona`,
     whenAt: (date: string, time: string) => `${date} · ${time}`,
-    markBooked: 'Reservado',
+    markBooked: 'Marcar como reservado',
     markBookedLabel: (title: string) => `Marcar ${title} como reservado`,
     book: 'Reservar online',
     openPlace: 'Ver lugar',

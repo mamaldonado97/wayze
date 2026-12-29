@@ -69,6 +69,10 @@ describe('the Reservas tab', () => {
       name: `Hora y nota de la reserva de ${JERONIMOS} (opcionales)`,
     });
     expect(pending.getByText('Reservado')).toBeInTheDocument();
+    // «Ninguna reservada» would contradict the card just marked above.
+    expect(
+      screen.queryByText('Todavía no has marcado ninguna como reservada.'),
+    ).not.toBeInTheDocument();
     await waitFor(async () => {
       expect((await dependencies.tripRepository.listTrips()).trips[0]?.bookings).toEqual({
         L11: {},

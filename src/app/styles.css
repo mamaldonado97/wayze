@@ -61,6 +61,8 @@
   --touch-target: 44px;
   --content-width: 560px;
 
+  /* Radio buttons and checkboxes. */
+  accent-color: var(--color-primary);
   color: var(--color-text);
   background-color: var(--color-background);
   font-family: var(--font-body);

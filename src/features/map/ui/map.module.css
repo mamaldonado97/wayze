@@ -10,6 +10,11 @@
   border-radius: var(--radius-large);
 }
 
+/* Leaflet brings its own font, and its stylesheet loads later: hence the specificity. */
+.map:global(.leaflet-container) {
+  font-family: var(--font-body);
+}
+
 /*
  * Leaflet's own stylesheet makes every marker `display: block`, which beat the
  * grid centring; the number is centred with flex on an inner span instead, and

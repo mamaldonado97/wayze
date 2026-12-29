@@ -38,6 +38,10 @@ export function ReservationsScreen() {
     justBookedIds,
   });
 
+  // While the one just marked is being finished above, «none booked yet» would contradict it.
+  const hasBookedSection =
+    view.booked.length > 0 || !view.pending.some((item) => item.isJustBooked);
+
   function buildPreviewLink(reservationId: string, booking: TypedBooking) {
     return routes.bookingPreview(tripId, { reservationId, ...booking });
   }
@@ -117,43 +121,45 @@ export function ReservationsScreen() {
               </ul>
             )}
           </section>
-          <section aria-labelledby="booked-title" className={styles.section}>
-            <h2 id="booked-title" className={styles.sectionTitle}>
-              {es.reservations.bookedTitle}
-            </h2>
-            {view.booked.length === 0 ? (
-              <p className={styles.hint}>{es.reservations.nothingBooked}</p>
-            ) : (
-              <ul className={styles.list} aria-labelledby="booked-title">
-                {view.booked.map((item) => (
-                  <BookedReservationItem
-                    key={item.reservationId}
-                    item={item}
-                    isEditing={editingId === item.reservationId}
-                    canChange={canChange}
-                    onEdit={changeEditing}
-                    onCloseEditor={() => {
-                      changeEditing(undefined);
-                    }}
-                    onSave={(reservationId, booking) => {
-                      setBooking.mutate({ tripId, reservationId, booking });
-                      changeEditing(undefined);
-                    }}
-                    findClosure={findClosure}
-                    findTimeDeficit={findTimeDeficit}
-                    buildPreviewLink={buildPreviewLink}
-                    onPreview={(reservationId, typed) => {
-                      void bookingDraft.openPreview({ reservationId, section: 'booked', typed });
-                    }}
-                    draftBooking={bookingDraft.findDraftBooking(item.reservationId)}
-                    onUnbook={(reservationId) => {
-                      setBooking.mutate({ tripId, reservationId, booking: undefined });
-                    }}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
+          {hasBookedSection && (
+            <section aria-labelledby="booked-title" className={styles.section}>
+              <h2 id="booked-title" className={styles.sectionTitle}>
+                {es.reservations.bookedTitle}
+              </h2>
+              {view.booked.length === 0 ? (
+                <p className={styles.hint}>{es.reservations.nothingBooked}</p>
+              ) : (
+                <ul className={styles.list} aria-labelledby="booked-title">
+                  {view.booked.map((item) => (
+                    <BookedReservationItem
+                      key={item.reservationId}
+                      item={item}
+                      isEditing={editingId === item.reservationId}
+                      canChange={canChange}
+                      onEdit={changeEditing}
+                      onCloseEditor={() => {
+                        changeEditing(undefined);
+                      }}
+                      onSave={(reservationId, booking) => {
+                        setBooking.mutate({ tripId, reservationId, booking });
+                        changeEditing(undefined);
+                      }}
+                      findClosure={findClosure}
+                      findTimeDeficit={findTimeDeficit}
+                      buildPreviewLink={buildPreviewLink}
+                      onPreview={(reservationId, typed) => {
+                        void bookingDraft.openPreview({ reservationId, section: 'booked', typed });
+                      }}
+                      draftBooking={bookingDraft.findDraftBooking(item.reservationId)}
+                      onUnbook={(reservationId) => {
+                        setBooking.mutate({ tripId, reservationId, booking: undefined });
+                      }}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>
