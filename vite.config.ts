@@ -2,6 +2,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, type PluginOption } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import firebaseConfig from './firebase.json' with { type: 'json' };
 
 const COVERAGE_THRESHOLD_PERCENT = 90;
 const SECONDS_PER_DAY = 86_400;
@@ -14,6 +15,19 @@ const HTTP_OK = 200;
 
 /** Where the app is served from: `/` locally, `/easytravel/` on GitHub Pages (set in the deploy workflow). */
 const basePath = process.env.VITE_BASE_PATH ?? '/';
+
+/** The security headers Firebase Hosting sends with every file, so `vite preview` and the e2e tests run under them too. */
+const SECURITY_POLICY_HEADER = 'Content-Security-Policy';
+
+function readSecurityHeaders(): Record<string, string> {
+  const rule = firebaseConfig.hosting.headers.find(({ headers }) =>
+    headers.some(({ key }) => key === SECURITY_POLICY_HEADER),
+  );
+  if (rule === undefined) {
+    throw new Error('firebase.json has no security headers');
+  }
+  return Object.fromEntries(rule.headers.map(({ key, value }) => [key, value]));
+}
 
 function createPwaPlugin(): PluginOption {
   return VitePWA({
@@ -67,6 +81,7 @@ function createPwaPlugin(): PluginOption {
 export default defineConfig(({ mode }) => ({
   base: basePath,
   plugins: [react(), mode === 'test' ? null : createPwaPlugin()],
+  preview: { headers: readSecurityHeaders() },
   test: {
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],

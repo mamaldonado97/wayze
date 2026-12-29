@@ -93,6 +93,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 ### PWA y despliegue (ver [docs/adr/0006-pwa-and-deployment.md](docs/adr/0006-pwa-and-deployment.md))
 
 - El service worker lo genera `vite-plugin-pwa` (`vite.config.ts`). No cachees las API de Google ni de Firebase ni descargues teselas por adelantado (política de OpenStreetMap).
+- Las cabeceras de seguridad están en `firebase.json` ([ADR 0022](docs/adr/0022-security-headers.md)) y `vite preview` usa las mismas. Un servicio externo nuevo se añade a la `Content-Security-Policy`; si no, el navegador lo bloquea.
 - Los iconos se regeneran con `npm run icons` desde los SVG de Wayzi en `public/`: `wayzi-mini.svg` (favicons de 16 y 32 px) y `wayzi-app-icon.svg` (app y PWA). `wayzi.svg` es la mascota completa.
 - La marca (paleta Mediterranean Fresh, Fredoka para títulos e Inter para el resto) está en los tokens de `src/app/styles.css`: es el único sitio con valores de color. El texto teal sobre fondo claro usa `--color-primary-text`; `--color-primary` es para fondos con texto blanco. El coral (`--color-accent`) nunca lleva texto encima.
 - Los tests de Playwright están en `e2e/` y se ejecutan sobre el build con `npm run test:e2e`.

@@ -194,7 +194,7 @@ export const es = {
 
   home: {
     title: 'Mis viajes',
-    emptyState: 'Todavía no tienes viajes. Importa el primero para empezar.',
+    emptyState: 'Todavía no tienes viajes. Planifica el primero para empezar.',
     importNew: 'Planificar un viaje nuevo',
     openShared: 'Abrir viaje compartido conmigo',
     stopCount: (count: number) => pluralize(count, 'parada', 'paradas'),

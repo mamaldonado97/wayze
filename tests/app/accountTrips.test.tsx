@@ -63,7 +63,7 @@ describe('trips in the account', () => {
     const { services, session } = signedInAs(LUIS, cloud);
     renderApp('/', { accountServices: services });
     expect(
-      await screen.findByText('Todavía no tienes viajes. Importa el primero para empezar.'),
+      await screen.findByText('Todavía no tienes viajes. Planifica el primero para empezar.'),
     ).toBeInTheDocument();
 
     cloud.changeElsewhere('ana-trip', (trip) => trip.members.set(LUIS.email, 'reader'));
