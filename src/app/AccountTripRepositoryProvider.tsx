@@ -5,9 +5,10 @@ import { useAccount } from '../features/account';
 import { parseStoredTrip } from '../features/import';
 import { TripSharingProvider } from '../features/sharing';
 import { REPORTS_SAVE_FAILURE, TripRepositoryProvider, tripQueryKeys } from '../features/trips';
-import type { AccountServices } from '../infrastructure/firebase';
+import type { AccountServices, AccountTripStore, AccountUser } from '../infrastructure/firebase';
 import { es } from '../shared/i18n';
-import { Toast } from '../shared/ui';
+import { ErrorState, LoadingState, Toast } from '../shared/ui';
+import { useAccountTripStore } from './useAccountTripStore';
 
 /**
  * Data lives on the device, so queries must run offline too: TanStack Query
@@ -41,11 +42,17 @@ const DEVICE_ONLY_KEY = 'deviceOnly';
 
 const parseTrip = parseStoredTrip;
 
+interface TripRepositoriesProps {
+  readonly user: AccountUser | undefined;
+  readonly tripStore: AccountTripStore | undefined;
+  /** The trips kept only on this device: the store without an account. */
+  readonly deviceRepository: TripRepository;
+  readonly children: ReactNode;
+}
+
 /**
- * Signed in, trips live in the account (each account sees only its own and
- * those shared with it); otherwise on this device. Each account, and the
- * device without one, gets its own query cache, so one never shows another's
- * trips, not even for a moment after switching.
+ * Waits for the account's trip store, which is downloaded once someone is
+ * signed in, before showing anything that reads trips.
  */
 export function AccountTripRepositoryProvider({
   accountServices,
@@ -54,6 +61,34 @@ export function AccountTripRepositoryProvider({
 }: AccountTripRepositoryProviderProps) {
   const { state } = useAccount();
   const user = state.status === 'signedIn' ? state.user : undefined;
+  const tripStore = useAccountTripStore({ accountServices, isNeeded: user !== undefined });
+  if (tripStore.status === 'loading') {
+    return <LoadingState />;
+  }
+  if (tripStore.status === 'failed') {
+    // A download that failed is not tried again by every browser until the page is reloaded.
+    return (
+      <ErrorState
+        onRetry={() => {
+          window.location.reload();
+        }}
+      />
+    );
+  }
+  return (
+    <TripRepositories user={user} tripStore={tripStore.store} deviceRepository={deviceRepository}>
+      {children}
+    </TripRepositories>
+  );
+}
+
+/**
+ * Signed in, trips live in the account (each account sees only its own and
+ * those shared with it); otherwise on this device. Each account, and the
+ * device without one, gets its own query cache, so one never shows another's
+ * trips, not even for a moment after switching.
+ */
+function TripRepositories({ user, tripStore, deviceRepository, children }: TripRepositoriesProps) {
   // The session hands out a new user object only when the person signs in or out.
   const accountKey = user?.uid ?? DEVICE_ONLY_KEY;
   // Kept with its account, so a late failure is not told to whoever signs in next.
@@ -68,9 +103,9 @@ export function AccountTripRepositoryProvider({
     const newQueryClient = createQueryClient(reportSaveFailure);
     return {
       accountRepository:
-        user === undefined || accountServices === undefined
+        user === undefined || tripStore === undefined
           ? undefined
-          : accountServices.createTripRepository({
+          : tripStore.createTripRepository({
               user,
               parseTrip,
               onWriteError: () => {
@@ -80,12 +115,12 @@ export function AccountTripRepositoryProvider({
               },
             }),
       sharing:
-        user === undefined || accountServices === undefined
+        user === undefined || tripStore === undefined
           ? undefined
-          : accountServices.createTripSharing(user),
+          : tripStore.createTripSharing(user),
       queryClient: newQueryClient,
     };
-  }, [accountServices, user, accountKey]);
+  }, [tripStore, user, accountKey]);
 
   return (
     <QueryClientProvider client={queryClient}>

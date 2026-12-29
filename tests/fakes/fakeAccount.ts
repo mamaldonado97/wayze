@@ -127,10 +127,13 @@ export function createFakeAccountServices(
             return picker;
           }
         : undefined,
-    createTripRepository: ({ user, parseTrip, onWriteError }) =>
-      cloud.createRepository(user, parseTrip, onWriteError),
     hasUnsentChanges: () => Promise.resolve(cloud.hasUnsentChanges),
-    createTripSharing: (user) => cloud.createSharing(user),
+    loadTripStore: () =>
+      Promise.resolve({
+        createTripRepository: ({ user, parseTrip, onWriteError }) =>
+          cloud.createRepository(user, parseTrip, onWriteError),
+        createTripSharing: (user) => cloud.createSharing(user),
+      }),
   };
   return { services, session, pickers, cloud };
 }

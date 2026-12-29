@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ANA,
   createFakeAccountServices,
@@ -33,6 +33,19 @@ describe('welcome screen', () => {
     });
     renderApp('/', { accountServices: services });
     expect(screen.getByRole('status')).toHaveTextContent('Cargando');
+  });
+
+  it('says so when the account trips cannot be downloaded, instead of showing the device ones', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { services } = createFakeAccountServices({
+      session: new FakeAccountSession({ status: 'signedIn', user: ANA }),
+    });
+    renderApp('/', {
+      accountServices: { ...services, loadTripStore: () => Promise.reject(new Error('offline')) },
+    });
+    expect(await screen.findByText('Algo ha fallado')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Mis viajes' })).not.toBeInTheDocument();
   });
 
   it('opens straight into the app when the session is still open', async () => {

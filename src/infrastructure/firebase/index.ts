@@ -8,7 +8,7 @@ export {
 } from './googleAccountPicker';
 export { createAccountServices, type AccountServices } from './accountServices';
 export { isInstalledIosApp } from './firebaseAccountSession';
-export type { AccountTripRepositoryRequest } from './accountServices';
+export type { AccountTripRepositoryRequest, AccountTripStore } from './accountServices';
 export {
   createCloudTripRepository,
   type CloudTripRepositoryDependencies,
