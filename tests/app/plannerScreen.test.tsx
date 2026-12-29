@@ -171,6 +171,7 @@ describe('planning a new trip', () => {
     await reachAnswerStep();
     await pasteAnswer(loadV4Plan());
     await screen.findByText('Todo correcto: el viaje está listo.');
+    expect(screen.getByText('Todo correcto').closest('details')).not.toHaveAttribute('open');
     expect(
       screen.queryByRole('button', { name: 'Generar prompt para corrección' }),
     ).not.toBeInTheDocument();
@@ -179,7 +180,10 @@ describe('planning a new trip', () => {
     ((brokenPlan.lugares as JsonObject[])[0] ?? {}).categoria = 'atracción';
     await pasteAnswer(brokenPlan);
     const card = await screen.findByRole('article');
-    expect(within(card).getByText('Dónde: lugares[0].categoria')).toBeInTheDocument();
+    // Where it is and what was expected are there, folded.
+    const detail = within(card).getByText('Detalle técnico').closest('details');
+    expect(detail).not.toHaveAttribute('open');
+    expect(detail).toHaveTextContent('lugares[0].categoria');
     expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeDisabled();
 
     // The correction comes before the checks, so it is seen without scrolling past them.

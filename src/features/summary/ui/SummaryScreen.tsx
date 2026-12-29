@@ -9,6 +9,7 @@ import { buildSummaryView } from '../model/summaryView';
 import { BudgetCard } from './BudgetCard';
 import { DayStrip } from './DayStrip';
 import { EssentialsCard } from './EssentialsCard';
+import { GuideCard } from './GuideCard';
 import { SummarySection } from './SummarySection';
 import { TopicGrid } from './TopicGrid';
 import { TopicSheet } from './TopicSheet';
@@ -35,7 +36,7 @@ export function SummaryScreen() {
         }
       />
       <TimeZoneNotice trip={trip} />
-      <EssentialsCard storedTrip={storedTrip} view={view} onOpenTopic={setOpenTopic} />
+      <EssentialsCard view={view} onOpenTopic={setOpenTopic} />
       <SummarySection title={es.summary.budgetTitle}>
         <BudgetCard budget={view.budget} />
       </SummarySection>
@@ -47,6 +48,7 @@ export function SummaryScreen() {
           <TopicGrid topics={view.practicalTopics} onOpenTopic={setOpenTopic} />
         </SummarySection>
       )}
+      <GuideCard storedTrip={storedTrip} />
       {openTopic !== undefined && (
         <TopicSheet
           topic={openTopic}

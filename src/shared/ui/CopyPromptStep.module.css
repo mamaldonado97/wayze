@@ -1,55 +1,17 @@
-/* Three numbered steps joined by the dotted line used between the stops of a day. */
-.steps {
+.parts {
   display: grid;
-  margin: 4px 0 8px;
-  padding: 0;
-  list-style: none;
+  gap: 28px;
+  margin-top: 12px;
 }
 
-.step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 14px;
-  padding-bottom: 24px;
-}
-
-.step:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  top: 38px;
-  bottom: 6px;
-  left: 15px;
-  border-left: 2px dotted var(--color-secondary);
-}
-
-.number {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-tint-background);
-  color: var(--color-primary-text);
-  font-family: var(--font-heading);
-  font-weight: 600;
-}
-
-.done {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.stepBody {
+.part {
   display: grid;
   gap: 10px;
   min-width: 0;
 }
 
-.stepTitle {
-  margin: 4px 0 0;
-  font-family: var(--font-heading);
-  font-weight: 600;
+.partTitle {
+  margin: 0;
   font-size: 1.0625rem;
   line-height: 1.3;
 }

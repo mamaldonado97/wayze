@@ -80,6 +80,19 @@ export function DayMapScreen() {
           <Suspense fallback={<LoadingState />}>
             <DayMap points={view.points} />
           </Suspense>
+          {view.legend.length > 0 && (
+            <ul className={styles.legend} aria-label={es.map.legendLabel}>
+              {view.legend.map((tone) => (
+                <li key={tone}>
+                  <span
+                    className={`${styles.legendMark ?? ''} ${styles[`marker-${tone}`] ?? ''}`}
+                    aria-hidden="true"
+                  />
+                  {es.map.legend[tone]}
+                </li>
+              ))}
+            </ul>
+          )}
           <DayRoutes view={view} />
           <ol className={styles.pointList} aria-label={es.map.stopListLabel}>
             {view.points.map((point) => (

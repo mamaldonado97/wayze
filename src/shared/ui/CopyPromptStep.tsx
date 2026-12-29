@@ -1,11 +1,7 @@
-import type { ReactNode } from 'react';
 import { useCopyToClipboard } from '../hooks';
 import { es } from '../i18n';
 import { Button } from './Button';
-import { Icon } from './Icon';
 import styles from './CopyPromptStep.module.css';
-
-const { promptSteps } = es.planner;
 
 interface CopyPromptStepProps {
   /** What the AI will do with it, shown under «Pégalo en tu asistente de IA». */
@@ -16,31 +12,47 @@ interface CopyPromptStepProps {
   readonly onCancel: () => void;
 }
 
-interface NumberedStepProps {
-  readonly number: number;
-  readonly title: string;
-  readonly isDone?: boolean;
-  readonly children: ReactNode;
+interface CopyPromptButtonProps {
+  readonly prompt: string;
+  readonly clipboard: ReturnType<typeof useCopyToClipboard>;
 }
 
-function NumberedStep({ number, title, isDone = false, children }: NumberedStepProps) {
+function CopyPromptButton({ prompt, clipboard }: CopyPromptButtonProps) {
+  const isCopied = clipboard.status === 'copied';
   return (
-    <li className={styles.step}>
-      <span className={`${styles.number ?? ''} ${isDone ? (styles.done ?? '') : ''}`}>
-        {isDone ? <Icon name="check" size={16} /> : number}
-      </span>
-      <div className={styles.stepBody}>
-        <h3 className={styles.stepTitle}>{title}</h3>
-        {children}
-      </div>
-    </li>
+    <div className={styles.part}>
+      <Button
+        iconName={isCopied ? 'check' : 'copy'}
+        variant={isCopied ? 'secondary' : 'primary'}
+        isFullWidth
+        onClick={() => void clipboard.copy(prompt)}
+      >
+        {es.planner.copyPrompt}
+      </Button>
+      {isCopied && (
+        <p role="status" className={styles.copied}>
+          {es.planner.promptCopied}
+        </p>
+      )}
+      {clipboard.status === 'failed' && (
+        <div role="alert" className={styles.copyFailed}>
+          <p>{es.planner.promptCopyFailed}</p>
+          <textarea
+            className={styles.promptText}
+            readOnly
+            value={prompt}
+            aria-label={es.planner.copyPrompt}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
 /**
- * How to use a prompt for the AI, in three numbered steps: copy it, paste it
- * in the AI, and come back with the answer. Once copied, going on to the
- * answer becomes the main action.
+ * How to use a prompt for the AI: copy it, paste it in the AI, and come back
+ * with the answer. Not numbered: the screen around it already counts its
+ * steps. Once copied, going on to the answer becomes the main action.
  */
 export function CopyPromptStep({
   intro,
@@ -50,54 +62,33 @@ export function CopyPromptStep({
   onCancel,
 }: CopyPromptStepProps) {
   const clipboard = useCopyToClipboard();
-  const isCopied = clipboard.status === 'copied';
+  const { pasteTitle, answerTitle, answerHint } = es.planner.promptUse;
   return (
-    <>
-      <ol className={styles.steps}>
-        <NumberedStep number={1} title={promptSteps.copy} isDone={isCopied}>
-          <Button
-            iconName="copy"
-            variant={isCopied ? 'secondary' : 'primary'}
-            isFullWidth
-            onClick={() => void clipboard.copy(prompt)}
-          >
-            {es.planner.copyPrompt}
-          </Button>
-          {isCopied && (
-            <p role="status" className={styles.copied}>
-              {es.planner.promptCopied}
-            </p>
-          )}
-          {clipboard.status === 'failed' && (
-            <div role="alert" className={styles.copyFailed}>
-              <p>{es.planner.promptCopyFailed}</p>
-              <textarea
-                className={styles.promptText}
-                readOnly
-                value={prompt}
-                aria-label={es.planner.copyPrompt}
-              />
-            </div>
-          )}
-        </NumberedStep>
-        <NumberedStep number={2} title={promptSteps.paste}>
-          <p className={styles.text}>{intro}</p>
-          <ul className={styles.tips}>
-            {tips.map((tip) => (
-              <li key={tip}>{tip}</li>
-            ))}
-          </ul>
-        </NumberedStep>
-        <NumberedStep number={3} title={promptSteps.answer}>
-          <p className={styles.text}>{promptSteps.answerHint}</p>
-          <Button variant={isCopied ? 'primary' : 'secondary'} isFullWidth onClick={onEnterAnswer}>
-            {es.planner.enterAnswer}
-          </Button>
-        </NumberedStep>
-      </ol>
-      <Button variant="ghost" isFullWidth onClick={onCancel}>
-        {es.planner.cancel}
-      </Button>
-    </>
+    <div className={styles.parts}>
+      <CopyPromptButton prompt={prompt} clipboard={clipboard} />
+      <section className={styles.part}>
+        <h3 className={styles.partTitle}>{pasteTitle}</h3>
+        <p className={styles.text}>{intro}</p>
+        <ul className={styles.tips}>
+          {tips.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      </section>
+      <section className={styles.part}>
+        <h3 className={styles.partTitle}>{answerTitle}</h3>
+        <p className={styles.text}>{answerHint}</p>
+        <Button
+          variant={clipboard.status === 'copied' ? 'primary' : 'secondary'}
+          isFullWidth
+          onClick={onEnterAnswer}
+        >
+          {es.planner.enterAnswer}
+        </Button>
+        <Button variant="ghost" isFullWidth onClick={onCancel}>
+          {es.planner.cancel}
+        </Button>
+      </section>
+    </div>
   );
 }

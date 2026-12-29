@@ -1,5 +1,5 @@
 import { es } from '../../../shared/i18n';
-import { Icon, type IconName } from '../../../shared/ui';
+import { Disclosure, Icon, type IconName } from '../../../shared/ui';
 import type { ImportValidationReport, LayerStatus } from '../model/validationReport';
 import { IssueCard } from './IssueCard';
 import styles from './import.module.css';
@@ -11,13 +11,21 @@ const LAYER_STATUS_ICON: Readonly<Record<LayerStatus, IconName>> = {
   skipped: 'clock',
 };
 
+/** The checks in a few words: all right, or how many errors and warnings. */
+function describeChecks({ issues }: ImportValidationReport): string {
+  const errorCount = issues.filter((issue) => issue.severity === 'error').length;
+  return issues.length === 0
+    ? es.importScreen.allChecksPassed
+    : es.importScreen.layerCounts(errorCount, issues.length - errorCount);
+}
+
 interface ValidationReportProps {
   readonly report: ImportValidationReport;
 }
 
 /**
  * The issues, one card each (already sorted by severity and section), then
- * the checks run on the answer, layer by layer, in one compact list.
+ * the checks run on the answer, layer by layer, folded.
  */
 export function ValidationReport({ report }: ValidationReportProps) {
   const { layerNames } = es.importValidation;
@@ -37,27 +45,29 @@ export function ValidationReport({ report }: ValidationReportProps) {
           </ul>
         </section>
       )}
-      <section aria-labelledby="layers-title" className={styles.section}>
-        <h2 id="layers-title" className={styles.sectionTitle}>
-          {es.importScreen.layersTitle}
-        </h2>
-        <ol className={styles.layerList}>
-          {report.layers.map((layer) => (
-            <li
-              key={layer.layer}
-              className={`${styles.layer ?? ''} ${styles[`layer-${layer.status}`] ?? ''}`}
-            >
-              <Icon name={LAYER_STATUS_ICON[layer.status]} size={18} />
-              <span className={styles.layerName}>{layerNames[layer.layer]}</span>
-              <span className={styles.layerStatus}>
-                {es.importScreen.layerStatus[layer.status]}
-                {layer.errorCount + layer.warningCount > 0 &&
-                  ` · ${es.importScreen.layerCounts(layer.errorCount, layer.warningCount)}`}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className={styles.section}>
+        <Disclosure
+          title={<h2 className={styles.checksTitle}>{es.importScreen.layersTitle}</h2>}
+          detail={describeChecks(report)}
+        >
+          <ol className={styles.layerList}>
+            {report.layers.map((layer) => (
+              <li
+                key={layer.layer}
+                className={`${styles.layer ?? ''} ${styles[`layer-${layer.status}`] ?? ''}`}
+              >
+                <Icon name={LAYER_STATUS_ICON[layer.status]} size={18} />
+                <span className={styles.layerName}>{layerNames[layer.layer]}</span>
+                <span className={styles.layerStatus}>
+                  {es.importScreen.layerStatus[layer.status]}
+                  {layer.errorCount + layer.warningCount > 0 &&
+                    ` · ${es.importScreen.layerCounts(layer.errorCount, layer.warningCount)}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Disclosure>
+      </div>
     </>
   );
 }

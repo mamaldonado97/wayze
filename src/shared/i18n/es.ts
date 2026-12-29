@@ -389,10 +389,9 @@ export const es = {
     generatePrompt: 'Preparar el prompt',
     promptIntro:
       'En ChatGPT, Claude, Gemini… Usa un modelo con búsqueda web para que los horarios y precios estén al día.',
-    promptSteps: {
-      copy: 'Copia el prompt',
-      paste: 'Pégalo en tu asistente de IA',
-      answer: 'Trae aquí su respuesta',
+    promptUse: {
+      pasteTitle: 'Pégalo en tu asistente de IA',
+      answerTitle: 'Trae aquí su respuesta',
       answerHint: 'Cuando termine, copia su respuesta entera y pégala en el siguiente paso.',
     },
     promptTips: [
@@ -446,7 +445,9 @@ export const es = {
       ]
         .filter((part) => part !== '')
         .join(' · '),
+    allChecksPassed: 'Todo correcto',
     issuesTitle: 'Incidencias',
+    technicalDetail: 'Detalle técnico',
     noIssues: 'Todo correcto: el viaje está listo.',
     readyWithWarnings: 'Se puede guardar',
     warningsNote: (warningCount: number) =>
@@ -653,6 +654,8 @@ export const es = {
     noLocations: 'Este día no tiene paradas con ubicación.',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
+    legendLabel: 'Colores del mapa',
+    legend: { visit: 'Visitas', meal: 'Comidas' },
     markerLabel: (order: number, title: string) => `${String(order)}. ${title}`,
     accommodation: 'Alojamiento',
     parking: 'Aparcamiento',

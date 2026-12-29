@@ -1,0 +1,49 @@
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+/* Inside a card, the touch height would leave too much room below. */
+.disclosure:not(.card):not([open]) {
+  margin-bottom: -10px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  border-radius: var(--radius-medium);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.header::-webkit-details-marker {
+  display: none;
+}
+
+.header:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.card > .header,
+.card > .body {
+  padding-inline: 14px;
+}
+
+.detail {
+  margin-left: auto;
+}
+
+.chevron {
+  display: grid;
+  flex: none;
+}
+
+.disclosure[open] > .header .chevron {
+  transform: rotate(180deg);
+}

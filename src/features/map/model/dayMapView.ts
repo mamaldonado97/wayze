@@ -1,7 +1,6 @@
 import { formatTimeOfDay, listIsoDatesBetween, type IsoDate } from '../../../domain/schedule';
 import { buildGoogleMapsRouteUrl, canBuildGoogleMapsRoute } from '../../../domain/routing';
 import {
-  findPlace,
   findRestaurant,
   getAccommodationPlaceQuery,
   getSelectedMealOptionId,
@@ -21,8 +20,13 @@ import { es, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import type { IconName, TabLink } from '../../../shared/ui';
 
-/** Marker colour group, matching the tag colours of the Day screen. */
-export type MapPointTone = 'free' | 'exterior' | 'paid' | 'meal' | 'accommodation' | 'airport';
+/** What a marker tells apart at a glance: somewhere to see, somewhere to eat, or an end of the day. */
+export type MapPointTone = 'visit' | 'meal' | 'end';
+
+/** The tones the legend explains; the ends of the day have their own icon. */
+export type LegendTone = Exclude<MapPointTone, 'end'>;
+
+const LEGEND_TONES: readonly LegendTone[] = ['visit', 'meal'];
 
 /**
  * A numbered stop, or one of the day's ends: the accommodation (a house), the
@@ -66,13 +70,13 @@ export interface DayRoute {
 export interface DayMapView {
   readonly tabs: readonly TabLink[];
   readonly points: readonly MapPoint[];
+  /** Only when the day has both: with one kind there is nothing to tell apart. */
+  readonly legend: readonly LegendTone[];
   /** Those that fit in a Google Maps link. */
   readonly routes: readonly DayRoute[];
   /** The whole day has more stops than Google Maps accepts in one link. */
   readonly isFullDayTooLong: boolean;
 }
-
-const RECOMMENDATION_TONE = { free: 'free', exteriorOnly: 'exterior', pay: 'paid' } as const;
 
 /** Where the days start and end: a house for the accommodation, a car on a day trip by car. */
 function getBaseMarker(trip: Trip): 'accommodation' | 'parking' {
@@ -99,15 +103,11 @@ function getMarker(trip: Trip, stop: ItineraryStop): MapMarker {
   return stop.kind === 'activity' || stop.kind === 'meal' ? 'stop' : getBaseMarker(trip);
 }
 
-function getTone(trip: Trip, stop: ItineraryStop): MapPointTone {
+function getTone(stop: ItineraryStop): MapPointTone {
   if (stop.kind === 'meal') {
     return 'meal';
   }
-  if (isAirportStop(trip, stop)) {
-    return 'airport';
-  }
-  const place = stop.kind === 'activity' ? findPlace(trip, stop.refId) : undefined;
-  return place === undefined ? 'accommodation' : RECOMMENDATION_TONE[place.recommendation];
+  return stop.kind === 'activity' ? 'visit' : 'end';
 }
 
 function isLunchStop(trip: Trip, stop: ItineraryStop, selections: MealSelections): boolean {
@@ -147,7 +147,7 @@ function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapP
         order: marker === 'stop' ? stopCount : undefined,
         title: marker === 'accommodation' || marker === 'parking' ? getBaseTitle(trip) : stop.title,
         time: formatTimeOfDay(stop.startTime),
-        tone: getTone(trip, stop),
+        tone: getTone(stop),
         coordinates,
         placeQuery,
         link: getPointLink({ tripId, date, stop }),
@@ -167,7 +167,7 @@ function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): Ma
     order: undefined,
     title: getBaseTitle(params.trip),
     time: undefined,
-    tone: 'accommodation',
+    tone: 'end',
     coordinates: overview.accommodationCoordinates,
     placeQuery: getAccommodationPlaceQuery(overview),
     link: routes.summary(params.tripId),
@@ -248,9 +248,11 @@ export function buildDayMapView(params: DayMapParams): DayMapView {
   );
   // The routes are walked, so the airport legs are left out of them.
   const walkedPoints = points.filter((point) => point.marker !== 'airport');
+  const hasBothTones = LEGEND_TONES.every((tone) => points.some((point) => point.tone === tone));
   return {
     tabs,
     points,
+    legend: hasBothTones ? LEGEND_TONES : [],
     routes: buildDayRoutes(walkedPoints),
     isFullDayTooLong: walkedPoints.length > 1 && !canBuildGoogleMapsRoute(walkedPoints.length),
   };

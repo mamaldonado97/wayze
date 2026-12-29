@@ -46,7 +46,9 @@ describe('adding the guide to a planned trip', () => {
     expect(screen.getByText(/Este viaje aún no tiene guía/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /^Añadir guía/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Guía de los lugares' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Guía de los lugares', level: 1 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
     expect(screen.getByText(/explicación de 14 lugares/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Copiar prompt' }));
@@ -59,7 +61,10 @@ describe('adding the guide to a planned trip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar guía' }));
 
     expect(await screen.findByText('14 lugares tienen guía.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Volver a generar la guía/ })).toBeInTheDocument();
+    const guideSection = within(screen.getByRole('region', { name: 'Guía de los lugares' }));
+    expect(
+      guideSection.getByRole('link', { name: /^Volver a generar la guía/ }),
+    ).toBeInTheDocument();
 
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Día' }));
     fireEvent.click(await screen.findByRole('tab', { name: /Día 2/ }));

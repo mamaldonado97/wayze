@@ -91,13 +91,17 @@
   list-style: none;
 }
 
-/* The checks are a detail: one compact card with a row per layer. */
+.checksTitle {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+/* A row per layer, inside its folded card. */
 .layerList {
   margin: 0;
-  padding: 0 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
+  padding: 0;
+  border-top: 1px solid var(--color-border);
   list-style: none;
 }
 
@@ -202,18 +206,6 @@
   border-left-color: var(--chip-error-text);
 }
 
-.issueHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.issueLocation {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-}
-
 .issueMessage {
   margin: 8px 0 0;
 }
@@ -222,7 +214,7 @@
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 10px;
-  margin: 8px 0 0;
+  margin: 0 0 4px;
   font-size: 0.875rem;
 }
 

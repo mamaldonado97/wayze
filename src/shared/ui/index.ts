@@ -6,6 +6,7 @@ export { Button } from './Button';
 export { ButtonLink } from './ButtonLink';
 export { Card } from './Card';
 export { CopyPromptStep } from './CopyPromptStep';
+export { Disclosure } from './Disclosure';
 export { FactList, type Fact } from './FactList';
 export { Icon, renderIconMarkup, type IconName } from './Icon';
 export { InstallBanner } from './InstallBanner';

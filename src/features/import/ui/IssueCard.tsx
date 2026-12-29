@@ -1,5 +1,5 @@
 import { es } from '../../../shared/i18n';
-import { Badge } from '../../../shared/ui';
+import { Badge, Disclosure } from '../../../shared/ui';
 import { formatJsonPath } from '../model/v4/planCorrection';
 import type { ValidationIssue } from '../model/validationIssue';
 import styles from './import.module.css';
@@ -10,43 +10,55 @@ interface IssueCardProps {
 
 function describeLocation(issue: ValidationIssue): string {
   if (issue.path !== undefined) {
-    return `${es.importScreen.pathLabel}: ${formatJsonPath(issue.path)}`;
+    return formatJsonPath(issue.path);
   }
   return issue.lineNumber === undefined
     ? ''
     : `${es.importScreen.lineLabel} ${String(issue.lineNumber)}`;
 }
 
+/** Where the problem is in the AI's answer and what it said: useful to the AI, not to most people. */
+function IssueDetail({ issue }: IssueCardProps) {
+  const location = describeLocation(issue);
+  const { receivedValue, expectedDescription } = issue;
+  if (location === '' && receivedValue === undefined && expectedDescription === undefined) {
+    return null;
+  }
+  return (
+    <Disclosure title={es.importScreen.technicalDetail} look="plain">
+      <dl className={styles.issueValues}>
+        {location !== '' && (
+          <>
+            <dt>{es.importScreen.pathLabel}</dt>
+            <dd>{location}</dd>
+          </>
+        )}
+        {receivedValue !== undefined && (
+          <>
+            <dt>{es.importScreen.received}</dt>
+            <dd>
+              <code>{receivedValue === '' ? es.importScreen.emptyValue : receivedValue}</code>
+            </dd>
+          </>
+        )}
+        {expectedDescription !== undefined && (
+          <>
+            <dt>{es.importScreen.expected}</dt>
+            <dd>{expectedDescription}</dd>
+          </>
+        )}
+      </dl>
+    </Disclosure>
+  );
+}
+
 export function IssueCard({ issue }: IssueCardProps) {
   const isError = issue.severity === 'error';
-  const location = describeLocation(issue);
   return (
     <article className={`${styles.issueCard ?? ''} ${isError ? (styles.issueError ?? '') : ''}`}>
-      <header className={styles.issueHeader}>
-        <Badge tone={isError ? 'error' : 'paid'}>{es.importScreen.severity[issue.severity]}</Badge>
-        {location !== '' && <span className={styles.issueLocation}>{location}</span>}
-      </header>
+      <Badge tone={isError ? 'error' : 'paid'}>{es.importScreen.severity[issue.severity]}</Badge>
       <p className={styles.issueMessage}>{issue.message}</p>
-      {(issue.receivedValue !== undefined || issue.expectedDescription !== undefined) && (
-        <dl className={styles.issueValues}>
-          {issue.receivedValue !== undefined && (
-            <>
-              <dt>{es.importScreen.received}</dt>
-              <dd>
-                <code>
-                  {issue.receivedValue === '' ? es.importScreen.emptyValue : issue.receivedValue}
-                </code>
-              </dd>
-            </>
-          )}
-          {issue.expectedDescription !== undefined && (
-            <>
-              <dt>{es.importScreen.expected}</dt>
-              <dd>{issue.expectedDescription}</dd>
-            </>
-          )}
-        </dl>
-      )}
+      <IssueDetail issue={issue} />
     </article>
   );
 }

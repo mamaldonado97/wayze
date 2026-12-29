@@ -296,12 +296,16 @@ describe('importing and browsing the Lisbon trip', () => {
       'Alojamiento',
     ]);
     expect(screen.queryByRole('region', { name: 'Abrir en Google Maps' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Colores del mapa' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     // The day starts and ends at the accommodation, around its 12 numbered stops.
     await waitFor(() => {
       expect(screen.getAllByTestId('marker')).toHaveLength(14);
     });
+    expect(screen.getByRole('list', { name: 'Colores del mapa' })).toHaveTextContent(
+      'VisitasComidas',
+    );
     const markers = screen.getAllByTestId('marker').map((marker) => marker.textContent);
     expect([markers.at(0), markers.at(1), markers.at(-1)]).toEqual([
       'Alojamiento',
