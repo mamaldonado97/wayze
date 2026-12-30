@@ -12,6 +12,7 @@ Con el mismo prompt, ChatGPT gratuito devolvió un plan aprovechable, pero dejó
 
 - **`lat` y `lng` de lugares y restaurantes son verificables**, no obligatorias. `VerifiedLocation.coordinates` puede ser `undefined`: esa parada no sale en el mapa y sus traslados se toman como los escribió la IA.
 - **La app busca por la dirección lo que falta** al pegar una respuesta válida (`missingLocations.ts`), con el mismo `PlaceSearch` que el formulario. Guardar espera a que termine la búsqueda.
+- **El alojamiento también se busca** (o el punto de llegada en coche), si se escribió a mano y la IA no lo situó. Si no se encuentra, se dice, y sigue en el centro de los lugares.
 - **Ante la duda, sin posición.** Un resultado solo vale si está en la misma calle (o tiene el mismo nombre, si no hay dirección), a menos de 50 km de algún punto conocido del viaje y si con él el plan sigue siendo válido.
 - **Las posiciones encontradas siguen en `campos_sin_verificar`**: Photon puede dar el centro de la calle y no el portal.
 - **Uso razonable de Photon:** una búsqueda por segundo, 8 s de espera como máximo, y el primer fallo detiene el resto.
@@ -25,7 +26,7 @@ Con el mismo prompt, ChatGPT gratuito devolvió un plan aprovechable, pero dejó
 - **Una comida retrasada no salta a otro servicio:** puede acabar en el margen de cierre de la cocina, como ya admitía la validación, y espera 90 min como máximo a que abra. Si no cabe, el error está en la comida y no en la parada siguiente.
 - Los errores de horario dicen qué paradas chocan, a qué hora y qué puede hacer la IA.
 - **Un nombre raro en `campos_sin_verificar` se ignora.** La lista solo dice qué conviene confirmar: ChatGPT se inventó `horario_cocina_2027` y eso bloqueaba el viaje con 16 errores.
-- **Los ratos largos sin planes se dicen, pero no impiden guardar** (`idleGaps.ts`): 3 h o más entre las 10:00 y las 20:00 (4 h si el ritmo es relajado), sin contar traslados ni los días sin actividades del formulario. Un día tranquilo puede ser intencionado, así que no es una incidencia: se ofrece un mensaje para que la IA los complete, y el plan anterior se puede recuperar.
+- **Los ratos largos sin planes se dicen, pero no impiden guardar** (`idleGaps.ts`): 3 h o más entre las 10:00 y las 20:00 (4 h si el ritmo es relajado), sin contar traslados ni los días sin actividades del formulario. Un día tranquilo puede ser intencionado, así que no es una incidencia: se ofrece un mensaje para que la IA los complete, y el plan anterior se puede recuperar. El mensaje pide también los avisos, para que no quede uno que diga que el plan está incompleto; lo mismo al corregir un día sin comidas.
 
 ## Consecuencias
 

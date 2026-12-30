@@ -400,6 +400,21 @@ describe('planning a new trip', () => {
     expect(restaurant?.unverifiedFields).toEqual(expect.arrayContaining(['lat', 'lng']));
   });
 
+  it('looks up the accommodation typed by hand, or says its position is approximate', async () => {
+    const plan = loadV4Plan();
+    Object.assign(plan.viaje as JsonObject, { aloj_lat: null, aloj_lng: null });
+    const { searchedQueries, placeSearch } = createFakePlaceSearch({ addresses: [] });
+    renderApp('/nuevo-viaje', { placeSearch });
+    await reachAnswerStep();
+    await pasteAnswer(plan);
+    expect(
+      await screen.findByText(/No se ha encontrado «Rua Martim Vaz 80, Lisboa»/),
+    ).toBeInTheDocument();
+    expect(searchedQueries).toContain('Rua Martim Vaz 80, Lisboa');
+    expect(screen.queryByText(/No saldrán en el mapa/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeEnabled();
+  });
+
   it('says what could not be located, and lets the trip be saved', async () => {
     renderApp('/nuevo-viaje');
     await reachAnswerStep();

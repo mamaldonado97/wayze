@@ -1,13 +1,25 @@
 import { normalizeSearchText, type PlaceSearch } from '../../../../domain/places';
 import { buildAddressQuery, calculateStraightLineMeters } from '../../../../domain/routing';
-import type { Coordinates, Trip, VerifiedLocation } from '../../../../domain/trip';
-import { UNVERIFIED_FIELDS_COLUMN, type ParsedTripRequest } from '../../../../schema';
+import {
+  getTripBaseAddress,
+  type Coordinates,
+  type Trip,
+  type VerifiedLocation,
+} from '../../../../domain/trip';
+import {
+  isEmptyJsonValue,
+  UNVERIFIED_FIELDS_COLUMN,
+  type ParsedTripRequest,
+} from '../../../../schema';
 import { fail } from '../../../../shared/lib';
 import { validatePlanValue } from './validatePlan';
 
-/** A place or restaurant the AI could not locate, and where it is in the plan's JSON. */
+/**
+ * What the AI could not locate, and where it is in the plan's JSON: a place, a
+ * restaurant or, in `viaje` (whose `index` is always 0), the trip's base.
+ */
 export interface UnlocatedEntry {
-  readonly listKey: 'lugares' | 'restaurantes';
+  readonly listKey: 'lugares' | 'restaurantes' | 'viaje';
   readonly index: number;
   readonly name: string;
   readonly address: string | undefined;
@@ -16,6 +28,10 @@ export interface UnlocatedEntry {
 export interface FoundLocation {
   readonly entry: UnlocatedEntry;
   readonly coordinates: Coordinates;
+}
+
+function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function listUnlocatedIn(
@@ -33,6 +49,26 @@ export function listUnlocatedEntries(trip: Trip): UnlocatedEntry[] {
     ...listUnlocatedIn('lugares', trip.places),
     ...listUnlocatedIn('restaurantes', trip.restaurants),
   ];
+}
+
+/**
+ * The accommodation (or starting point), when neither the form nor the AI
+ * located it: its position in the trip is then only the middle of the places.
+ */
+export function listUnlocatedBase(params: {
+  readonly request: ParsedTripRequest;
+  readonly plan: unknown;
+  readonly trip: Trip;
+}): UnlocatedEntry[] {
+  const { request, plan, trip } = params;
+  const address = getTripBaseAddress(trip.overview);
+  const planTrip = isJsonObject(plan) && isJsonObject(plan.viaje) ? plan.viaje : {};
+  const isLocated =
+    (request.aloj_lat !== undefined && request.aloj_lng !== undefined) ||
+    !(isEmptyJsonValue(planTrip.aloj_lat) || isEmptyJsonValue(planTrip.aloj_lng));
+  return address === undefined || isLocated
+    ? []
+    : [{ listKey: 'viaje', index: 0, name: address, address }];
 }
 
 /** Where the trip is known to happen, to tell a good result from a namesake in another city. */
@@ -123,13 +159,13 @@ export async function findMissingLocations(
   return found;
 }
 
-function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /** The plan with one position filled in; it stays unverified, since it comes from the address. */
 function addLocation(plan: unknown, { entry, coordinates }: FoundLocation): unknown {
   const list = isJsonObject(plan) ? plan[entry.listKey] : undefined;
+  if (isJsonObject(plan) && entry.listKey === 'viaje' && isJsonObject(list)) {
+    const base = { aloj_lat: coordinates.latitude, aloj_lng: coordinates.longitude };
+    return { ...plan, viaje: { ...list, ...base } };
+  }
   if (!isJsonObject(plan) || !Array.isArray(list)) {
     return plan;
   }

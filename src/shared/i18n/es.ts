@@ -449,6 +449,8 @@ export const es = {
       `La IA no había situado ${pluralize(count, 'sitio', 'sitios')}: la app ha encontrado su posición aproximada por la dirección.`,
     notLocated: (names: readonly string[]) =>
       `No saldrán en el mapa, porque no se ha encontrado su posición: ${joinWithCommas(names)}. Puedes guardar el viaje igualmente.`,
+    baseNotLocated: (address: string) =>
+      `No se ha encontrado «${address}»: en el mapa y para las distancias se usará el centro de los lugares del viaje.`,
     layersTitle: 'Comprobaciones',
     layerStatus: {
       passed: 'Correcto',
@@ -1149,7 +1151,7 @@ export const es = {
       intro: 'El plan es válido, pero deja estos ratos sin nada planificado:',
       gap: (date: string, start: string, end: string) => `- ${date}, de ${start} a ${end}`,
       closing: (correctionFormat: string) =>
-        `Complétalos con visitas que encajen con los datos del viaje y con las reglas del primer mensaje, abiertas a esa hora y cerca de las paradas de antes y después. Conserva las paradas, las comidas y los lugares que ya están, con sus ids, y ajusta los traslados. Responde con un único bloque \`\`\`json que contenga "formato": "${correctionFormat}" y únicamente las claves lugares y dias, cada una completa: lo que ya había y lo nuevo. No incluyas nada más.`,
+        `Complétalos con visitas que encajen con los datos del viaje y con las reglas del primer mensaje, abiertas a esa hora y cerca de las paradas de antes y después. Conserva las paradas, las comidas y los lugares que ya están, con sus ids, y ajusta los traslados. Responde con un único bloque \`\`\`json que contenga "formato": "${correctionFormat}" y únicamente las claves lugares, dias y avisos, cada una completa: lo que ya había y lo nuevo. En avisos, quita los que ya no sean ciertos. No incluyas nada más.`,
     },
     planCorrectionRequest: {
       intro: (errorCount: number) =>

@@ -6,6 +6,7 @@ import {
   applyFoundLocations,
   findMissingLocations,
   listTripPositions,
+  listUnlocatedBase,
   listUnlocatedEntries,
   type UnlocatedEntry,
 } from '../src/features/import/model/v4/missingLocations';
@@ -137,6 +138,31 @@ describe('a plan with places without a position', () => {
     expect(validTrip(good.plan).restaurants[0]?.coordinates?.latitude).toBe(38.7101);
     const bad = applyFoundLocations({ request, plan, locations: [{ entry, coordinates: PORTO }] });
     expect(bad).toEqual({ plan, applied: [] });
+  });
+
+  it('looks up the accommodation only when nobody located it', () => {
+    const request = { ...loadV4Request(), aloj_lat: undefined, aloj_lng: undefined };
+    const plan = loadV4Plan();
+    const list = (params: { request: ReturnType<typeof loadV4Request>; plan: JsonObject }) =>
+      listUnlocatedBase({ ...params, trip: validTrip(params.plan) });
+    expect(list({ request, plan })).toEqual([]);
+
+    Object.assign(plan.viaje as JsonObject, { aloj_lat: null, aloj_lng: null });
+    const [entry, ...others] = list({ request, plan });
+    expect(others).toEqual([]);
+    expect(entry).toMatchObject({ listKey: 'viaje', address: request.aloj_direccion });
+    const picked = { aloj_lat: 38.718, aloj_lng: -9.138 };
+    expect(list({ request: { ...request, ...picked }, plan })).toEqual([]);
+
+    if (entry === undefined) {
+      throw new Error('The accommodation should be missing');
+    }
+    const coordinates = { latitude: 38.7181, longitude: -9.1382 };
+    const located = applyFoundLocations({ request, plan, locations: [{ entry, coordinates }] });
+    const { trip } = validatePlanValue({ request, plan: located.plan });
+    expect(trip?.overview.accommodationCoordinates).toEqual(coordinates);
+    // The notice that its position is approximate goes with it.
+    expect(trip?.notices.some((notice) => notice.refId === 'ALOJAMIENTO')).toBe(false);
   });
 
   it('names on the map the stops it cannot show', () => {

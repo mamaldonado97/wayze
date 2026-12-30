@@ -67,8 +67,8 @@ export function buildPlanCorrectionMessage(issues: readonly ValidationIssue[]): 
     errors.some(
       (issue) =>
         issue.path?.[0] === key ||
-        // The missing meals need restaurants, which are in another key.
-        (key === 'restaurantes' && issue.code === 'DAY_WITHOUT_MEALS'),
+        // The missing meals need restaurants, and the notices may say the plan is unfinished.
+        ((key === 'restaurantes' || key === 'avisos') && issue.code === 'DAY_WITHOUT_MEALS'),
     ),
   );
   const isCut = errors.some((issue) => issue.code === 'JSON_TRUNCATED');

@@ -68,6 +68,9 @@ function LocationsNotice({
       {locations.unlocatedNames.length > 0 && (
         <p>{es.importScreen.notLocated(locations.unlocatedNames)}</p>
       )}
+      {locations.unlocatedBaseAddress !== undefined && (
+        <p>{es.importScreen.baseNotLocated(locations.unlocatedBaseAddress)}</p>
+      )}
     </div>
   );
 }

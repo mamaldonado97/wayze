@@ -96,7 +96,7 @@ describe('long free stretches of a plan', () => {
     ]);
     expect(message).toContain('- 2026-12-13, de 13:55 a 18:00');
     expect(message).toContain('"formato": "wayze-correccion-v4"');
-    expect(message).toContain('lugares y dias');
+    expect(message).toContain('lugares, dias y avisos');
     expect(message).not.toContain(ARRIVAL_DATE);
   });
 });
