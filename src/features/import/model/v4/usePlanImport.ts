@@ -3,6 +3,7 @@ import type { PlaceSearch } from '../../../../domain/places';
 import { tripRequestSchema, type ParsedTripRequest, type PlanKey } from '../../../../schema';
 import { hideWarnings, type ImportValidationReport } from '../validationReport';
 import { extractJsonValue } from './extractJsonValue';
+import { buildIdleGapsMessage, findIdleGaps } from './idleGaps';
 import { buildPlanCorrectionMessage, resolvePastedPlanText } from './planCorrection';
 import { buildTripDocumentText } from './tripDocument';
 import { useMissingLocations } from './useMissingLocations';
@@ -41,6 +42,8 @@ export function usePlanImport(options: PlanImportOptions) {
   const { requestValue, savedAnswerText, onCompleteAnswer } = options;
   const [text, setText] = useState(savedAnswerText);
   const [appliedKeys, setAppliedKeys] = useState<readonly PlanKey[]>([]);
+  // The last answer that could be saved, in case what the AI sends to improve it is worse.
+  const [previousValidText, setPreviousValidText] = useState<string>();
   const deferredText = useDeferredValue(text);
   const request = useMemo(() => tripRequestSchema.safeParse(requestValue), [requestValue]);
   const report = useMemo(
@@ -53,6 +56,13 @@ export function usePlanImport(options: PlanImportOptions) {
   const validAnswer = useMemo(
     () => readValidAnswer({ request: request.data, report, text: deferredText }),
     [request, report, deferredText],
+  );
+  const idleGaps = useMemo(
+    () =>
+      validAnswer === undefined
+        ? []
+        : findIdleGaps(validAnswer.trip, validAnswer.request.dias_sin_actividades ?? []),
+    [validAnswer],
   );
   const { plan, ...locations } = useMissingLocations({
     placeSearch: options.placeSearch,
@@ -77,8 +87,16 @@ export function usePlanImport(options: PlanImportOptions) {
 
   /** Empties the box to paste the AI's correction; the saved answer is kept to apply it to. */
   function clearText() {
+    if (validAnswer !== undefined) {
+      setPreviousValidText(deferredText);
+    }
     setAppliedKeys([]);
     setText('');
+  }
+
+  function restorePreviousAnswer() {
+    setAppliedKeys([]);
+    setText(previousValidText ?? '');
   }
 
   return {
@@ -89,6 +107,12 @@ export function usePlanImport(options: PlanImportOptions) {
     hasSavedAnswer: savedAnswerText.trim() !== '',
     appliedKeys,
     clearText,
+    idleGaps,
+    idleGapsMessage: buildIdleGapsMessage(idleGaps),
+    /** Whether there is a valid answer to go back to, and none in the box. */
+    canRestorePreviousAnswer:
+      previousValidText !== undefined && text === deferredText && validAnswer === undefined,
+    restorePreviousAnswer,
     correctionMessage: report === undefined ? '' : buildPlanCorrectionMessage(report.issues),
     locations,
     /** The trip document to save, once the answer is valid. */

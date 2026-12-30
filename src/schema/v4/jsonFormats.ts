@@ -228,9 +228,21 @@ export function createJsonListFormat<Item>(
   };
 }
 
-export const jsonColumnNameListFormat = createJsonListFormat(columnNameListFormat, {
+/**
+ * The names in `campos_sin_verificar`. It never fails: the list only says what
+ * to double-check, so a name that cannot be a field's is left out instead of
+ * costing a round with the AI.
+ */
+export const jsonColumnNameListFormat: JsonFieldFormat<readonly string[]> = {
+  parse: (value) => {
+    const items: readonly unknown[] = Array.isArray(value) ? value : [value];
+    const names = items
+      .flatMap((item) => (toScalarText(item) ?? '').split(LIST_SEPARATOR))
+      .map(normalizeWord);
+    return succeed(names.filter((name) => columnNameListFormat.parse(name).ok));
+  },
   expectedDescription: es.jsonFormats.columnNameList,
-});
+};
 
 /**
  * `{"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"}`. The v3

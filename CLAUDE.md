@@ -66,6 +66,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - La lectura es tolerante (`jsonFormats.ts`): mayúsculas y acentos en las enumeraciones, `"si"` o `true`, coma decimal, campos omitidos… Lo que se puede arreglar sin preguntar a la IA no es un error.
 - Cada columna es `required`, `optional` o `unverifiable` (puede ir vacía solo si está en `campos_sin_verificar`).
 - Las coordenadas de un lugar o restaurante pueden faltar ([ADR 0025](docs/adr/0025-missing-locations.md)): `coordinates` es entonces `undefined`. Al pegar la respuesta, `useMissingLocations` las busca por la dirección; ante la duda, el sitio se queda sin posición y se dice.
+- Los ratos largos sin planes (`findIdleGaps`) no son una incidencia: se avisa al pegar la respuesta y se ofrece pedir más visitas a la IA, sin impedir guardar.
 - Las incidencias llevan `path` (la ruta en el JSON). Las reglas de negocio trabajan sobre el `Trip` del dominio y se localizan con el `RowPathIndex` de `deriveTrip`.
 - Los códigos de incidencia, su capa y su gravedad están en `ISSUE_CODE_DEFINITIONS` (`src/features/import/model/validationIssue.ts`). Un código nuevo necesita su fixture en `tests/fixtures/invalidV4Fixtures.ts` (si no, no compila) y su mensaje en `es.ts`.
 - Un viaje se guarda como documento JSON (`buildTripDocumentText`: formulario, plan y guía) y se lee con `parseStoredTrip`, que lo vuelve a validar y a calcular.

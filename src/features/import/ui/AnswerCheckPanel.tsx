@@ -15,6 +15,16 @@ export interface CorrectionGuidance {
   readonly placeholder: string;
 }
 
+/** Something worth asking the AI for although the answer can already be saved. */
+export interface AnswerImprovement {
+  readonly title: string;
+  readonly details: readonly string[];
+  readonly hint: string;
+  readonly actionLabel: string;
+  /** What to send to the AI. */
+  readonly message: string;
+}
+
 interface AnswerCheckPanelProps {
   readonly text: string;
   readonly onTextChange: (text: string) => void;
@@ -27,11 +37,35 @@ interface AnswerCheckPanelProps {
   readonly statusMessage: string | undefined;
   readonly report: ImportValidationReport | undefined;
   readonly correctionMessage: string;
+  readonly improvement?: AnswerImprovement | undefined;
   /** Shown above the checks, e.g. when a correction is pasted with no answer to apply it to. */
   readonly notice?: ReactNode;
   /** The button that saves the result, with its hint. */
   readonly saveAction: ReactNode;
   readonly onCancel: () => void;
+}
+
+/** The button that copies a message for the AI, and the message itself if copying fails. */
+function CopyMessageAction(props: {
+  readonly label: string;
+  readonly message: string;
+  readonly hasFailed: boolean;
+  readonly variant?: 'primary' | 'secondary';
+  readonly onCopy: () => void;
+}) {
+  return (
+    <div className={styles.correctionAction}>
+      <Button variant={props.variant} iconName="copy" isFullWidth onClick={props.onCopy}>
+        {props.label}
+      </Button>
+      {props.hasFailed && (
+        <div role="alert">
+          <p>{es.importScreen.copyFailed}</p>
+          <textarea className={styles.fallbackText} readOnly value={props.message} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -40,6 +74,7 @@ interface AnswerCheckPanelProps {
  * correction empties the box, which then asks for the AI's reply.
  */
 export function AnswerCheckPanel(props: AnswerCheckPanelProps) {
+  const { improvement } = props;
   const clipboard = useCopyToClipboard();
   const textareaId = useId();
   const hintId = useId();
@@ -49,9 +84,9 @@ export function AnswerCheckPanel(props: AnswerCheckPanelProps) {
   const hasErrors = props.report?.issues.some((issue) => issue.severity === 'error') === true;
   const canSave = props.report !== undefined && !hasErrors;
 
-  async function generateCorrection() {
+  async function requestCorrection(message: string) {
     // If copying fails, the answer stays: the message is shown to copy by hand.
-    if (await clipboard.copy(props.correctionMessage)) {
+    if (await clipboard.copy(message)) {
       setHasCopiedCorrection(true);
       props.onClear();
       textareaRef.current?.focus();
@@ -91,23 +126,32 @@ export function AnswerCheckPanel(props: AnswerCheckPanelProps) {
           <AnswerVerdict
             report={props.report}
             correctionAction={
-              <div className={styles.correctionAction}>
-                <Button iconName="copy" isFullWidth onClick={() => void generateCorrection()}>
-                  {es.importScreen.copyCorrection}
-                </Button>
-                {clipboard.status === 'failed' && (
-                  <div role="alert">
-                    <p>{es.importScreen.copyFailed}</p>
-                    <textarea
-                      className={styles.fallbackText}
-                      readOnly
-                      value={props.correctionMessage}
-                    />
-                  </div>
-                )}
-              </div>
+              <CopyMessageAction
+                label={es.importScreen.copyCorrection}
+                message={props.correctionMessage}
+                hasFailed={clipboard.status === 'failed'}
+                onCopy={() => void requestCorrection(props.correctionMessage)}
+              />
             }
           />
+          {improvement !== undefined && (
+            <section className={styles.notice}>
+              <h2 className={styles.improvementTitle}>{improvement.title}</h2>
+              <ul className={styles.improvementDetails}>
+                {improvement.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ul>
+              <p>{improvement.hint}</p>
+              <CopyMessageAction
+                variant="secondary"
+                label={improvement.actionLabel}
+                message={improvement.message}
+                hasFailed={clipboard.status === 'failed'}
+                onCopy={() => void requestCorrection(improvement.message)}
+              />
+            </section>
+          )}
           <ValidationReport report={props.report} />
         </>
       )}

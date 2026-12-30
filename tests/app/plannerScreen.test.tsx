@@ -231,6 +231,40 @@ describe('planning a new trip', () => {
     );
   });
 
+  it('offers to fill the long free stretches, and to go back to the plan as it was', async () => {
+    renderApp('/nuevo-viaje');
+    await reachAnswerStep();
+    await pasteAnswer(loadV4Plan());
+    await screen.findByText('Todo correcto: el viaje está listo.');
+    expect(screen.queryByText('Hay ratos largos sin planes')).not.toBeInTheDocument();
+
+    const quietPlan = loadV4Plan();
+    const saturday = (quietPlan.dias as JsonObject[])[1] ?? {};
+    saturday.paradas = (saturday.paradas as JsonObject[]).slice(0, 1);
+    await pasteAnswer(quietPlan);
+    expect(await screen.findByText('Hay ratos largos sin planes')).toBeInTheDocument();
+    expect(screen.getByText(/^sábado, 12 de diciembre: .* a 20:00$/)).toBeInTheDocument();
+    // It is only a suggestion: the trip can be saved as it is.
+    expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir más visitas a la IA' }));
+    expect(await screen.findByLabelText('Pega aquí la corrección')).toHaveValue('');
+    expect(writeText.mock.calls[0]?.[0]).toContain('- 2026-12-12, de ');
+
+    // What the AI sends is worse: the plan that could be saved is still at hand.
+    await pasteAnswer({ formato: 'wayze-correccion-v4', lugares: [] });
+    await screen.findByRole('button', { name: 'Generar prompt para corrección' });
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al plan anterior' }));
+    expect(await screen.findByText('Hay ratos largos sin planes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeEnabled();
+
+    await pasteAnswer({ formato: 'wayze-correccion-v4', dias: loadV4Plan().dias });
+    expect(await screen.findByText('Corrección aplicada: dias.')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Hay ratos largos sin planes')).not.toBeInTheDocument();
+    });
+  });
+
   it('applies a correction pasted below the answer instead of calling it broken JSON', async () => {
     renderApp('/nuevo-viaje');
     await reachAnswerStep();

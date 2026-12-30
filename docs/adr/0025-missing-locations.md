@@ -24,6 +24,8 @@ Con el mismo prompt, ChatGPT gratuito devolvió un plan aprovechable, pero dejó
 - **Un solape de hasta 10 min no se devuelve a la IA:** la visita empieza ese poco más tarde si no necesita reserva, no es un evento, sigue abierta y llega a tiempo (al atardecer, por ejemplo). Con reserva sigue siendo un error. Alargar los paseos ([ADR 0019](0019-walking-times.md)) no gasta ese margen.
 - **Una comida retrasada no salta a otro servicio:** puede acabar en el margen de cierre de la cocina, como ya admitía la validación, y espera 90 min como máximo a que abra. Si no cabe, el error está en la comida y no en la parada siguiente.
 - Los errores de horario dicen qué paradas chocan, a qué hora y qué puede hacer la IA.
+- **Un nombre raro en `campos_sin_verificar` se ignora.** La lista solo dice qué conviene confirmar: ChatGPT se inventó `horario_cocina_2027` y eso bloqueaba el viaje con 16 errores.
+- **Los ratos largos sin planes se dicen, pero no impiden guardar** (`idleGaps.ts`): 3 h o más entre las 10:00 y las 20:00 (4 h si el ritmo es relajado), sin contar traslados ni los días sin actividades del formulario. Un día tranquilo puede ser intencionado, así que no es una incidencia: se ofrece un mensaje para que la IA los complete, y el plan anterior se puede recuperar.
 
 ## Consecuencias
 

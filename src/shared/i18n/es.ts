@@ -394,14 +394,14 @@ export const es = {
     },
     generatePrompt: 'Preparar el prompt',
     promptIntro:
-      'En ChatGPT, Claude, Gemini… Usa un modelo con búsqueda web para que los horarios y precios estén al día.',
+      'El viaje depende mucho de la IA que uses. En nuestras pruebas, Claude de pago es la que mejor lo ha planificado. Gemini también sirve, aunque puede necesitar alguna corrección. ChatGPT gratis ha dejado planes a medias.',
     promptUse: {
       pasteTitle: 'Pégalo en tu asistente de IA',
       answerTitle: 'Trae aquí su respuesta',
       answerHint: 'Cuando termine, copia su respuesta entera y pégala en el siguiente paso.',
     },
     promptTips: [
-      'Pégalo tal cual, en una conversación nueva.',
+      'Pégalo tal cual, en una conversación nueva y con la búsqueda web activada, para que los horarios y precios estén al día.',
       'Si la respuesta se corta, escribe «continúa» y pega después todas las partes seguidas.',
       'No cierres la conversación: si hay errores, la app te dará un mensaje para pedir la corrección en ese mismo chat.',
     ],
@@ -476,6 +476,13 @@ export const es = {
       'Copia el mensaje de corrección, pégalo en el mismo chat de la IA y pega aquí lo que te conteste.',
     reviewNote:
       'La IA puede equivocarse. Antes de viajar, revisa el itinerario y confirma horarios, precios y reservas en las webs oficiales.',
+    idleGapsTitle: 'Hay ratos largos sin planes',
+    idleGap: (date: string, timeSpan: string) => `${date}: ${timeSpan}`,
+    idleGapsHint:
+      'Puedes guardar el viaje así, si los quieres libres, o pedirle a la IA que los complete.',
+    askForMoreVisits: 'Pedir más visitas a la IA',
+    previousAnswerKept: 'El plan anterior, que ya se podía guardar, sigue disponible.',
+    restorePreviousAnswer: 'Volver al plan anterior',
     severity: { error: 'Error', warning: 'Aviso' },
     received: 'Recibido',
     expected: 'Esperado',
@@ -1137,6 +1144,12 @@ export const es = {
       dayMeals: 'las paradas del día completas, con sus comidas y sus restaurantes',
       threeOptions: '3 ids de restaurante distintos',
       indoorPlace: 'un lugar con cubierto = si',
+    },
+    idleGapsRequest: {
+      intro: 'El plan es válido, pero deja estos ratos sin nada planificado:',
+      gap: (date: string, start: string, end: string) => `- ${date}, de ${start} a ${end}`,
+      closing: (correctionFormat: string) =>
+        `Complétalos con visitas que encajen con los datos del viaje y con las reglas del primer mensaje, abiertas a esa hora y cerca de las paradas de antes y después. Conserva las paradas, las comidas y los lugares que ya están, con sus ids, y ajusta los traslados. Responde con un único bloque \`\`\`json que contenga "formato": "${correctionFormat}" y únicamente las claves lugares y dias, cada una completa: lo que ya había y lo nuevo. No incluyas nada más.`,
     },
     planCorrectionRequest: {
       intro: (errorCount: number) =>

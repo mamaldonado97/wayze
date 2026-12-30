@@ -1,6 +1,11 @@
-import { es } from '../../../shared/i18n';
+import { es, formatLongDate, formatTimeSpan } from '../../../shared/i18n';
+import { Button } from '../../../shared/ui';
 import { usePlanImport, type PlanImportOptions } from '../model/v4/usePlanImport';
-import { AnswerCheckPanel, type CorrectionGuidance } from './AnswerCheckPanel';
+import {
+  AnswerCheckPanel,
+  type AnswerImprovement,
+  type CorrectionGuidance,
+} from './AnswerCheckPanel';
 import { SaveTripActions } from './SaveTripActions';
 import styles from './import.module.css';
 
@@ -25,6 +30,27 @@ function describeStatus(planImport: ReturnType<typeof usePlanImport>): string | 
   return planImport.appliedKeys.length > 0
     ? es.importScreen.correctionApplied(planImport.appliedKeys)
     : undefined;
+}
+
+/** The long free stretches of a trip that can be saved, and the way to have them filled. */
+function describeIdleGaps(
+  planImport: ReturnType<typeof usePlanImport>,
+): AnswerImprovement | undefined {
+  if (planImport.idleGaps.length === 0) {
+    return undefined;
+  }
+  return {
+    title: es.importScreen.idleGapsTitle,
+    details: planImport.idleGaps.map((gap) =>
+      es.importScreen.idleGap(
+        formatLongDate(gap.date),
+        formatTimeSpan(gap.startMinutes, gap.endMinutes),
+      ),
+    ),
+    hint: es.importScreen.idleGapsHint,
+    actionLabel: es.importScreen.askForMoreVisits,
+    message: planImport.idleGapsMessage,
+  };
 }
 
 /** What the app located by itself, and what will be missing from the map. */
@@ -66,9 +92,18 @@ export function PlanImportPanel({ onSaved, onCancel, ...options }: PlanImportPan
       statusMessage={describeStatus(planImport)}
       report={report}
       correctionMessage={planImport.correctionMessage}
+      improvement={describeIdleGaps(planImport)}
       notice={
         <>
           {correctionNotice}
+          {planImport.canRestorePreviousAnswer && (
+            <div className={styles.notice}>
+              <p>{es.importScreen.previousAnswerKept}</p>
+              <Button variant="ghost" onClick={planImport.restorePreviousAnswer}>
+                {es.importScreen.restorePreviousAnswer}
+              </Button>
+            </div>
+          )}
           <LocationsNotice locations={planImport.locations} />
         </>
       }

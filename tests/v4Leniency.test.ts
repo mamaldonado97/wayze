@@ -166,6 +166,14 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
     expect(report.trip?.itinerary[1]?.kind).toBe('accommodation');
   });
 
+  it('leaves out invented names from the unverified fields', () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).campos_sin_verificar = ['Descripción', 'horario_cocina_2027', null, {}];
+    const report = validate(plan);
+    expect(report.canCreateSheet).toBe(true);
+    expect(report.trip?.places[0]?.unverifiedFields).toEqual(['descripcion']);
+  });
+
   it('keeps opening a saved trip with a day without meals', () => {
     const plan = loadV4Plan();
     for (const day of plan.dias as JsonObject[]) {
