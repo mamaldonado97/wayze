@@ -1080,8 +1080,15 @@ export const es = {
       dayMissing: (date: string) => `Falta la fila del día ${date} en «dias».`,
       dayUnexpected: (date: string) =>
         `El día ${date} está repetido o fuera de las fechas del viaje.`,
-      timeChainingViolation: (earliestStartTime: string) =>
-        `La parada empieza antes de terminar la anterior más su traslado; como pronto a las ${earliestStartTime}.`,
+      timeChainingViolation: (overlap: {
+        readonly title: string;
+        readonly startTime: string;
+        readonly previousTitle: string;
+        readonly previousEndTime: string;
+        readonly transferMinutes: number;
+        readonly earliestStartTime: string;
+      }) =>
+        `${quote(overlap.title)} empieza a las ${overlap.startTime}, pero ${quote(overlap.previousTitle)} termina a las ${overlap.previousEndTime} y el traslado dura ${String(overlap.transferMinutes)} min: no se llega antes de las ${overlap.earliestStartTime}. Acorta o adelanta lo anterior, o retrasa esta parada y las siguientes.`,
       impossibleTransfer: (leg: {
         readonly from: string;
         readonly to: string;
@@ -1100,7 +1107,7 @@ export const es = {
       closedOnDate: (name: string, date: string) =>
         `${quote(name)} está cerrado el ${date} según su horario.`,
       outsideOpeningHours: (name: string, date: string, visitTimes: string) =>
-        `La visita a ${quote(name)} el ${date} (${visitTimes}) cae fuera de su horario.`,
+        `La visita a ${quote(name)} el ${date} (${visitTimes}) cae fuera de su horario. Adelanta o acorta las paradas anteriores, o elige otro sitio que esté abierto a esa hora.`,
       departureStopMissing: {
         flight: 'Falta la parada de tipo «salida» hacia el aeropuerto.',
         car: 'Falta la parada de tipo «salida» desde el alojamiento.',

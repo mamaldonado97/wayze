@@ -328,6 +328,11 @@ interface SunsetVisits {
   readonly sunsetByDate: ReadonlyMap<IsoDate, number>;
 }
 
+/** A lunch that has to wait longer than this for the kitchen is no longer lunch. */
+const MAXIMUM_MEAL_WAIT_MINUTES = 90;
+/** What a visit nobody has booked may start late, rather than asking the AI again. */
+const LATE_VISIT_TOLERANCE_MINUTES = 10;
+
 interface DayStopsContext {
   readonly travelMode: TravelMode;
   readonly day: ParsedPlanDay;
@@ -341,6 +346,8 @@ interface DayStopsContext {
   readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
   readonly sunsetVisits: SunsetVisits;
+  /** Places with neither a booking nor a start time of their own. */
+  readonly unbookedPlaceIds: ReadonlySet<string>;
 }
 
 /** Opening hours of what each stop visits; places seen only from outside are left out. */
@@ -452,6 +459,13 @@ function buildTransfer(
   };
 }
 
+function canStartLate(stop: ParsedPlanStop, context: DayStopsContext): boolean {
+  return (
+    stop.tipo === 'accommodation' ||
+    (stop.tipo === 'activity' && context.unbookedPlaceIds.has(stop.ref_id))
+  );
+}
+
 function buildStopTimings(
   transfers: readonly Transfer[],
   context: DayStopsContext,
@@ -463,6 +477,9 @@ function buildStopTimings(
     openingIntervals: getOpeningIntervals(stop, context),
     isFixedTimeFlexible: stop.tipo === 'meal',
     closingMarginMinutes: stop.tipo === 'meal' ? MEAL_CLOSING_MARGIN_MINUTES : 0,
+    // Trips saved before this limit may count on a longer wait.
+    maximumWaitMinutes: context.keepsWrittenTimes ? undefined : MAXIMUM_MEAL_WAIT_MINUTES,
+    lateToleranceMinutes: canStartLate(stop, context) ? LATE_VISIT_TOLERANCE_MINUTES : 0,
     latestStartTime: getLatestStartTime(stop, context),
   }));
 }
@@ -626,6 +643,7 @@ function buildItinerary(params: {
   readonly isBaseApproximate: boolean;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
   readonly sunsetVisits: SunsetVisits;
+  readonly unbookedPlaceIds: ReadonlySet<string>;
 }): Result<{ stops: ItineraryStop[]; paths: JsonPath[] }, DayStartTimeMissing[]> {
   const { request, keepsWrittenTimes = false } = params.input;
   const tripDates = listIsoDatesBetween(request.fecha_inicio, request.fecha_fin);
@@ -646,6 +664,7 @@ function buildItinerary(params: {
       isBaseApproximate: params.isBaseApproximate,
       openingHoursById: params.openingHoursById,
       sunsetVisits: params.sunsetVisits,
+      unbookedPlaceIds: params.unbookedPlaceIds,
     });
     if (!dayStops.ok) {
       failures.push(dayStops.error);
@@ -753,6 +772,14 @@ function buildRowPaths(params: {
   ]);
 }
 
+function listUnbookedPlaceIds(places: readonly Place[]): ReadonlySet<string> {
+  return new Set(
+    places
+      .filter((place) => place.requiresReservation === false && place.category !== 'event')
+      .map((place) => place.id),
+  );
+}
+
 function buildSunsetVisits(places: readonly Place[], days: readonly TripDay[]): SunsetVisits {
   return {
     placeIds: new Set(
@@ -794,6 +821,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
     isBaseApproximate: accommodation.isApproximate,
     openingHoursById: buildOpeningHoursIndex({ places, restaurants }),
     sunsetVisits: buildSunsetVisits(places, days),
+    unbookedPlaceIds: listUnbookedPlaceIds(places),
   });
   if (!itinerary.ok) {
     return itinerary;

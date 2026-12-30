@@ -5,9 +5,16 @@ import type { RowedTimelineEntry } from './itineraryTimeline';
 
 const { messages, expected } = es.importValidation;
 
-function checkChaining(entry: RowedTimelineEntry): ValidationIssue[] {
+function checkChaining(
+  entry: RowedTimelineEntry,
+  previous: RowedTimelineEntry | undefined,
+): ValidationIssue[] {
   const earliestStart = entry.earliestStartMinutes;
-  if (earliestStart === undefined || entry.startMinutes >= earliestStart) {
+  if (
+    previous === undefined ||
+    earliestStart === undefined ||
+    entry.startMinutes >= earliestStart
+  ) {
     return [];
   }
   const earliestText = formatTimeOfDay(earliestStart);
@@ -19,7 +26,14 @@ function checkChaining(entry: RowedTimelineEntry): ValidationIssue[] {
       column: 'hora_inicio',
       receivedValue: formatTimeOfDay(entry.stop.startTime),
       expectedDescription: expected.earliestTime(earliestText),
-      message: messages.timeChainingViolation(earliestText),
+      message: messages.timeChainingViolation({
+        title: entry.stop.stop.title,
+        startTime: formatTimeOfDay(entry.stop.startTime),
+        previousTitle: previous.stop.stop.title,
+        previousEndTime: formatTimeOfDay(previous.endMinutes),
+        transferMinutes: previous.stop.transferMinutes,
+        earliestStartTime: earliestText,
+      }),
     }),
   ];
 }
@@ -28,5 +42,7 @@ function checkChaining(entry: RowedTimelineEntry): ValidationIssue[] {
 export function validateItineraryTimes(
   timelines: readonly (readonly RowedTimelineEntry[])[],
 ): ValidationIssue[] {
-  return timelines.flat().flatMap(checkChaining);
+  return timelines.flatMap((timeline) =>
+    timeline.flatMap((entry, index) => checkChaining(entry, timeline[index - 1])),
+  );
 }

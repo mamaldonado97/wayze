@@ -21,6 +21,10 @@ Con el mismo prompt, ChatGPT gratuito devolvió un plan aprovechable, pero dejó
 - **Un plan a medias no se da por bueno:** en una respuesta recién pegada, un día con visitas y ninguna comida es un error (`DAY_WITHOUT_MEALS`) si el viajero está allí toda la franja de la comida o de la cena. La corrección pide también los restaurantes. No se comprueba en los viajes guardados: ninguno debe dejar de abrirse.
 - Una `actividad` en el `ALOJAMIENTO` se lee como `alojamiento`, sin preguntar a la IA.
 
+- **Un solape de hasta 10 min no se devuelve a la IA:** la visita empieza ese poco más tarde si no necesita reserva, no es un evento, sigue abierta y llega a tiempo (al atardecer, por ejemplo). Con reserva sigue siendo un error. Alargar los paseos ([ADR 0019](0019-walking-times.md)) no gasta ese margen.
+- **Una comida retrasada no salta a otro servicio:** puede acabar en el margen de cierre de la cocina, como ya admitía la validación, y espera 90 min como máximo a que abra. Si no cabe, el error está en la comida y no en la parada siguiente.
+- Los errores de horario dicen qué paradas chocan, a qué hora y qué puede hacer la IA.
+
 ## Consecuencias
 
 - Las direcciones de los sitios sin situar se envían a los servidores de komoot.

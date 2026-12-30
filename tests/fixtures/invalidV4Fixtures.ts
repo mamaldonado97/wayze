@@ -238,8 +238,8 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
     expectedPath: ['dias', 3, 'fecha'],
   },
   TIME_CHAINING_VIOLATION: {
-    description: 'a stop fixed before the previous one plus its walk',
-    build: changePlan([...GRACA_STOP, 'hora_inicio'], '10:10'),
+    description: 'a stop fixed well before the previous one plus its walk',
+    build: changePlan([...GRACA_STOP, 'hora_inicio'], '09:50'),
     expectedPath: [...GRACA_STOP, 'hora_inicio'],
   },
   IMPOSSIBLE_TRANSFER: {

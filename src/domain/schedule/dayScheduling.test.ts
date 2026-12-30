@@ -94,4 +94,42 @@ describe('scheduleDayStops', () => {
     ]);
     expect(result).toEqual({ ok: true, value: [540, 610] });
   });
+
+  it('lets a meal end within the closing margin instead of leaving it for dinner', () => {
+    const kitchen = [
+      { startMinutes: 720, endMinutes: 900 },
+      { startMinutes: 1140, endMinutes: 1320 },
+    ];
+    const lunch = {
+      fixedStartTime: 810,
+      durationMinutes: 75,
+      isFixedTimeFlexible: true,
+      openingIntervals: kitchen,
+      closingMarginMinutes: 15,
+      maximumWaitMinutes: 90,
+    };
+    const after = (previousEnd: number) =>
+      scheduleDayStops([
+        stop({ fixedStartTime: previousEnd - 60, durationMinutes: 60, transferMinutes: 0 }),
+        stop(lunch),
+      ]);
+    expect(after(830)).toEqual({ ok: true, value: [770, 830] });
+    // Too late for lunch: it stays there, to be reported, instead of waiting until 19:00.
+    expect(after(860)).toEqual({ ok: true, value: [800, 860] });
+  });
+
+  it('starts a stop a little late only within its tolerance, open and in time', () => {
+    const overlapped = (timing: Partial<PlannedStopTiming>) =>
+      scheduleDayStops([
+        stop({ fixedStartTime: 540, durationMinutes: 60, transferMinutes: 5 }),
+        stop({ fixedStartTime: 600, durationMinutes: 30, lateToleranceMinutes: 10, ...timing }),
+      ]);
+    const starts = (second: number) => ({ ok: true, value: [540, second] });
+    expect(overlapped({})).toEqual(starts(605));
+    expect(overlapped({ lateToleranceMinutes: 4 })).toEqual(starts(600));
+    expect(overlapped({ latestStartTime: 602 })).toEqual(starts(600));
+    expect(overlapped({ openingIntervals: [{ startMinutes: 540, endMinutes: 630 }] })).toEqual(
+      starts(600),
+    );
+  });
 });

@@ -128,6 +128,23 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
     expect(lunchStop?.startTime).toBe(13 * 60);
   });
 
+  it('starts a visit nobody has booked a few minutes late, but never a booked one', () => {
+    const plan = loadV4Plan();
+    const saturday = (plan.dias as JsonObject[])[1] ?? {};
+    const stop = (saturday.paradas as JsonObject[])[2] ?? {};
+    stop.hora_inicio = '10:10';
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    const [late] =
+      report.trip?.itinerary.filter((candidate) => candidate.refId === stop.ref_id) ?? [];
+    expect(late?.startTime).toBeGreaterThan(10 * 60 + 10);
+    expect(late?.startTime).toBeLessThanOrEqual(10 * 60 + 20);
+
+    const place = (plan.lugares as JsonObject[]).find((item) => item.id === stop.ref_id);
+    Object.assign(place ?? {}, { requiere_reserva: true });
+    expect(validate(plan).issues.map((issue) => issue.code)).toEqual(['TIME_CHAINING_VIOLATION']);
+  });
+
   it('takes a visit to the accommodation as being at the accommodation', () => {
     const plan = loadV4Plan();
     const friday = (plan.dias as JsonObject[])[0] ?? {};
