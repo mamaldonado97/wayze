@@ -23,6 +23,44 @@ function createRepository(options: { database?: EasyTravelDatabase } = {}) {
   });
 }
 
+describe('tickets on this device', () => {
+  const ticket = {
+    ticketId: 'ticket-1',
+    reservationId: 'L11',
+    name: 'jeronimos.pdf',
+    sizeBytes: 8,
+    addedAt: '2026-11-29T10:00:00.000Z',
+  };
+  const content = new TextEncoder().encode('%PDF-1.7');
+
+  it('keeps each file with its trip until it is removed', async () => {
+    const { tickets } = createRepository();
+    await tickets.addTicket({ tripId: 'trip-1', ticket, content });
+    expect(await tickets.listTickets('trip-1')).toEqual([ticket]);
+    expect(await tickets.listTickets('trip-2')).toEqual([]);
+    const reference = { tripId: 'trip-1', ticketId: 'ticket-1' };
+    expect([...((await tickets.readTicketContent(reference)) ?? [])]).toEqual([...content]);
+
+    await tickets.removeTicket(reference);
+    expect(await tickets.listTickets('trip-1')).toEqual([]);
+    expect(await tickets.readTicketContent(reference)).toBeUndefined();
+  });
+
+  it('deletes them with the trip, files included, and leaves other trips alone', async () => {
+    const database = createTestDatabase();
+    const repository = createRepository({ database });
+    await repository.saveTrip(lisbonText);
+    await repository.tickets.addTicket({ tripId: 'trip-1', ticket, content });
+    const other = { ...ticket, ticketId: 'ticket-2' };
+    await repository.tickets.addTicket({ tripId: 'trip-2', ticket: other, content });
+
+    await repository.deleteTrip('trip-1');
+    expect(await repository.tickets.listTickets('trip-1')).toEqual([]);
+    expect(await repository.tickets.listTickets('trip-2')).toEqual([other]);
+    expect(await database.ticketContents.count()).toBe(1);
+  });
+});
+
 describe('trip repository on this device', () => {
   it('saves a valid trip and reads it back validated', async () => {
     const repository = createRepository();

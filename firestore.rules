@@ -5,6 +5,7 @@ rules_version = '2';
 // trips/{tripId}                       a trip: owner, the validated prompt output, shared choices
 //                                      (meals, bookings, day changes)
 // trips/{tripId}/members/{email}       a person the trip is shared with, keyed by lowercase email
+// trips/{tripId}/tickets/{ticketId}    a PDF ticket of a reservation; its file, in chunks/{index}
 // trips/{tripId}/userState/{userId}    one person's private state (visited stops)
 // invites/{code}                       a share link: knowing the code lets a signed-in user join
 //
@@ -54,6 +55,27 @@ service cloud.firestore {
 
     function changesOnly(allowedKeys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys);
+    }
+
+    function canEdit(tripId) {
+      return isOwner(tripId) || isWriter(tripId);
+    }
+
+    // At most 5 MB, in chunks of 900 000 bytes (src/infrastructure/firebase/cloudTicketStore.ts).
+    function isValidTicket(data) {
+      return data.keys().hasAll(['reservationId', 'name', 'sizeBytes', 'chunkCount', 'addedAt'])
+        && data.keys().hasOnly(['reservationId', 'name', 'sizeBytes', 'chunkCount', 'addedAt'])
+        && data.reservationId is string && data.reservationId.size() <= 2000
+        && data.name is string && data.name.size() <= 200
+        && data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 5242880
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 6
+        && data.addedAt is string && data.addedAt.size() <= 40;
+    }
+
+    function isValidTicketChunk(index, data) {
+      return index.matches('^[0-5]$')
+        && data.keys().hasOnly(['content'])
+        && data.content is bytes && data.content.size() <= 900000;
     }
 
     function isValidTrip(data) {
@@ -111,6 +133,19 @@ service cloud.firestore {
 
         // The owner removes people; anyone can leave a trip shared with them.
         allow delete: if isOwner(tripId) || email == myEmail();
+      }
+
+      // Shared like the bookings: everyone on the trip opens them, writers add and remove them.
+      match /tickets/{ticketId} {
+        allow read: if canRead(tripId);
+        allow create, update: if canEdit(tripId) && isValidTicket(request.resource.data);
+        allow delete: if canEdit(tripId);
+
+        match /chunks/{index} {
+          allow read: if canRead(tripId);
+          allow create, update: if canEdit(tripId) && isValidTicketChunk(index, request.resource.data);
+          allow delete: if canEdit(tripId);
+        }
       }
 
       // Private to each person: nobody else, not even the owner, can read it.

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import type { StoredTrip, TripList, TripRepository } from '../../../domain/trip';
+import type { StoredTrip, TicketWithContent, TripList, TripRepository } from '../../../domain/trip';
 import { REPORTS_SAVE_FAILURE, TRIP_CHANGE_MUTATION_KEY, tripQueryKeys } from './tripQueries';
 import { useDeviceTripRepository, useTripRepository } from './TripRepositoryContext';
 
@@ -27,8 +27,22 @@ export function useTripLiveUpdates(tripId: string): void {
   );
 }
 
+/** The tickets of a trip with their files; `undefined` if one cannot be read. */
+async function readTickets(repository: TripRepository, tripId: string) {
+  const tickets: TicketWithContent[] = [];
+  for (const ticket of await repository.tickets.listTickets(tripId)) {
+    const { ticketId } = ticket;
+    const content = await repository.tickets.readTicketContent({ tripId, ticketId });
+    if (content === undefined) {
+      return undefined;
+    }
+    tickets.push({ ticket, content });
+  }
+  return tickets;
+}
+
 /**
- * Moves one device trip, with everything chosen on it, into the account. The
+ * Moves one device trip, with everything chosen on it and its tickets, into the account. The
  * device's copy is only deleted once the server has accepted the trip.
  */
 async function uploadDeviceTrip(params: {
@@ -37,7 +51,11 @@ async function uploadDeviceTrip(params: {
   readonly device: TripRepository;
 }): Promise<boolean> {
   const { storedTrip, account, device } = params;
-  const uploaded = await account.uploadTrip?.(storedTrip);
+  const tickets = await readTickets(device, storedTrip.tripId);
+  if (tickets === undefined) {
+    return false;
+  }
+  const uploaded = await account.uploadTrip?.(storedTrip, tickets);
   if (uploaded?.ok !== true) {
     return false;
   }

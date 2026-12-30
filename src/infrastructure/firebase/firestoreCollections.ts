@@ -4,6 +4,9 @@ import { z } from 'zod';
 export const TRIPS = 'trips';
 export const MEMBERS = 'members';
 export const USER_STATE = 'userState';
+/** The PDF tickets of a trip, and the pieces of each file (ADR 0024). */
+export const TICKETS = 'tickets';
+export const TICKET_CHUNKS = 'chunks';
 export const INVITES = 'invites';
 
 const shareRoleSchema = z.enum(['reader', 'writer']);

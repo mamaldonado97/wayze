@@ -3,6 +3,7 @@ import type { DayChange, DayChangesByDate } from '../replanning';
 import type { IsoDate } from '../schedule';
 import type { MealSelections } from './itineraryQueries';
 import type { Booking, Bookings } from './reservations';
+import type { TicketStore, TicketWithContent } from './tickets';
 import type { Trip } from './trip';
 import type { StopVisitTimes } from './visitedStops';
 
@@ -119,6 +120,8 @@ export interface DayChangesReset {
  * answer from this device straight away, also offline.
  */
 export interface TripRepository {
+  /** The PDF tickets of the trips' reservations. */
+  readonly tickets: TicketStore;
   listTrips(): Promise<TripList>;
   getTrip(tripId: string): Promise<StoredTrip | undefined>;
   /** Saves a validated prompt output as a new trip. */
@@ -142,11 +145,14 @@ export interface TripRepository {
   removeDayChange(removal: DayChangeRemoval): Promise<void>;
   clearDayChanges(reset: DayChangesReset): Promise<void>;
   /**
-   * Copies a trip of this device, with everything chosen on it, and answers
+   * Copies a trip of this device, with everything chosen on it and its tickets, and answers
    * only once the server has accepted it: the device's copy may then be
    * deleted. Trying again does not create a second copy. Only for accounts.
    */
-  uploadTrip?(storedTrip: StoredTrip): Promise<Result<void, UploadTripFailure>>;
+  uploadTrip?(
+    storedTrip: StoredTrip,
+    tickets: readonly TicketWithContent[],
+  ): Promise<Result<void, UploadTripFailure>>;
   /**
    * Calls `onChange` whenever the trip changes elsewhere (another device, a
    * member of the trip), with `undefined` if it stops being available.

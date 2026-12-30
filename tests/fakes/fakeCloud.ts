@@ -12,6 +12,9 @@ import {
   type StoredBooking,
   type ShareLink,
   type ShareRole,
+  sortTickets,
+  type TicketStore,
+  type TicketWithContent,
   type StopVisitTimes,
   type StoredTrip,
   type Trip,
@@ -48,6 +51,8 @@ const FIXED_TIMESTAMP = '2026-11-29T10:00:00.000Z';
  */
 export class FakeCloud {
   readonly trips = new Map<string, CloudTrip>();
+  /** The tickets by trip, as the `tickets` subcollection. */
+  readonly tickets = new Map<string, readonly TicketWithContent[]>();
   readonly invites = new Map<string, ShareLink & { readonly createdBy: string }>();
   /** Sharing waits for the server, so it fails while this is set. */
   isOffline = false;
@@ -72,6 +77,11 @@ export class FakeCloud {
 
   addTrip(tripId: string, trip: CloudTrip): void {
     this.trips.set(tripId, trip);
+    this.notify(tripId);
+  }
+
+  setTickets(tripId: string, tickets: readonly TicketWithContent[]): void {
+    this.tickets.set(tripId, tickets);
     this.notify(tripId);
   }
 
@@ -175,7 +185,45 @@ function createFakeCloudRepository(params: {
     };
   }
 
+  function isEditor(tripId: string): boolean {
+    const trip = cloud.trips.get(tripId);
+    const role = trip === undefined ? undefined : roleOf(trip);
+    return role === 'owner' || role === 'writer';
+  }
+
+  function listTickets(tripId: string) {
+    return sortTickets((cloud.tickets.get(tripId) ?? []).map(({ ticket }) => ticket));
+  }
+
+  const tickets: TicketStore = {
+    listTickets: (tripId) => Promise.resolve(listTickets(tripId)),
+    readTicketContent: ({ tripId, ticketId }) =>
+      Promise.resolve(
+        cloud.tickets.get(tripId)?.find(({ ticket }) => ticket.ticketId === ticketId)?.content,
+      ),
+    addTicket: ({ tripId, ticket, content }) => {
+      if (isEditor(tripId)) {
+        cloud.setTickets(tripId, [...(cloud.tickets.get(tripId) ?? []), { ticket, content }]);
+      }
+      return Promise.resolve();
+    },
+    removeTicket: ({ tripId, ticketId }) => {
+      if (isEditor(tripId)) {
+        const kept = (cloud.tickets.get(tripId) ?? []).filter(
+          ({ ticket }) => ticket.ticketId !== ticketId,
+        );
+        cloud.setTickets(tripId, kept);
+      }
+      return Promise.resolve();
+    },
+    subscribeToTickets: (tripId, onChange) =>
+      cloud.listen(tripId, () => {
+        onChange(listTickets(tripId));
+      }),
+  };
+
   return {
+    tickets,
     listTrips: () => Promise.resolve(listTrips()),
     getTrip: (tripId) => Promise.resolve(read(tripId)),
     saveTrip: (sourceText) => {
@@ -187,7 +235,7 @@ function createFakeCloudRepository(params: {
       const storedTrip = read(tripId);
       return Promise.resolve(storedTrip === undefined ? fail('invalidTrip') : succeed(storedTrip));
     },
-    uploadTrip: (storedTrip) => {
+    uploadTrip: (storedTrip, uploadedTickets) => {
       if (cloud.isOffline || cloud.isRefusingWrites) {
         return Promise.resolve(fail(cloud.isOffline ? 'offline' : 'rejected'));
       }
@@ -209,6 +257,7 @@ function createFakeCloudRepository(params: {
         visitedStopIds: new Map([[user.uid, [...storedTrip.visitedStopIds]]]),
         visitTimes: new Map([[user.uid, storedTrip.visitTimes]]),
       });
+      cloud.setTickets(storedTrip.tripId, uploadedTickets);
       return Promise.resolve(succeed(undefined));
     },
     replaceTripSource: ({ tripId, sourceText }) => {

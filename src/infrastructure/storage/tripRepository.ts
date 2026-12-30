@@ -17,6 +17,7 @@ import {
 import { readSavedDestination, readStoredDayChanges } from '../../schema';
 import { fail, succeed } from '../../shared/lib';
 import { storedTripRecordSchema, type EasyTravelDatabase, type StoredTripRecord } from './database';
+import { createTicketStore } from './ticketStore';
 
 export interface TripRepositoryDependencies {
   readonly database: EasyTravelDatabase;
@@ -100,6 +101,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
   }
 
   return {
+    tickets: createTicketStore(database),
     listTrips: async () => {
       const rows = await database.trips.toArray();
       return {
@@ -146,8 +148,13 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
       const storedTrip = toStoredTrip(record);
       return storedTrip === undefined ? fail('invalidTrip') : succeed(storedTrip);
     },
-    deleteTrip: async (tripId) => {
-      await database.trips.delete(tripId);
+    deleteTrip: (tripId) => {
+      const { trips, tickets, ticketContents } = database;
+      return database.transaction('rw', [trips, tickets, ticketContents], async () => {
+        await trips.delete(tripId);
+        await tickets.where({ tripId }).delete();
+        await ticketContents.where({ tripId }).delete();
+      });
     },
     selectMealOption: ({ tripId, stopId, restaurantId }) =>
       changeRecord(tripId, (record) => ({

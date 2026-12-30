@@ -21,6 +21,12 @@ export {
   useIsSavingToAccount,
   useTripRepository,
 } from './model/TripRepositoryContext';
+export {
+  useAddTicket,
+  useRemoveTicket,
+  useTicketContent,
+  useTripTickets,
+} from './model/ticketQueries';
 export { useDeviceTripUpload, useTripLiveUpdates } from './model/accountTripQueries';
 export { useCurrentTrip, type CurrentTrip, type TripOutletContext } from './model/useCurrentTrip';
 export { TripLayout } from './ui/TripLayout';

@@ -6,6 +6,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  Bytes,
   collection,
   collectionGroup,
   deleteDoc,
@@ -367,6 +368,54 @@ describe('sharing by link', () => {
   it('lets only the owner delete the link', async () => {
     await assertFails(deleteDoc(doc(databaseFor(luis), 'invites', INVITE_CODE)));
     await assertSucceeds(deleteDoc(doc(databaseFor(ana), 'invites', INVITE_CODE)));
+  });
+});
+
+describe('tickets', () => {
+  const ticket = {
+    reservationId: 'L11',
+    name: 'entrada.pdf',
+    sizeBytes: 10,
+    chunkCount: 1,
+    addedAt: '2026-11-29T10:00:00Z',
+  };
+  const chunk = { content: Bytes.fromUint8Array(new Uint8Array(10)) };
+  const ticketOf = (user: TestUser) =>
+    doc(databaseFor(user), 'trips', TRIP_ID, 'tickets', 'ticket-1');
+  const chunkOf = (user: TestUser, index = '0') => doc(ticketOf(user), 'chunks', index);
+
+  it('are added and removed by the owner and writers, and only read by readers', async () => {
+    await assertSucceeds(setDoc(ticketOf(ana), ticket));
+    await assertSucceeds(setDoc(chunkOf(luis), chunk));
+    await assertSucceeds(getDoc(ticketOf(marta)));
+    await assertSucceeds(getDoc(chunkOf(marta)));
+    await assertFails(setDoc(ticketOf(marta), ticket));
+    await assertFails(setDoc(chunkOf(marta), chunk));
+    await assertFails(deleteDoc(ticketOf(marta)));
+    await assertFails(deleteDoc(chunkOf(marta)));
+    await assertSucceeds(deleteDoc(chunkOf(luis)));
+    await assertSucceeds(deleteDoc(ticketOf(luis)));
+  });
+
+  it('are hidden from anyone who is not on the trip', async () => {
+    await assertSucceeds(setDoc(ticketOf(ana), ticket));
+    await assertSucceeds(setDoc(chunkOf(ana), chunk));
+    await assertFails(getDoc(ticketOf(pablo)));
+    await assertFails(getDoc(chunkOf(pablo)));
+    await assertFails(getDocs(collection(databaseFor(pablo), 'trips', TRIP_ID, 'tickets')));
+    await assertFails(getDocs(collectionGroup(databaseFor(ana), 'chunks')));
+    await assertFails(setDoc(ticketOf(pablo), ticket));
+    await assertFails(getDoc(doc(anonymousDatabase(), 'trips', TRIP_ID, 'tickets', 'ticket-1')));
+  });
+
+  it('cannot be too large nor hold anything else', async () => {
+    await assertFails(setDoc(ticketOf(ana), { ...ticket, sizeBytes: 6_000_000 }));
+    await assertFails(setDoc(ticketOf(ana), { ...ticket, extra: true }));
+    await assertFails(setDoc(chunkOf(ana, '6'), chunk));
+    await assertFails(setDoc(chunkOf(ana), { content: 'text' }));
+    await assertFails(
+      setDoc(chunkOf(ana), { content: Bytes.fromUint8Array(new Uint8Array(900_001)) }),
+    );
   });
 });
 

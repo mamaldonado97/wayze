@@ -14,6 +14,9 @@ import { createCloudTripSharing } from './cloudTripSharing';
 
 // Long enough to send what is queued on a normal connection, short enough to wait for.
 const UNSENT_CHANGES_WAIT_MILLISECONDS = 4000;
+// Beyond it Firestore drops what was used longest ago. Its default (40 MB) could drop a
+// ticket that has to open without a connection.
+const DEVICE_COPY_BYTES = 200 * 1024 * 1024;
 
 /** The store, with what signing out needs from it. */
 export interface ErasableAccountTripStore extends AccountTripStore {
@@ -30,7 +33,10 @@ function createFirestoreHolder(app: FirebaseApp) {
   return {
     get: (): Firestore => {
       firestore ??= initializeFirestore(app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+          cacheSizeBytes: DEVICE_COPY_BYTES,
+        }),
       });
       return firestore;
     },

@@ -28,6 +28,7 @@ import {
   type DayChangeRemoval,
   type ShareRole,
   type StoredTrip,
+  type TicketWithContent,
   type Trip,
   type TripList,
   type TripRepository,
@@ -37,6 +38,12 @@ import {
 import { readStoredDayChanges, toStoredDayChange } from '../../schema';
 import { fail, succeed, type Result } from '../../shared/lib';
 import type { AccountUser } from './accountSession';
+import {
+  commitTicket,
+  createCloudTicketStore,
+  getTicketReference,
+  listTicketDocumentsOfTrip,
+} from './cloudTicketStore';
 import { INVITES, MEMBERS, memberDocumentSchema, TRIPS, USER_STATE } from './firestoreCollections';
 
 /** A trip document, as firestore.rules allows it to be written. */
@@ -220,12 +227,12 @@ export function createCloudTripRepository(
   }
 
   /**
-   * Members and share links go in the same batch as the trip: the rules check
+   * Members, share links and tickets go in the same batch as the trip: the rules check
    * ownership against the trip, which is gone afterwards. Other people's
    * private state cannot be deleted by the owner and is left behind, unreachable.
    */
   async function deleteOwnedTrip(tripId: string): Promise<void> {
-    const [members, links] = await Promise.all([
+    const [members, links, ticketDocuments] = await Promise.all([
       getDocs(collection(firestore, TRIPS, tripId, MEMBERS)),
       getDocs(
         query(
@@ -234,9 +241,11 @@ export function createCloudTripRepository(
           where('tripId', '==', tripId),
         ),
       ),
+      listTicketDocumentsOfTrip(firestore, tripId),
     ]);
     const batch = writeBatch(firestore);
     [...members.docs, ...links.docs].forEach((snapshot) => batch.delete(snapshot.ref));
+    ticketDocuments.forEach((reference) => batch.delete(reference));
     batch.delete(userStateReference(tripId));
     batch.delete(tripReference(tripId));
     await batch.commit();
@@ -361,9 +370,12 @@ export function createCloudTripRepository(
    * The trip keeps its device id, so trying again after a lost connection
    * finds the first attempt instead of making a second copy. What the server
    * already has is left alone: it may have been changed there since. The
-   * visits go afterwards, because the rules check them against the trip.
+   * visits and tickets go afterwards, because the rules check them against the trip.
    */
-  async function uploadTrip(storedTrip: StoredTrip): Promise<Result<void, UploadTripFailure>> {
+  async function uploadTrip(
+    storedTrip: StoredTrip,
+    tickets: readonly TicketWithContent[],
+  ): Promise<Result<void, UploadTripFailure>> {
     if (!isOnline()) {
       return fail('offline');
     }
@@ -387,11 +399,19 @@ export function createCloudTripRepository(
           await setDoc(reference, data);
         }
       }
+      for (const { ticket, content } of tickets) {
+        const { ticketId } = ticket;
+        if (!(await isOnServer(getTicketReference({ firestore, tripId, ticketId })))) {
+          await commitTicket(firestore, { tripId, ticket, content });
+        }
+      }
     };
-    return waitForServer(uploadAll(), uploadTimeoutMilliseconds);
+    // Each file gets as long as the trip itself.
+    return waitForServer(uploadAll(), uploadTimeoutMilliseconds * (1 + tickets.length));
   }
 
   return {
+    tickets: createCloudTicketStore({ firestore, onWriteError: reportWriteError }),
     listTrips,
     getTrip: readTrip,
     uploadTrip,

@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
+  collection,
+  collectionGroup,
   disableNetwork,
   doc,
+  getDocs,
   setDoc,
   updateDoc,
   waitForPendingWrites,
@@ -10,7 +13,7 @@ import {
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { IsoDate } from '../../src/domain/schedule';
-import type { StoredTrip, TripRepository } from '../../src/domain/trip';
+import { MAXIMUM_TICKET_BYTES, type StoredTrip, type TripRepository } from '../../src/domain/trip';
 import { buildTripDocumentText, parseStoredTrip } from '../../src/features/import';
 import { createCloudTripRepository, type AccountUser } from '../../src/infrastructure/firebase';
 import { lisbonText } from '../fixtures/lisbonTrip';
@@ -291,6 +294,80 @@ describe('the account trip repository against firestore.rules', () => {
     expect(owner.errors).toEqual([]);
   });
 
+  describe('tickets', () => {
+    // Large enough to need several documents.
+    const content = Uint8Array.from({ length: 2_000_000 }, (_, index) => index % 251);
+    const ticket = {
+      ticketId: 'ticket-1',
+      reservationId: 'L11',
+      name: 'jeronimos.pdf',
+      sizeBytes: content.byteLength,
+      addedAt: NOW.toISOString(),
+    };
+
+    async function countTicketDocuments(tripId: string): Promise<number> {
+      let count = 0;
+      await testEnvironment.withSecurityRulesDisabled(async (context) => {
+        const firestore = context.firestore() as unknown as Firestore;
+        const tickets = await getDocs(collection(firestore, 'trips', tripId, 'tickets'));
+        const chunks = await getDocs(collectionGroup(firestore, 'chunks'));
+        count = tickets.size + chunks.size;
+      });
+      return count;
+    }
+
+    it('reach everyone on the trip whole, and leave nothing behind when removed', async () => {
+      const owner = await saveAnasTrip();
+      const { tripId } = owner;
+      await shareWith(tripId, luis, 'writer');
+      await owner.repository.tickets.addTicket({ tripId, ticket, content });
+      await waitForPendingWrites(owner.firestore);
+
+      const writer = repositoryFor(luis);
+      expect(await writer.repository.tickets.listTickets(tripId)).toEqual([ticket]);
+      const reference = { tripId, ticketId: ticket.ticketId };
+      const downloaded = await writer.repository.tickets.readTicketContent(reference);
+      expect(Buffer.from(downloaded ?? []).equals(Buffer.from(content))).toBe(true);
+      expect(await countTicketDocuments(tripId)).toBe(4);
+
+      await writer.repository.tickets.removeTicket(reference);
+      await waitForPendingWrites(writer.firestore);
+      expect(await countTicketDocuments(tripId)).toBe(0);
+      expect([...owner.errors, ...writer.errors]).toEqual([]);
+    });
+
+    it('accepts a file of the largest size', async () => {
+      const { repository, firestore, errors, tripId } = await saveAnasTrip();
+      const largest = new Uint8Array(MAXIMUM_TICKET_BYTES);
+      await repository.tickets.addTicket({
+        tripId,
+        ticket: { ...ticket, sizeBytes: largest.byteLength },
+        content: largest,
+      });
+      await waitForPendingWrites(firestore);
+      expect(errors).toEqual([]);
+      expect(await countTicketDocuments(tripId)).toBe(7);
+    });
+
+    it('cannot be added by a reader, who is told', async () => {
+      const owner = await saveAnasTrip();
+      await shareWith(owner.tripId, luis, 'reader');
+      const reader = repositoryFor(luis);
+      await reader.repository.tickets.addTicket({ tripId: owner.tripId, ticket, content });
+      await expect.poll(() => reader.errors.length).toBe(1);
+      expect(await countTicketDocuments(owner.tripId)).toBe(0);
+    });
+
+    it('are deleted with the trip', async () => {
+      const { repository, firestore, errors, tripId } = await saveAnasTrip();
+      await repository.tickets.addTicket({ tripId, ticket, content });
+      await repository.deleteTrip(tripId);
+      await expect.poll(() => countTicketDocuments(tripId)).toBe(0);
+      await waitForPendingWrites(firestore);
+      expect(errors).toEqual([]);
+    });
+  });
+
   it('lists a trip that no longer validates, and lets its owner delete it', async () => {
     const owner = await saveAnasTrip();
     await updateDoc(doc(owner.firestore, 'trips', owner.tripId), { sourceText: '{}' });
@@ -344,7 +421,10 @@ describe('the account trip repository against firestore.rules', () => {
 
     it('copies everything chosen on it, once the server accepts it', async () => {
       const { repository } = repositoryFor(ana);
-      expect(await repository.uploadTrip?.(deviceTrip())).toEqual({ ok: true, value: undefined });
+      expect(await repository.uploadTrip?.(deviceTrip(), [])).toEqual({
+        ok: true,
+        value: undefined,
+      });
       const uploaded = await repositoryFor(ana).repository.getTrip('device-trip');
       expect(uploaded).toMatchObject({
         mealSelections: { '2-1': 'R02' },
@@ -358,24 +438,43 @@ describe('the account trip repository against firestore.rules', () => {
       ]);
     });
 
+    it('takes its tickets along, once each if repeated', async () => {
+      const { repository } = repositoryFor(ana);
+      const content = new TextEncoder().encode('%PDF-1.7');
+      const ticket = {
+        ticketId: 'ticket-1',
+        reservationId: 'L11',
+        name: 'jeronimos.pdf',
+        sizeBytes: content.byteLength,
+        addedAt: NOW.toISOString(),
+      };
+      expect((await repository.uploadTrip?.(deviceTrip(), [{ ticket, content }]))?.ok).toBe(true);
+      expect((await repository.uploadTrip?.(deviceTrip(), [{ ticket, content }]))?.ok).toBe(true);
+      const { tickets } = repositoryFor(ana).repository;
+      expect(await tickets.listTickets('device-trip')).toEqual([ticket]);
+      expect(
+        await tickets.readTicketContent({ tripId: 'device-trip', ticketId: 'ticket-1' }),
+      ).toEqual(content);
+    });
+
     it('keeps what changed in the account since, and makes no second copy, if repeated', async () => {
       const { repository, firestore } = repositoryFor(ana);
-      await repository.uploadTrip?.(deviceTrip());
+      await repository.uploadTrip?.(deviceTrip(), []);
       await repository.selectMealOption({
         tripId: 'device-trip',
         stopId: '2-1',
         restaurantId: 'R03',
       });
       await waitForPendingWrites(firestore);
-      expect((await repository.uploadTrip?.(deviceTrip()))?.ok).toBe(true);
+      expect((await repository.uploadTrip?.(deviceTrip(), []))?.ok).toBe(true);
       const { trips } = await repository.listTrips();
       expect(trips.map((trip) => trip.mealSelections)).toEqual([{ '2-1': 'R03' }]);
     });
 
     it('fails when the server refuses it', async () => {
-      await repositoryFor(ana).repository.uploadTrip?.(deviceTrip());
+      await repositoryFor(ana).repository.uploadTrip?.(deviceTrip(), []);
       // The id belongs to someone else's trip.
-      expect(await repositoryFor(luis).repository.uploadTrip?.(deviceTrip())).toEqual({
+      expect(await repositoryFor(luis).repository.uploadTrip?.(deviceTrip(), [])).toEqual({
         ok: false,
         error: 'rejected',
       });
@@ -384,7 +483,10 @@ describe('the account trip repository against firestore.rules', () => {
     it('fails instead of waiting for ever without a connection', async () => {
       const { repository, firestore } = repositoryFor(ana, { uploadTimeoutMilliseconds: 200 });
       await disableNetwork(firestore);
-      expect(await repository.uploadTrip?.(deviceTrip())).toEqual({ ok: false, error: 'offline' });
+      expect(await repository.uploadTrip?.(deviceTrip(), [])).toEqual({
+        ok: false,
+        error: 'offline',
+      });
     });
   });
 

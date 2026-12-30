@@ -99,6 +99,19 @@ export {
   type StopVisitTimes,
 } from './visitedStops';
 export { findStopBefore, getDeparture, getStopToHeadTo, type Departure } from './nextLeg';
+export {
+  findTicketRejection,
+  MAXIMUM_TICKET_BYTES,
+  MAXIMUM_TICKET_MEGABYTES,
+  sortTickets,
+  type Ticket,
+  type TicketAddition,
+  type TicketContent,
+  type TicketReference,
+  type TicketRejection,
+  type TicketStore,
+  type TicketWithContent,
+} from './tickets';
 export { getItineraryFocus, type ItineraryFocus } from './itineraryFocus';
 export {
   applyBookingChange,

@@ -181,3 +181,80 @@
 .timeChangeText svg {
   flex: none;
 }
+
+.tickets,
+.ticketList {
+  display: grid;
+  gap: 8px;
+}
+
+.ticketList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-medium);
+  background: var(--color-tint-background);
+}
+
+.ticketOpen {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ticketOpen:disabled {
+  cursor: progress;
+}
+
+.ticketOpen svg {
+  flex: none;
+}
+
+.ticketText {
+  display: grid;
+  min-width: 0;
+}
+
+.ticketName {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticketStatus {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.ticketProblems {
+  display: grid;
+  gap: 4px;
+  color: var(--color-error-text);
+}
+
+.ticketProblems p {
+  margin: 0;
+}
+
+/* The card just marked is already tinted. */
+.justBooked .ticket {
+  background: var(--color-surface);
+}

@@ -5,11 +5,13 @@ import { Badge, Button } from '../../../shared/ui';
 import type { BookedReservationView } from '../model/reservationsView';
 import { BookingEditor, type TypedBooking } from './BookingEditor';
 import { ReservationDetails } from './ReservationDetails';
+import { ReservationTickets } from './ReservationTickets';
 import styles from './reservations.module.css';
 
 interface BookedReservationItemProps {
   readonly item: BookedReservationView;
   readonly isEditing: boolean;
+  readonly tripId: string;
   /** `false` for someone who can only look at the trip. */
   readonly canChange: boolean;
   readonly onEdit: (reservationId: string) => void;
@@ -38,6 +40,13 @@ export function BookedReservationItem(props: BookedReservationItemProps) {
       </div>
       <ReservationDetails item={item} />
       {item.note !== undefined && <p className={styles.note}>{item.note}</p>}
+      <ReservationTickets
+        tripId={props.tripId}
+        reservationId={item.reservationId}
+        title={item.title}
+        isBooked
+        canChange={canChange}
+      />
       {isEditing && canChange ? (
         <BookingEditor
           title={item.title}

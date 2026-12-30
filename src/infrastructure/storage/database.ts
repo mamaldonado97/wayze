@@ -41,6 +41,26 @@ export const plannerDraftRecordSchema = z.object({
 });
 export type PlannerDraftRecord = z.infer<typeof plannerDraftRecordSchema>;
 
+/** A ticket of a trip on this device, without its file. */
+export const ticketRecordSchema = z.object({
+  ticketId: z.string().min(1),
+  tripId: z.string().min(1),
+  reservationId: z.string(),
+  name: z.string(),
+  sizeBytes: z.number(),
+  addedAt: z.string(),
+});
+export type TicketRecord = z.infer<typeof ticketRecordSchema>;
+
+/** The file of a ticket. Bytes and not a `Blob`, which Safari has lost from IndexedDB before. */
+export const ticketContentRecordSchema = z.object({
+  ticketId: z.string().min(1),
+  tripId: z.string().min(1),
+  // Not `instanceof`: IndexedDB may hand back bytes created in another realm.
+  content: z.custom<Uint8Array<ArrayBuffer>>((value) => ArrayBuffer.isView(value)),
+});
+export type TicketContentRecord = z.infer<typeof ticketContentRecordSchema>;
+
 /** The guide being added to a trip, one per trip, kept until it is saved. */
 export const guideDraftRecordSchema = z.object({
   draftId: z.string().min(1),
@@ -57,9 +77,12 @@ export type GuideDraftRecord = z.infer<typeof guideDraftRecordSchema>;
 export class EasyTravelDatabase extends Dexie {
   trips!: Table<unknown, string>;
   importDrafts!: Table<unknown, string>;
+  tickets!: Table<unknown, string>;
+  ticketContents!: Table<unknown, string>;
 
   constructor(databaseName = DATABASE_NAME) {
     super(databaseName);
     this.version(1).stores({ trips: 'tripId', importDrafts: 'draftId' });
+    this.version(2).stores({ tickets: 'ticketId, tripId', ticketContents: 'ticketId, tripId' });
   }
 }

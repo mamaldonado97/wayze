@@ -716,6 +716,25 @@ export const es = {
     slotSuggestion: (interval: string, time: string) =>
       `Se reserva por franjas de ${interval}: la más cercana a lo planificado es a las ${time}.`,
     useSlot: (time: string) => `Usar las ${time}`,
+    tickets: {
+      add: 'Añadir entrada (PDF)',
+      addLabel: (title: string) => `Añadir entrada en PDF a ${title}`,
+      listLabel: (title: string) => `Entradas de ${title}`,
+      openLabel: (name: string) => `Abrir ${name}`,
+      shareLabel: (name: string) => `Compartir o guardar ${name}`,
+      removeLabel: (name: string) => `Borrar ${name}`,
+      removeConfirmation: (name: string) =>
+        `¿Borrar «${name}»? Se borrará para todos los que ven el viaje.`,
+      downloading: 'Descargando…',
+      notDownloaded: 'Sin descargar. Toca para volver a intentarlo.',
+      loadFailed: 'No se han podido cargar las entradas.',
+      notPdf: (name: string) => `«${name}» no es un PDF.`,
+      tooLarge: (name: string, maximumMegabytes: number) =>
+        `«${name}» pesa demasiado: el máximo son ${String(maximumMegabytes)} MB.`,
+      unreadable: (name: string) => `No se ha podido leer «${name}».`,
+      sharedNote:
+        'Las entradas que añadas las ve todo el que tenga acceso al viaje, también con un enlace.',
+    },
     navLabel: (count: number) => `Reservas, ${pluralize(count, 'pendiente', 'pendientes')}`,
   },
 

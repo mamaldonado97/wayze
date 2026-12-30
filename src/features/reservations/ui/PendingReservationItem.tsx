@@ -5,10 +5,12 @@ import { Button, ButtonLink, Icon } from '../../../shared/ui';
 import type { PendingReservationView } from '../model/reservationsView';
 import { BookingEditor, type TypedBooking } from './BookingEditor';
 import { ReservationDetails } from './ReservationDetails';
+import { ReservationTickets } from './ReservationTickets';
 import styles from './reservations.module.css';
 
 interface PendingReservationItemProps {
   readonly item: PendingReservationView;
+  readonly tripId: string;
   /** `false` for someone who can only look at the trip. */
   readonly canChange: boolean;
   readonly onMarkBooked: (reservationId: string) => void;
@@ -40,6 +42,13 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
           {es.reservations.booked}
         </p>
         <ReservationDetails item={item} />
+        <ReservationTickets
+          tripId={props.tripId}
+          reservationId={item.reservationId}
+          title={item.title}
+          isBooked
+          canChange={canChange}
+        />
         <BookingEditor
           title={item.title}
           booking={props.draftBooking ?? { time: item.time, note: item.note }}
@@ -66,6 +75,13 @@ export function PendingReservationItem(props: PendingReservationItemProps) {
   return (
     <li className={styles.item}>
       <ReservationDetails item={item} />
+      <ReservationTickets
+        tripId={props.tripId}
+        reservationId={item.reservationId}
+        title={item.title}
+        isBooked={false}
+        canChange={canChange}
+      />
       <div className={styles.actions}>
         {canChange && (
           <Button

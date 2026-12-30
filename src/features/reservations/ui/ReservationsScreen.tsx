@@ -99,6 +99,7 @@ export function ReservationsScreen() {
                   <PendingReservationItem
                     key={item.reservationId}
                     item={item}
+                    tripId={tripId}
                     canChange={canChange}
                     onMarkBooked={markBooked}
                     onFinish={(reservationId, booking) => {
@@ -126,6 +127,9 @@ export function ReservationsScreen() {
               <h2 id="booked-title" className={styles.sectionTitle}>
                 {es.reservations.bookedTitle}
               </h2>
+              {storage.kind === 'cloud' && canChange && view.booked.length > 0 && (
+                <p className={styles.hint}>{es.reservations.tickets.sharedNote}</p>
+              )}
               {view.booked.length === 0 ? (
                 <p className={styles.hint}>{es.reservations.nothingBooked}</p>
               ) : (
@@ -134,6 +138,7 @@ export function ReservationsScreen() {
                     <BookedReservationItem
                       key={item.reservationId}
                       item={item}
+                      tripId={tripId}
                       isEditing={editingId === item.reservationId}
                       canChange={canChange}
                       onEdit={changeEditing}

@@ -15,6 +15,7 @@ import {
   type BottomNavItem,
 } from '../../../shared/ui';
 import { useTripLiveUpdates } from '../model/accountTripQueries';
+import { useTicketsReadyOffline } from '../model/ticketQueries';
 import { useStoredTrip } from '../model/tripQueries';
 import type { CurrentTrip, TripOutletContext } from '../model/useCurrentTrip';
 import styles from './trips.module.css';
@@ -41,6 +42,7 @@ export function TripLayout() {
   const isOnline = useOnlineStatus();
   const tripQuery = useStoredTrip(tripId);
   useTripLiveUpdates(tripId);
+  useTicketsReadyOffline(tripId, tripQuery.data?.storage);
   const currentTrip = useMemo(
     () => (tripQuery.data ? buildCurrentTrip(tripQuery.data) : undefined),
     [tripQuery.data],
