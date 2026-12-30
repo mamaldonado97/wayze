@@ -33,6 +33,18 @@ describe('v4 correction for the AI', () => {
     expect(message).toContain('las claves viaje, lugares');
   });
 
+  it('asks for the restaurants too when a day has no meals', () => {
+    const message = buildPlanCorrectionMessage([
+      {
+        severity: 'error',
+        code: 'DAY_WITHOUT_MEALS',
+        message: 'Incompleto.',
+        path: ['dias', 1, 'paradas'],
+      },
+    ]);
+    expect(message).toContain('las claves dias, restaurantes');
+  });
+
   it('asks to continue an answer that was cut, not to start again', () => {
     const message = buildPlanCorrectionMessage([
       { severity: 'error', code: 'JSON_TRUNCATED', message: 'Cortada.' },

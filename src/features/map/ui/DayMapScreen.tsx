@@ -93,6 +93,9 @@ export function DayMapScreen() {
               ))}
             </ul>
           )}
+          {view.unlocatedTitles.length > 0 && (
+            <p className={styles.note}>{es.map.notLocated(view.unlocatedTitles)}</p>
+          )}
           <DayRoutes view={view} />
           <ol className={styles.pointList} aria-label={es.map.stopListLabel}>
             {view.points.map((point) => (

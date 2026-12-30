@@ -1,9 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { tripRequestSchema, type PlanKey } from '../../../../schema';
+import type { PlaceSearch } from '../../../../domain/places';
+import { tripRequestSchema, type ParsedTripRequest, type PlanKey } from '../../../../schema';
 import { hideWarnings, type ImportValidationReport } from '../validationReport';
 import { extractJsonValue } from './extractJsonValue';
 import { buildPlanCorrectionMessage, resolvePastedPlanText } from './planCorrection';
 import { buildTripDocumentText } from './tripDocument';
+import { useMissingLocations } from './useMissingLocations';
 import { validatePlanText } from './validatePlan';
 
 export interface PlanImportOptions {
@@ -13,19 +15,22 @@ export interface PlanImportOptions {
   readonly savedAnswerText: string;
   /** Called with each new complete answer, so the draft keeps it. */
   readonly onCompleteAnswer: (text: string) => void;
+  /** Where to look up the places the AI could not locate. */
+  readonly placeSearch: PlaceSearch;
 }
 
-/** The trip document to save, once the answer is valid. */
-function buildSourceText(
-  requestValue: unknown,
-  report: ImportValidationReport | undefined,
-  text: string,
-) {
-  if (report?.canCreateSheet !== true) {
+/** The form, the plan and its trip, once the answer can be saved. */
+function readValidAnswer(params: {
+  readonly request: ParsedTripRequest | undefined;
+  readonly report: ImportValidationReport | undefined;
+  readonly text: string;
+}) {
+  const { request, report, text } = params;
+  if (request === undefined || report?.trip === undefined || !report.canCreateSheet) {
     return undefined;
   }
   const plan = extractJsonValue(text);
-  return plan.ok ? buildTripDocumentText({ request: requestValue, plan: plan.value }) : undefined;
+  return plan.ok ? { request, plan: plan.value, trip: report.trip } : undefined;
 }
 
 /**
@@ -45,6 +50,14 @@ export function usePlanImport(options: PlanImportOptions) {
         : hideWarnings(validatePlanText({ request: request.data, text: deferredText })),
     [deferredText, request],
   );
+  const validAnswer = useMemo(
+    () => readValidAnswer({ request: request.data, report, text: deferredText }),
+    [request, report, deferredText],
+  );
+  const { plan, ...locations } = useMissingLocations({
+    placeSearch: options.placeSearch,
+    valid: validAnswer,
+  });
 
   // Waiting for the deferred text to catch up avoids saving a stale text right after a change.
   const shouldKeepAnswer =
@@ -77,6 +90,9 @@ export function usePlanImport(options: PlanImportOptions) {
     appliedKeys,
     clearText,
     correctionMessage: report === undefined ? '' : buildPlanCorrectionMessage(report.issues),
-    sourceText: buildSourceText(requestValue, report, deferredText),
+    locations,
+    /** The trip document to save, once the answer is valid. */
+    sourceText:
+      plan === undefined ? undefined : buildTripDocumentText({ request: requestValue, plan }),
   };
 }

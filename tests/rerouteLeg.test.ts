@@ -89,7 +89,7 @@ describe('choosing another restaurant', () => {
       dayChanges: {},
     };
     const main = trip.restaurants.find((restaurant) => restaurant.id === 'R13');
-    if (main === undefined) {
+    if (main?.coordinates === undefined) {
       throw new Error('The Lisbon fixture changed');
     }
     const far = {

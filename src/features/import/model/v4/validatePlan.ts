@@ -42,6 +42,8 @@ export interface PlanValidationInput {
   readonly guide?: unknown;
   /** See `deriveTrip`. */
   readonly keepsWrittenTimes?: boolean;
+  /** See `BusinessRuleOptions`. */
+  readonly isNewAnswer?: boolean;
 }
 
 function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -138,6 +140,7 @@ function runCrossSectionLayers(params: {
   readonly rowPaths: RowPathIndex;
   readonly hasGuide: boolean;
   readonly keepsWrittenTimes: boolean;
+  readonly isNewAnswer: boolean;
 }): void {
   const { state, trip, rowPaths } = params;
   state.layersRun.add('references');
@@ -152,6 +155,7 @@ function runCrossSectionLayers(params: {
       validateBusinessRules(trip, {
         isGuideExpected: params.hasGuide,
         areTransfersAccepted: params.keepsWrittenTimes,
+        isNewAnswer: params.isNewAnswer,
       }),
       rowPaths,
     ),
@@ -188,6 +192,7 @@ function validateFullPlan(state: PipelineState, input: PlanValidationInput): Tri
     rowPaths: derived.value.rowPaths,
     hasGuide: parsed.guide !== undefined,
     keepsWrittenTimes: input.keepsWrittenTimes ?? false,
+    isNewAnswer: input.isNewAnswer ?? false,
   });
   return derived.value.trip;
 }
@@ -251,5 +256,9 @@ export function validatePlanText(params: {
     state.issues.push(extraction.error);
     return buildReport({ kind: 'fullOutput', state, trip: undefined });
   }
-  return validatePlanValue({ request: params.request, plan: extraction.value });
+  return validatePlanValue({
+    request: params.request,
+    plan: extraction.value,
+    isNewAnswer: true,
+  });
 }

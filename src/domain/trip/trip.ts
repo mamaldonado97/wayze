@@ -136,8 +136,9 @@ export interface VerifiedLocation {
   readonly name: string;
   readonly description: string | undefined;
   readonly address: string | undefined;
-  readonly coordinates: Coordinates;
-  readonly googleMapsUrl: string;
+  /** `undefined` if neither the AI nor the app could locate it: it is left off the map. */
+  readonly coordinates: Coordinates | undefined;
+  readonly googleMapsUrl: string | undefined;
   readonly openingHours: OpeningHoursByDate | undefined;
   readonly sourceUrl: string | undefined;
   readonly verifiedOn: IsoDate;

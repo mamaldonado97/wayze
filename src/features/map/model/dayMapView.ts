@@ -74,6 +74,8 @@ export interface DayMapView {
   readonly legend: readonly LegendTone[];
   /** Those that fit in a Google Maps link. */
   readonly routes: readonly DayRoute[];
+  /** Stops nobody could locate, so the map does not leave them out in silence. */
+  readonly unlocatedTitles: readonly string[];
   /** The whole day has more stops than Google Maps accepts in one link. */
   readonly isFullDayTooLong: boolean;
 }
@@ -156,6 +158,14 @@ function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapP
     }
   }
   return points;
+}
+
+/** Visits and meals only: an airport without a position is not missed on the map. */
+function listUnlocatedTitles({ trip, date, selections }: DayMapParams): string[] {
+  return getStopsOfDate(trip, date)
+    .filter((stop) => stop.kind === 'activity' || stop.kind === 'meal')
+    .filter((stop) => getStopCoordinates(trip, stop, selections) === undefined)
+    .map((stop) => stop.title);
 }
 
 function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): MapPoint {
@@ -254,6 +264,7 @@ export function buildDayMapView(params: DayMapParams): DayMapView {
     points,
     legend: hasBothTones ? LEGEND_TONES : [],
     routes: buildDayRoutes(walkedPoints),
+    unlocatedTitles: listUnlocatedTitles(params),
     isFullDayTooLong: walkedPoints.length > 1 && !canBuildGoogleMapsRoute(walkedPoints.length),
   };
 }

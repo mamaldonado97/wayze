@@ -115,7 +115,7 @@ function averageOf(values: readonly number[]): number {
 /**
  * Where the accommodation (the trip's base) is: as picked in the form, or as
  * the AI placed it. Without either, the middle of the places to visit (or the
- * arrival airport, with no places) stands in for it: close enough for sunrise
+ * arrival airport, with none located) stands in for it: close enough for sunrise
  * and sunset, and the trip says it is approximate.
  */
 function locateAccommodation({ request, plan }: DerivationInput): AccommodationLocation {
@@ -126,13 +126,16 @@ function locateAccommodation({ request, plan }: DerivationInput): AccommodationL
   if (trip.aloj_lat !== undefined && trip.aloj_lng !== undefined) {
     return { coordinates: toCoordinates(trip.aloj_lat, trip.aloj_lng), isApproximate: false };
   }
-  if (plan.lugares.length === 0) {
+  const placeCoordinates = plan.lugares.flatMap(
+    (place) => toOptionalCoordinates(place.lat, place.lng) ?? [],
+  );
+  if (placeCoordinates.length === 0) {
     const arrivalAirport = toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng);
     return { coordinates: arrivalAirport ?? toCoordinates(0, 0), isApproximate: true };
   }
   const coordinates = toCoordinates(
-    averageOf(plan.lugares.map((place) => place.lat)),
-    averageOf(plan.lugares.map((place) => place.lng)),
+    averageOf(placeCoordinates.map((point) => point.latitude)),
+    averageOf(placeCoordinates.map((point) => point.longitude)),
   );
   return { coordinates, isApproximate: true };
 }
@@ -218,7 +221,7 @@ function listUnverifiedFields(
 }
 
 function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
-  const coordinates = toCoordinates(place.lat, place.lng);
+  const coordinates = toOptionalCoordinates(place.lat, place.lng);
   return {
     id: place.id,
     name: place.nombre,
@@ -226,7 +229,7 @@ function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
     description: place.descripcion,
     address: place.direccion,
     coordinates,
-    googleMapsUrl: buildGoogleMapsPlaceUrl(coordinates),
+    googleMapsUrl: coordinates && buildGoogleMapsPlaceUrl(coordinates),
     openingHours: place.horario_dias_viaje,
     temporaryClosure: place.cierre_temporal,
     isIndoor: place.cubierto,
@@ -247,7 +250,7 @@ function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
 }
 
 function buildRestaurant(restaurant: ParsedPlanRestaurant, verifiedOn: IsoDate): Restaurant {
-  const coordinates = toCoordinates(restaurant.lat, restaurant.lng);
+  const coordinates = toOptionalCoordinates(restaurant.lat, restaurant.lng);
   return {
     id: restaurant.id,
     name: restaurant.nombre,
@@ -258,7 +261,7 @@ function buildRestaurant(restaurant: ParsedPlanRestaurant, verifiedOn: IsoDate):
     recommendedDish: restaurant.plato_recomendado,
     address: restaurant.direccion,
     coordinates,
-    googleMapsUrl: buildGoogleMapsPlaceUrl(coordinates),
+    googleMapsUrl: coordinates && buildGoogleMapsPlaceUrl(coordinates),
     phone: restaurant.telefono,
     openingHours: restaurant.horario_dias_viaje,
     minimumPricePerPerson: restaurant.precio_pp_min,
@@ -307,11 +310,9 @@ function buildCoordinatesIndex(params: {
     [ACCOMMODATION_ID, params.accommodation.coordinates],
     ...optionalEntry(ARRIVAL_AIRPORT_ID, toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng)),
     ...optionalEntry(DEPARTURE_AIRPORT_ID, toOptionalCoordinates(trip.salida_lat, trip.salida_lng)),
-    ...params.places.map((place): [string, Coordinates] => [place.id, place.coordinates]),
-    ...params.restaurants.map((restaurant): [string, Coordinates] => [
-      restaurant.id,
-      restaurant.coordinates,
-    ]),
+    ...[...params.places, ...params.restaurants].flatMap((location) =>
+      optionalEntry(location.id, location.coordinates),
+    ),
   ]);
 }
 
@@ -587,6 +588,13 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
   );
 }
 
+/** Being at the accommodation is never a visit: some AIs call it `actividad`, which says the same. */
+function correctStopKind(stop: ParsedPlanStop): ParsedPlanStop {
+  return stop.tipo === 'activity' && stop.ref_id === ACCOMMODATION_ID
+    ? { ...stop, tipo: 'accommodation' }
+    : stop;
+}
+
 interface IndexedDay {
   readonly day: ParsedPlanDay;
   /** Position in the pasted list, for paths; days are used in date order. */
@@ -595,7 +603,10 @@ interface IndexedDay {
 
 function sortDaysByDate(days: readonly ParsedPlanDay[]): IndexedDay[] {
   return days
-    .map((day, dayIndex) => ({ day, dayIndex }))
+    .map((day, dayIndex) => ({
+      day: { ...day, paradas: day.paradas.map(correctStopKind) },
+      dayIndex,
+    }))
     .sort((first, second) => first.day.fecha.localeCompare(second.day.fecha));
 }
 

@@ -5,6 +5,7 @@ import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { Button, CopyPromptStep, LoadingState, ScreenHeader } from '../../../shared/ui';
 import { PlanImportPanel, useImportDraftStore } from '../../import';
+import { usePlaceSearch } from '../model/PlaceSearchContext';
 import { usePlannerDraft, usePlannerScreen, type PlannerStep } from '../model/usePlannerScreen';
 import { PlannerSteps } from './PlannerSteps';
 import { StartOverConfirmation } from './StartOverConfirmation';
@@ -28,6 +29,7 @@ function StepHeading({ step }: { readonly step: PlannerStep }) {
 function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord | undefined }) {
   const planner = usePlannerScreen(initialDraft);
   const store = useImportDraftStore();
+  const placeSearch = usePlaceSearch();
   const navigate = useNavigate();
   const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
 
@@ -104,6 +106,7 @@ function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord |
             requestValue={planner.requestValue}
             savedAnswerText={planner.answerText}
             onCompleteAnswer={planner.keepAnswer}
+            placeSearch={placeSearch}
             onSaved={(tripId) => void finish(tripId)}
             onCancel={leave}
           />

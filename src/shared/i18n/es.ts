@@ -443,6 +443,12 @@ export const es = {
   importScreen: {
     textareaLabel: 'Pega aquí la respuesta',
     validating: 'Comprobando…',
+    locating: (count: number) =>
+      `Buscando en el mapa ${pluralize(count, 'sitio que la IA no ha situado', 'sitios que la IA no ha situado')}…`,
+    located: (count: number) =>
+      `La IA no había situado ${pluralize(count, 'sitio', 'sitios')}: la app ha encontrado su posición aproximada por la dirección.`,
+    notLocated: (names: readonly string[]) =>
+      `No saldrán en el mapa, porque no se ha encontrado su posición: ${joinWithCommas(names)}. Puedes guardar el viaje igualmente.`,
     layersTitle: 'Comprobaciones',
     layerStatus: {
       passed: 'Correcto',
@@ -664,6 +670,8 @@ export const es = {
     mobileBrowserNote:
       'Si el enlace se abre en el navegador en lugar de la app de Google Maps, puede que solo muestre algunas paradas intermedias.',
     noLocations: 'Este día no tiene paradas con ubicación.',
+    notLocated: (titles: readonly string[]) =>
+      `Sin posición conocida, no están en el mapa ni en las rutas: ${joinWithCommas(titles)}.`,
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     legendLabel: 'Colores del mapa',
@@ -1067,6 +1075,8 @@ export const es = {
       optionsOnNonMealStop: 'opciones_ids solo se rellena en las paradas de tipo «comida».',
       planBNotCovered: (id: string) =>
         `El plan B ${quote(id)} no es un lugar cubierto (cubierto = si).`,
+      dayWithoutMeals: (date: string) =>
+        `El plan del ${date} está incompleto: tiene visitas, pero ninguna comida.`,
       dayMissing: (date: string) => `Falta la fila del día ${date} en «dias».`,
       dayUnexpected: (date: string) =>
         `El día ${date} está repetido o fuera de las fechas del viaje.`,
@@ -1117,6 +1127,7 @@ export const es = {
       tripDates: (startDate: string, endDate: string) => `del ${startDate} al ${endDate}`,
       allDatesOnce: (dates: readonly string[]) => `una entrada por fecha: ${joinWithCommas(dates)}`,
       guideOrders: '5 filas con orden 1, 2, 3, 4 y 5',
+      dayMeals: 'las paradas del día completas, con sus comidas y sus restaurantes',
       threeOptions: '3 ids de restaurante distintos',
       indoorPlace: 'un lugar con cubierto = si',
     },

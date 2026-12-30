@@ -158,10 +158,15 @@ const documentStop = ({ travelMode, base }: PlanStructureOptions) =>
     },
   });
 
+// Without them the app looks the address up, so a gap is better than an invented position.
+const COORDINATES_HINT =
+  'null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará';
+
 const PLACE = documentRecord({
   record: planPlaceRecord,
   hints: {
     descripcion: '1-2 frases sobre qué es y qué ver',
+    lat: COORDINATES_HINT,
     horario_dias_viaje:
       'el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce',
     cierre_temporal: 'obras o cierres parciales que afecten a las fechas',
@@ -180,6 +185,7 @@ const PLACE = documentRecord({
 const RESTAURANT = documentRecord({
   record: planRestaurantRecord,
   hints: {
+    lat: COORDINATES_HINT,
     precio_pp_min:
       'principal y bebida por persona; sin un precio exacto, estímalo con la carta o las reseñas y ponlo en campos_sin_verificar: solo null si no hay ninguna pista',
     horario_dias_viaje:

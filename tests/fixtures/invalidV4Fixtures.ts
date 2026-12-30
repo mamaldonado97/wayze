@@ -272,6 +272,19 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
     build: changePlan([...JERONIMOS_PLACE, 'horario_dias_viaje'], everyTripDate('09:30-15:00')),
     expectedPath: [...JERONIMOS_STOP, 'ref_id'],
   },
+  DAY_WITHOUT_MEALS: {
+    description: 'a day of visits without a single meal',
+    build: ({ plan }) => {
+      const day = (plan.dias as JsonObject[])[SATURDAY] ?? {};
+      const visits = (day.paradas as JsonObject[]).filter((stop) => stop.tipo !== 'comida');
+      day.paradas = visits.map((stop, index) =>
+        index === 0 ? { ...stop, hora_inicio: '08:30' } : stop,
+      );
+      // As pasted: a saved trip is never checked for it.
+      return { text: JSON.stringify(plan) };
+    },
+    expectedPath: ['dias', SATURDAY, 'paradas'],
+  },
   MEAL_OPTION_CLOSED: {
     description: 'an alternative breakfast place closed that day',
     build: changePlan(['restaurantes', 1, 'horario_dias_viaje'], everyTripDate('cerrado')),

@@ -2,7 +2,27 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadV4Plan, type JsonObject } from '../fixtures/v4Fixture';
 import { fillLisbonForm, pasteAnswer, planLisbonTrip, reachAnswerStep } from './lisbonTripSetup';
+import { createFakePlaceSearch } from '../fakes/fakePlaceSearch';
 import { createTestDatabase, renderApp } from './renderApp';
+
+const FOUND_CAFE = {
+  title: 'Rua Augusta 10',
+  detail: '1100-053 Lisboa, Portugal',
+  address: 'Rua Augusta 10, 1100-053 Lisboa, Portugal',
+  coordinates: { latitude: 38.7101, longitude: -9.1372 },
+};
+
+function planWithUnlocatedRestaurant(address: string): JsonObject {
+  const plan = loadV4Plan();
+  const [restaurant] = plan.restaurantes as JsonObject[];
+  Object.assign(restaurant ?? {}, {
+    nombre: 'Café sin sitio',
+    direccion: address,
+    lat: null,
+    lng: null,
+  });
+  return plan;
+}
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 
@@ -327,6 +347,30 @@ describe('planning a new trip', () => {
     expect(screen.getByText(/La IA puede equivocarse/)).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
     expect(screen.queryByText(/Con avisos/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeEnabled();
+  });
+
+  it('locates by its address what the AI could not, before saving', async () => {
+    const { placeSearch, searchedQueries } = createFakePlaceSearch({ addresses: [FOUND_CAFE] });
+    const { dependencies } = renderApp('/nuevo-viaje', { placeSearch });
+    await reachAnswerStep();
+    await pasteAnswer(planWithUnlocatedRestaurant(FOUND_CAFE.address));
+    expect(await screen.findByText(/La IA no había situado 1 sitio/)).toBeInTheDocument();
+    expect(searchedQueries).toEqual([FOUND_CAFE.address]);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }));
+    await screen.findByRole('heading', { name: 'Lisboa' });
+    const { trips } = await dependencies.tripRepository.listTrips();
+    const saved = await dependencies.tripRepository.getTrip(trips[0]?.tripId ?? '');
+    const restaurant = saved?.trip.restaurants[0];
+    expect(restaurant?.coordinates).toEqual(FOUND_CAFE.coordinates);
+    expect(restaurant?.unverifiedFields).toEqual(expect.arrayContaining(['lat', 'lng']));
+  });
+
+  it('says what could not be located, and lets the trip be saved', async () => {
+    renderApp('/nuevo-viaje');
+    await reachAnswerStep();
+    await pasteAnswer(planWithUnlocatedRestaurant('Rua Inventada 3, Lisboa'));
+    expect(await screen.findByText(/No saldrán en el mapa.*Café sin sitio/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeEnabled();
   });
 });

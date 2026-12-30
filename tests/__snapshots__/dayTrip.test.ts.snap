@@ -27,11 +27,12 @@ exports[`the prompt for a day trip > is fixed by a snapshot, so any change to wh
 - Es una excursión de un día sin alojamiento: no incluyas paradas de tipo "alojamiento".
 - 3 opciones por cada desayuno, comida y cena, mezclando gamas: al menos una económica y no más de una alta. A una merienda le basta una.
 - Nunca incluyas lugares de la lista "Evitar".
+- Cada lugar se visita una sola vez en todo el viaje: no lo repitas otro día ni a otra hora, tampoco para ver el atardecer. Dedica ese tiempo a otro lugar.
 
 ## HORARIO DE CADA DÍA
 Con ritmo activo, el día empieza entre las 09:00 y las 09:30, con 8-12 paradas, y termina tras la cena o un evento nocturno.
 Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hora del atardecer (miradores y paseos antes de anochecer, lo iluminado después), a una llegada tardía la noche anterior y a la hora de salida. No pases de unas 13 h de actividad al día.
-Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada.
+Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada. Esa parada empieza antes de que se ponga el sol y termina al menos 10 min después.
 
 ## DURACIONES
 - Visitas: el tiempo real, con las colas y el control de seguridad.
@@ -53,7 +54,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 4. Entradas: para cada lugar de pago, decide pagar o exterior según el criterio de entradas y justifícalo en una frase.
 5. Pase turístico: si existe, compara su precio con las entradas recomendadas más los traslados en transporte público, y recógelo en transporte como "pase turístico".
 6. Plan B por lluvia: para cada parada al aire libre, un lugar cubierto a 15 min o menos, abierto a esa hora y que no se visite en ninguna otra parada del viaje. Si no lo hay, omítelo.
-7. Comidas: 3 opciones a 10 min o menos de la ruta que abran ESE día con la cocina abierta a ESA hora, respetando la dieta.
+7. Comidas: 3 opciones a 10 min o menos a pie de la parada anterior o de la siguiente, no en otro barrio, que abran ESE día con la cocina abierta a ESA hora, respetando la dieta. Vale para las 3, no solo para la principal.
 8. Llegada y salida: dónde aparcar cerca de la ruta, su precio y su horario, y si hay zonas de tráfico restringido o de bajas emisiones.
 9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.
 10. Tarjeta o bono de transporte: comprueba si para los traslados del plan hace falta o compensa una tarjeta recargable o un bono. Si es así, recoge en transporte el que más conviene como "tarjeta", con recomendado true, su nombre, su precio y dónde se consigue. Si se puede pagar a bordo o con tarjeta bancaria sin pagar más, no lo incluyas.
@@ -62,6 +63,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 - Responde SOLO con un bloque \`\`\`json que contenga un único objeto JSON válido. Nada de texto fuera del bloque.
 - La primera clave es "formato": "wayze-plan-v4". Después, en este orden: viaje, lugares, restaurantes, dias, transporte, info_practica y avisos. Los días van después de los lugares y restaurantes para que cuadren con sus horarios.
 - No escribas lo que calcula la app: horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, número de día ni orden de las paradas.
+- Entrega siempre el plan completo: todos los días con sus visitas y sus comidas. Si no puedes contrastar un dato [verificable], escribe null en ese dato, pero no quites la parada, el restaurante ni el día.
 - Nunca escribas textos de relleno como "VERIFICAR", "N/A" o "?".
 - Horas en formato 24 h; si un sitio cierra a medianoche, escribe 24:00.
 - Si la respuesta se corta, cuando te escriban "continúa" sigue exactamente desde el último carácter, sin repetir nada.
@@ -82,8 +84,8 @@ lugares: una lista; ids L01, L02… sin huecos; cada lugar con
   - categoria: uno de: monumento, mirador, barrio, plaza, museo, mercado, evento, parque, iglesia, otro
   - descripcion [verificable]: un texto — 1-2 frases sobre qué es y qué ver
   - direccion [verificable]: un texto
-  - lat: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668
-  - lng: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
+  - lat [verificable]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará
+  - lng [verificable]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce
   - cierre_temporal [opcional]: un texto — obras o cierres parciales que afecten a las fechas
   - cubierto: true o false
@@ -107,8 +109,8 @@ restaurantes: una lista; ids R01, R02… sin huecos; cada uno con
   - descripcion [verificable]: un texto
   - plato_recomendado [verificable]: un texto
   - direccion [verificable]: un texto
-  - lat: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668
-  - lng: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
+  - lat [verificable]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará
+  - lng [verificable]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - telefono [verificable]: un teléfono con prefijo internacional y sin espacios (+351213456789)
   - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de cocina de CADA fecha del viaje; null en una fecha si no se conoce
   - precio_pp_min [verificable]: un número sin moneda, por ejemplo 12.5 — principal y bebida por persona; sin un precio exacto, estímalo con la carta o las reseñas y ponlo en campos_sin_verificar: solo null si no hay ninguna pista
@@ -161,7 +163,9 @@ avisos: una lista de 10 como máximo, por importancia; cada aviso con
 3. Cada hora_inicio que escribas es posterior al final de la parada anterior más su traslado.
 4. La parada "salida" empieza como tarde a la hora de salida.
 5. Todos los ref_id, opciones_ids y plan_b_ref_id existen en lugares o restaurantes.
-6. Cada valor de una lista cerrada es exactamente uno de los permitidos."
+6. Cada valor de una lista cerrada es exactamente uno de los permitidos.
+7. Ningún lugar aparece en dos paradas, y quien va a ver el atardecer sigue allí 10 min después de la puesta de sol.
+8. Las 3 opciones de cada comida están cerca de esa parada y con la cocina abierta a esa hora."
 `;
 
 exports[`the prompt for a day trip > is fixed by a snapshot, so any change to what the AI reads is reviewed > by plane 1`] = `
@@ -190,11 +194,12 @@ exports[`the prompt for a day trip > is fixed by a snapshot, so any change to wh
 - Es una excursión de un día sin alojamiento: no incluyas paradas de tipo "alojamiento".
 - 3 opciones por cada desayuno, comida y cena, mezclando gamas: al menos una económica y no más de una alta. A una merienda le basta una.
 - Nunca incluyas lugares de la lista "Evitar".
+- Cada lugar se visita una sola vez en todo el viaje: no lo repitas otro día ni a otra hora, tampoco para ver el atardecer. Dedica ese tiempo a otro lugar.
 
 ## HORARIO DE CADA DÍA
 Con ritmo activo, el día empieza entre las 09:00 y las 09:30, con 8-12 paradas, y termina tras la cena o un evento nocturno.
 Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hora del atardecer (miradores y paseos antes de anochecer, lo iluminado después), a una llegada tardía la noche anterior y a la salida hacia el aeropuerto. No pases de unas 13 h de actividad al día.
-Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada.
+Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada. Esa parada empieza antes de que se ponga el sol y termina al menos 10 min después.
 
 ## DURACIONES
 - Visitas: el tiempo real, con las colas y el control de seguridad.
@@ -216,7 +221,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 4. Entradas: para cada lugar de pago, decide pagar o exterior según el criterio de entradas y justifícalo en una frase.
 5. Pase turístico: si existe, compara su precio con las entradas recomendadas más los traslados en transporte público, y recógelo en transporte como "pase turístico".
 6. Plan B por lluvia: para cada parada al aire libre, un lugar cubierto a 15 min o menos, abierto a esa hora y que no se visite en ninguna otra parada del viaje. Si no lo hay, omítelo.
-7. Comidas: 3 opciones a 10 min o menos de la ruta que abran ESE día con la cocina abierta a ESA hora, respetando la dieta.
+7. Comidas: 3 opciones a 10 min o menos a pie de la parada anterior o de la siguiente, no en otro barrio, que abran ESE día con la cocina abierta a ESA hora, respetando la dieta. Vale para las 3, no solo para la principal.
 8. Llegada y salida: el trayecto entre el aeropuerto y la primera y la última parada según la hora.
 9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.
 10. Tarjeta o bono de transporte: comprueba si para los traslados del plan hace falta o compensa una tarjeta recargable o un bono. Si es así, recoge en transporte el que más conviene como "tarjeta", con recomendado true, su nombre, su precio y dónde se consigue. Si se puede pagar a bordo o con tarjeta bancaria sin pagar más, no lo incluyas.
@@ -225,6 +230,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 - Responde SOLO con un bloque \`\`\`json que contenga un único objeto JSON válido. Nada de texto fuera del bloque.
 - La primera clave es "formato": "wayze-plan-v4". Después, en este orden: viaje, lugares, restaurantes, dias, transporte, info_practica y avisos. Los días van después de los lugares y restaurantes para que cuadren con sus horarios.
 - No escribas lo que calcula la app: horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, número de día ni orden de las paradas.
+- Entrega siempre el plan completo: todos los días con sus visitas y sus comidas. Si no puedes contrastar un dato [verificable], escribe null en ese dato, pero no quites la parada, el restaurante ni el día.
 - Nunca escribas textos de relleno como "VERIFICAR", "N/A" o "?".
 - Horas en formato 24 h; si un sitio cierra a medianoche, escribe 24:00.
 - Si la respuesta se corta, cuando te escriban "continúa" sigue exactamente desde el último carácter, sin repetir nada.
@@ -249,8 +255,8 @@ lugares: una lista; ids L01, L02… sin huecos; cada lugar con
   - categoria: uno de: monumento, mirador, barrio, plaza, museo, mercado, evento, parque, iglesia, otro
   - descripcion [verificable]: un texto — 1-2 frases sobre qué es y qué ver
   - direccion [verificable]: un texto
-  - lat: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668
-  - lng: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
+  - lat [verificable]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará
+  - lng [verificable]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce
   - cierre_temporal [opcional]: un texto — obras o cierres parciales que afecten a las fechas
   - cubierto: true o false
@@ -274,8 +280,8 @@ restaurantes: una lista; ids R01, R02… sin huecos; cada uno con
   - descripcion [verificable]: un texto
   - plato_recomendado [verificable]: un texto
   - direccion [verificable]: un texto
-  - lat: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668
-  - lng: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
+  - lat [verificable]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará
+  - lng [verificable]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - telefono [verificable]: un teléfono con prefijo internacional y sin espacios (+351213456789)
   - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de cocina de CADA fecha del viaje; null en una fecha si no se conoce
   - precio_pp_min [verificable]: un número sin moneda, por ejemplo 12.5 — principal y bebida por persona; sin un precio exacto, estímalo con la carta o las reseñas y ponlo en campos_sin_verificar: solo null si no hay ninguna pista
@@ -328,7 +334,9 @@ avisos: una lista de 10 como máximo, por importancia; cada aviso con
 3. Cada hora_inicio que escribas es posterior al final de la parada anterior más su traslado.
 4. Se llega al aeropuerto con la antelación de la regla.
 5. Todos los ref_id, opciones_ids y plan_b_ref_id existen en lugares o restaurantes.
-6. Cada valor de una lista cerrada es exactamente uno de los permitidos."
+6. Cada valor de una lista cerrada es exactamente uno de los permitidos.
+7. Ningún lugar aparece en dos paradas, y quien va a ver el atardecer sigue allí 10 min después de la puesta de sol.
+8. Las 3 opciones de cada comida están cerca de esa parada y con la cocina abierta a esa hora."
 `;
 
 exports[`the prompt for a day trip > tells the AI where the traveller arrives by car, when they said > by car with a starting point 1`] = `
@@ -359,11 +367,12 @@ exports[`the prompt for a day trip > tells the AI where the traveller arrives by
 - Es una excursión de un día sin alojamiento: no incluyas paradas de tipo "alojamiento".
 - 3 opciones por cada desayuno, comida y cena, mezclando gamas: al menos una económica y no más de una alta. A una merienda le basta una.
 - Nunca incluyas lugares de la lista "Evitar".
+- Cada lugar se visita una sola vez en todo el viaje: no lo repitas otro día ni a otra hora, tampoco para ver el atardecer. Dedica ese tiempo a otro lugar.
 
 ## HORARIO DE CADA DÍA
 Con ritmo activo, el día empieza entre las 09:00 y las 09:30, con 8-12 paradas, y termina tras la cena o un evento nocturno.
 Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hora del atardecer (miradores y paseos antes de anochecer, lo iluminado después), a una llegada tardía la noche anterior y a la hora de salida. No pases de unas 13 h de actividad al día.
-Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada.
+Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en esas fechas y desde el que se vea ponerse (un mirador que mira al este solo ve la luz en las fachadas). Si el que mejor encaja en la ruta no lo está, dilo en las notas de la parada. Esa parada empieza antes de que se ponga el sol y termina al menos 10 min después.
 
 ## DURACIONES
 - Visitas: el tiempo real, con las colas y el control de seguridad.
@@ -385,7 +394,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 4. Entradas: para cada lugar de pago, decide pagar o exterior según el criterio de entradas y justifícalo en una frase.
 5. Pase turístico: si existe, compara su precio con las entradas recomendadas más los traslados en transporte público, y recógelo en transporte como "pase turístico".
 6. Plan B por lluvia: para cada parada al aire libre, un lugar cubierto a 15 min o menos, abierto a esa hora y que no se visite en ninguna otra parada del viaje. Si no lo hay, omítelo.
-7. Comidas: 3 opciones a 10 min o menos de la ruta que abran ESE día con la cocina abierta a ESA hora, respetando la dieta.
+7. Comidas: 3 opciones a 10 min o menos a pie de la parada anterior o de la siguiente, no en otro barrio, que abran ESE día con la cocina abierta a ESA hora, respetando la dieta. Vale para las 3, no solo para la principal.
 8. Llegada y salida: dónde aparcar cerca del punto de llegada, su precio y su horario, y si hay zonas de tráfico restringido o de bajas emisiones.
 9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.
 10. Tarjeta o bono de transporte: comprueba si para los traslados del plan hace falta o compensa una tarjeta recargable o un bono. Si es así, recoge en transporte el que más conviene como "tarjeta", con recomendado true, su nombre, su precio y dónde se consigue. Si se puede pagar a bordo o con tarjeta bancaria sin pagar más, no lo incluyas.
@@ -394,6 +403,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 - Responde SOLO con un bloque \`\`\`json que contenga un único objeto JSON válido. Nada de texto fuera del bloque.
 - La primera clave es "formato": "wayze-plan-v4". Después, en este orden: viaje, lugares, restaurantes, dias, transporte, info_practica y avisos. Los días van después de los lugares y restaurantes para que cuadren con sus horarios.
 - No escribas lo que calcula la app: horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, número de día ni orden de las paradas.
+- Entrega siempre el plan completo: todos los días con sus visitas y sus comidas. Si no puedes contrastar un dato [verificable], escribe null en ese dato, pero no quites la parada, el restaurante ni el día.
 - Nunca escribas textos de relleno como "VERIFICAR", "N/A" o "?".
 - Horas en formato 24 h; si un sitio cierra a medianoche, escribe 24:00.
 - Si la respuesta se corta, cuando te escriban "continúa" sigue exactamente desde el último carácter, sin repetir nada.
@@ -414,8 +424,8 @@ lugares: una lista; ids L01, L02… sin huecos; cada lugar con
   - categoria: uno de: monumento, mirador, barrio, plaza, museo, mercado, evento, parque, iglesia, otro
   - descripcion [verificable]: un texto — 1-2 frases sobre qué es y qué ver
   - direccion [verificable]: un texto
-  - lat: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668
-  - lng: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
+  - lat [verificable]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará
+  - lng [verificable]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce
   - cierre_temporal [opcional]: un texto — obras o cierres parciales que afecten a las fechas
   - cubierto: true o false
@@ -439,8 +449,8 @@ restaurantes: una lista; ids R01, R02… sin huecos; cada uno con
   - descripcion [verificable]: un texto
   - plato_recomendado [verificable]: un texto
   - direccion [verificable]: un texto
-  - lat: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668
-  - lng: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
+  - lat [verificable]: una latitud en grados decimales con 5 decimales, por ejemplo 38.71668 — null solo si no encuentras su ficha; entonces escribe la dirección completa (calle, número y ciudad), con la que la app lo situará
+  - lng [verificable]: una longitud en grados decimales con 5 decimales, por ejemplo -9.13825
   - telefono [verificable]: un teléfono con prefijo internacional y sin espacios (+351213456789)
   - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de cocina de CADA fecha del viaje; null en una fecha si no se conoce
   - precio_pp_min [verificable]: un número sin moneda, por ejemplo 12.5 — principal y bebida por persona; sin un precio exacto, estímalo con la carta o las reseñas y ponlo en campos_sin_verificar: solo null si no hay ninguna pista
@@ -493,5 +503,7 @@ avisos: una lista de 10 como máximo, por importancia; cada aviso con
 3. Cada hora_inicio que escribas es posterior al final de la parada anterior más su traslado.
 4. La parada "salida" empieza como tarde a la hora de salida.
 5. Todos los ref_id, opciones_ids y plan_b_ref_id existen en lugares o restaurantes.
-6. Cada valor de una lista cerrada es exactamente uno de los permitidos."
+6. Cada valor de una lista cerrada es exactamente uno de los permitidos.
+7. Ningún lugar aparece en dos paradas, y quien va a ver el atardecer sigue allí 10 min después de la puesta de sol.
+8. Las 3 opciones de cada comida están cerca de esa parada y con la cocina abierta a esa hora."
 `;

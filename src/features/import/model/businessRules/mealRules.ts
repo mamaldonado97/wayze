@@ -1,4 +1,10 @@
-import type { ItineraryStop, Restaurant, Trip } from '../../../../domain/trip';
+import { MINUTES_PER_DAY, type IsoDate } from '../../../../domain/schedule';
+import {
+  getDepartureBufferMinutes,
+  type ItineraryStop,
+  type Restaurant,
+  type Trip,
+} from '../../../../domain/trip';
 import { LIST_SEPARATOR } from '../../../../schema';
 import { es } from '../../../../shared/i18n';
 import { createIssue, type ValidationIssue } from '../validationIssue';
@@ -48,6 +54,47 @@ function checkPriceRangeMix(options: readonly Restaurant[], rowNumber: number): 
       message: messages.mealPriceRangeMix,
     }),
   ];
+}
+
+const MINUTES_PER_HOUR = 60;
+/** Hours that, spent whole at the destination, always include a lunch or a dinner. */
+const MEAL_WINDOWS = [
+  { start: 12 * MINUTES_PER_HOUR, end: 16 * MINUTES_PER_HOUR },
+  { start: 19 * MINUTES_PER_HOUR, end: 22 * MINUTES_PER_HOUR },
+] as const;
+
+/** Whether travellers are there for all of a lunch or a dinner time, by when they arrive and leave. */
+function hasMealTime(trip: Trip, date: IsoDate): boolean {
+  const { arrival, departure } = trip.overview.travel;
+  const start = arrival.dateTime.date === date ? arrival.dateTime.minutesOfDay : 0;
+  const end =
+    departure.dateTime.date === date
+      ? departure.dateTime.minutesOfDay - getDepartureBufferMinutes(trip.overview.travel)
+      : MINUTES_PER_DAY;
+  return MEAL_WINDOWS.some((window) => start <= window.start && window.end <= end);
+}
+
+/**
+ * A day with visits and not a single meal is a plan the AI left half done.
+ * Only for a new answer: a trip already saved must never stop opening for it.
+ */
+export function validateDayMeals(trip: Trip): ValidationIssue[] {
+  return trip.days.flatMap(({ date }, index) => {
+    const kinds = trip.itinerary.filter((stop) => stop.date === date).map((stop) => stop.kind);
+    const isHalfDone = kinds.includes('activity') && !kinds.includes('meal');
+    return isHalfDone && hasMealTime(trip, date)
+      ? [
+          createIssue({
+            code: 'DAY_WITHOUT_MEALS',
+            section: 'dias',
+            rowNumber: index + 1,
+            column: 'paradas',
+            expectedDescription: expected.dayMeals,
+            message: messages.dayWithoutMeals(date),
+          }),
+        ]
+      : [];
+  });
 }
 
 /** Each meal offers three different options, mixing price ranges. */

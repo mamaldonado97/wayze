@@ -19,9 +19,31 @@ function describeStatus(planImport: ReturnType<typeof usePlanImport>): string | 
   if (planImport.isValidating) {
     return es.importScreen.validating;
   }
+  if (planImport.locations.isLocating) {
+    return es.importScreen.locating(planImport.locations.missingCount);
+  }
   return planImport.appliedKeys.length > 0
     ? es.importScreen.correctionApplied(planImport.appliedKeys)
     : undefined;
+}
+
+/** What the app located by itself, and what will be missing from the map. */
+function LocationsNotice({
+  locations,
+}: {
+  readonly locations: ReturnType<typeof usePlanImport>['locations'];
+}) {
+  if (locations.isLocating || locations.missingCount === 0) {
+    return null;
+  }
+  return (
+    <div className={styles.notice} role="status">
+      {locations.locatedCount > 0 && <p>{es.importScreen.located(locations.locatedCount)}</p>}
+      {locations.unlocatedNames.length > 0 && (
+        <p>{es.importScreen.notLocated(locations.unlocatedNames)}</p>
+      )}
+    </div>
+  );
 }
 
 /** Paste the AI's plan, see it validated, ask the AI for corrections and save the trip. */
@@ -44,11 +66,16 @@ export function PlanImportPanel({ onSaved, onCancel, ...options }: PlanImportPan
       statusMessage={describeStatus(planImport)}
       report={report}
       correctionMessage={planImport.correctionMessage}
-      notice={correctionNotice}
+      notice={
+        <>
+          {correctionNotice}
+          <LocationsNotice locations={planImport.locations} />
+        </>
+      }
       saveAction={
         <SaveTripActions
           sourceText={planImport.sourceText ?? ''}
-          canSave={planImport.sourceText !== undefined}
+          canSave={planImport.sourceText !== undefined && !planImport.locations.isLocating}
           onSaved={onSaved}
         />
       }

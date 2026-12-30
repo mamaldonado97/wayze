@@ -128,6 +128,39 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
     expect(lunchStop?.startTime).toBe(13 * 60);
   });
 
+  it('takes a visit to the accommodation as being at the accommodation', () => {
+    const plan = loadV4Plan();
+    const friday = (plan.dias as JsonObject[])[0] ?? {};
+    const arrival = (friday.paradas as JsonObject[])[0] ?? {};
+    friday.paradas = [
+      arrival,
+      {
+        ...arrival,
+        tipo: 'actividad',
+        ref_id: 'ALOJAMIENTO',
+        titulo: 'Alojamiento',
+        duracion_min: 0,
+        traslado_modo: 'ninguno',
+        traslado_min: 0,
+      },
+    ];
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    expect(report.trip?.itinerary[1]?.kind).toBe('accommodation');
+  });
+
+  it('keeps opening a saved trip with a day without meals', () => {
+    const plan = loadV4Plan();
+    for (const day of plan.dias as JsonObject[]) {
+      const [first, ...others] = day.paradas as JsonObject[];
+      const visits = others.filter((stop) => stop.tipo !== 'comida');
+      day.paradas =
+        first === undefined ? [] : first.tipo === 'comida' ? visits : [first, ...visits];
+      Object.assign((day.paradas as JsonObject[])[0] ?? {}, { hora_inicio: '10:00' });
+    }
+    expect(validate(plan).issues.map((issue) => issue.code)).not.toContain('DAY_WITHOUT_MEALS');
+  });
+
   it('accepts airports without coordinates', () => {
     const plan = loadV4Plan();
     const trip = plan.viaje as JsonObject;

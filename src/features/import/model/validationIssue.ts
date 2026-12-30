@@ -71,6 +71,7 @@ export const ISSUE_CODE_DEFINITIONS = {
   DEPARTURE_STOP_MISSING: error('businessRules'),
   DEPARTURE_TOO_LATE: error('businessRules'),
   GUIDE_SECTIONS_INCOMPLETE: error('businessRules'),
+  DAY_WITHOUT_MEALS: error('businessRules'),
   // Fewer alternatives than asked is not worth another round with the AI.
   MEAL_OPTIONS_COUNT_INVALID: warning('businessRules'),
   // Only the planned restaurant has to be open; the traveller just will not pick a closed one.

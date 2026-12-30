@@ -63,7 +63,14 @@ function isPlanKey(segment: unknown): segment is PlanKey {
  */
 export function buildPlanCorrectionMessage(issues: readonly ValidationIssue[]): string {
   const errors = sortIssues(issues.filter(isError));
-  const affectedKeys = PLAN_KEYS.filter((key) => errors.some((issue) => issue.path?.[0] === key));
+  const affectedKeys = PLAN_KEYS.filter((key) =>
+    errors.some(
+      (issue) =>
+        issue.path?.[0] === key ||
+        // The missing meals need restaurants, which are in another key.
+        (key === 'restaurantes' && issue.code === 'DAY_WITHOUT_MEALS'),
+    ),
+  );
   const isCut = errors.some((issue) => issue.code === 'JSON_TRUNCATED');
   const needsWholeAnswer = errors.some((issue) => !isPlanKey(issue.path?.[0]));
   return [
