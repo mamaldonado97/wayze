@@ -7,7 +7,7 @@
 
 ### PWA
 
-- `vite-plugin-pwa` (Workbox `generateSW`) con `registerType: 'autoUpdate'`. Una versión nueva se instala en segundo plano y se usa en la siguiente carga.
+- `vite-plugin-pwa` (Workbox `generateSW`) con `registerType: 'prompt'`. Una versión nueva se descarga en segundo plano y espera. `UpdateNotice` avisa («Hay una versión nueva de Wayze», con «Ahora no» y «Actualizar»); si no se acepta, se usa al cerrar y volver a abrir la app. Nunca se recarga sola, porque puede haber algo a medio escribir (hasta la v3.7.0, con `autoUpdate`, sí lo hacía). Se busca al abrir la app, al volver a ella, al recuperar la conexión y cada 10 minutos (`src/app/appUpdates.ts`).
 - **Precaché:** todo el build (HTML, JS, CSS, iconos y las fuentes `woff2` autoalojadas), unos 1,3 MB. Las rutas profundas sin conexión las sirve `index.html` (`navigateFallback`). Los viajes vienen de IndexedDB.
 - **Teselas del mapa:** se guardan solo las que ya se han visto (`CacheFirst`, 600 como máximo, 7 días). Nada se descarga por adelantado, como pide la política de uso de OpenStreetMap.
   - Los 7 días coinciden con lo que su servidor permite servir desde caché (`stale-while-revalidate` y `stale-if-error` = 604800 s).

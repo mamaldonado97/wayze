@@ -53,6 +53,12 @@ export const es = {
       minimum === maximum ? minimum : `${minimum} – ${maximum}`,
   },
 
+  appUpdate: {
+    available: 'Hay una versión nueva de Wayze.',
+    postpone: 'Ahora no',
+    apply: 'Actualizar',
+  },
+
   account: {
     label: 'Tu cuenta',
     openMenu: (name: string) => `Tu cuenta: ${name}`,

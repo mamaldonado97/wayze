@@ -31,7 +31,8 @@ function readSecurityHeaders(): Record<string, string> {
 
 function createPwaPlugin(): PluginOption {
   return VitePWA({
-    registerType: 'autoUpdate',
+    // A new version waits until the person accepts it (src/app/appUpdates.ts).
+    registerType: 'prompt',
     injectRegister: false,
     includeAssets: ['wayzi-mini.svg', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png'],
     manifest: {
@@ -53,6 +54,8 @@ function createPwaPlugin(): PluginOption {
       ],
     },
     workbox: {
+      // The first visit already works offline, and can be updated, without reloading.
+      clientsClaim: true,
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       navigateFallback: `${basePath}index.html`,
       // Firebase Hosting's reserved URLs, such as the sign-in handler (/__/auth/handler), must
