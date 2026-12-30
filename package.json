@@ -1,6 +1,6 @@
 {
   "name": "easytravel",
-  "version": "0.0.0",
+  "version": "3.9.0",
   "description": "PWA para llevar el itinerario de un viaje, con los datos en Google Sheets",
   "scripts": {
     "dev": "vite",

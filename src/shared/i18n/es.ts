@@ -223,6 +223,7 @@ export const es = {
   },
 
   home: {
+    version: (version: string) => `Wayze ${version}`,
     title: 'Mis viajes',
     emptyTitle: '¿Adónde vamos?',
     emptyDescription: 'Cuéntale a Wayze tu destino y tus fechas. Tu IA prepara el itinerario.',

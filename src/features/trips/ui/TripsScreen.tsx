@@ -126,6 +126,9 @@ export function TripsScreen() {
       <InstallBanner />
       <DeviceTripsUpload />
       <TripsContent />
+      <footer className={styles.version}>
+        {es.home.version(import.meta.env.VITE_APP_VERSION)}
+      </footer>
     </main>
   );
 }

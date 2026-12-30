@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type PluginOption } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import firebaseConfig from './firebase.json' with { type: 'json' };
+import packageJson from './package.json' with { type: 'json' };
 
 const COVERAGE_THRESHOLD_PERCENT = 90;
 const SECONDS_PER_DAY = 86_400;
@@ -83,6 +84,8 @@ function createPwaPlugin(): PluginOption {
 
 export default defineConfig(({ mode }) => ({
   base: basePath,
+  // Shown in «Mis viajes», to know which version a device has loaded.
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(packageJson.version) },
   plugins: [react(), mode === 'test' ? null : createPwaPlugin()],
   preview: { headers: readSecurityHeaders() },
   test: {

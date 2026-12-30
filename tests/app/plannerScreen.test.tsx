@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import packageJson from '../../package.json' with { type: 'json' };
 import { loadV4Plan, type JsonObject } from '../fixtures/v4Fixture';
 import { fillLisbonForm, pasteAnswer, planLisbonTrip, reachAnswerStep } from './lisbonTripSetup';
 import { createFakePlaceSearch } from '../fakes/fakePlaceSearch';
@@ -44,6 +45,11 @@ describe('planning a new trip', () => {
     expect(steps.getByText(/Paso 1 de 3/).parentElement).toHaveAttribute('aria-current', 'step');
     // With no prompt prepared yet, there is no answer to paste.
     expect(steps.getByRole('button', { name: /Paso 3 de 3/ })).toBeDisabled();
+  });
+
+  it('shows in "Mis viajes" which version is loaded', async () => {
+    renderApp('/');
+    expect(await screen.findByText(`Wayze ${packageJson.version}`)).toBeInTheDocument();
   });
 
   it('points out what is missing in the form', async () => {
