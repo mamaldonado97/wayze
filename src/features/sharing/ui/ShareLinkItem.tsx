@@ -34,7 +34,6 @@ export function ShareLinkItem({ link, destination, isRevoking, onRevoke }: Share
           event.target.select();
         }}
       />
-      <span className={styles.hint}>{roleName}</span>
       <div className={styles.linkActions}>
         <Button variant="secondary" iconName="copy" onClick={() => void clipboard.copy(url)}>
           {clipboard.status === 'copied' ? es.sharing.byLink.copied : es.sharing.byLink.copy}

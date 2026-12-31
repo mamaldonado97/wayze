@@ -6,7 +6,7 @@ import type {
   SharingFailure,
   TripSharing,
 } from '../../../domain/trip';
-import { fail, type Result } from '../../../shared/lib';
+import { fail, succeed, type Result } from '../../../shared/lib';
 import { tripQueryKeys } from '../../trips';
 import { useTripSharing } from './TripSharingContext';
 
@@ -110,11 +110,21 @@ export function useRemoveMember(tripId: string) {
   });
 }
 
+/** Creates the link of a role, unless there is one already (made on another device, say). */
 export function useCreateShareLink(tripId: string) {
   return useSharingChange({
     tripId,
     refreshes: ['links'],
-    run: (sharing, role: ShareRole) => sharing.createShareLink({ tripId, role }),
+    run: async (sharing, role: ShareRole) => {
+      const links = await sharing.listShareLinks(tripId);
+      if (!links.ok) {
+        return links;
+      }
+      const existingLink = links.value.find((link) => link.role === role);
+      return existingLink === undefined
+        ? sharing.createShareLink({ tripId, role })
+        : succeed(existingLink);
+    },
   });
 }
 

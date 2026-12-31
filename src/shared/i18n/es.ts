@@ -145,8 +145,9 @@ export const es = {
     byLink: {
       title: 'Con un enlace',
       intro:
-        'Cualquiera que abra el enlace y entre con su cuenta de Google se une al viaje. Desactívalo cuando ya no lo necesites.',
+        'Cualquiera que abra el enlace y entre con su cuenta de Google se une al viaje. Sirve para todas las personas que quieras; desactívalo cuando ya no lo necesites.',
       create: 'Crear enlace',
+      createLabel: (role: string) => `Crear enlace para ${role.toLowerCase()}`,
       creating: 'Creando…',
       linkLabel: (role: string) => `Enlace para ${role.toLowerCase()}`,
       copy: 'Copiar',
@@ -155,7 +156,6 @@ export const es = {
       shareText: (destination: string) => `Te comparto mi viaje a ${destination} en Wayze`,
       revoke: 'Desactivar',
       revokeLabel: (role: string) => `Desactivar el enlace para ${role.toLowerCase()}`,
-      empty: 'No hay enlaces activos.',
     },
     people: {
       title: 'Con acceso',

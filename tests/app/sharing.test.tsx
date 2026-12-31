@@ -32,6 +32,16 @@ function renderAs(user: AccountUser, cloud: FakeCloud, path: string) {
   return { ...renderApp(path, { accountServices: services }), session };
 }
 
+function readerLink(code: string) {
+  return {
+    code,
+    tripId: TRIP_ID,
+    role: 'reader' as const,
+    createdAt: '2026-11-28T10:00:00.000Z',
+    createdBy: ANA.uid,
+  };
+}
+
 function getPeople() {
   return within(screen.getByRole('list', { name: 'Con acceso' }));
 }
@@ -153,7 +163,9 @@ describe('changing who has access', () => {
     await screen.findByRole('button', { name: /Desactivar el enlace/ });
     fireEvent.click(screen.getByRole('button', { name: 'Quitar a luis@example.com del viaje' }));
 
-    expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Crear enlace para ver el viaje' }),
+    ).toBeInTheDocument();
     expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('podrá volver a entrar'));
     expect(cloud.trips.get(TRIP_ID)?.members.size).toBe(0);
     expect(cloud.invites.size).toBe(0);
@@ -222,8 +234,8 @@ describe('sharing a trip with a link', () => {
   it('creates a link that someone else opens to join, and switches it off', async () => {
     const cloud = cloudWithAnasTrip();
     renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
-    expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Crear enlace' }));
+    const createName = 'Crear enlace para ver y ajustar el viaje';
+    fireEvent.click(await screen.findByRole('button', { name: createName }));
 
     const linkField = await screen.findByRole('textbox', {
       name: 'Enlace para ver y ajustar el viaje',
@@ -236,8 +248,52 @@ describe('sharing a trip with a link', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Desactivar el enlace para ver y ajustar el viaje' }),
     );
-    expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: createName })).toBeInTheDocument();
     expect(cloud.invites.size).toBe(0);
+  });
+
+  it('allows one link of each kind and no more', async () => {
+    const cloud = cloudWithAnasTrip();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear enlace para ver el viaje' }));
+    await screen.findByRole('textbox', { name: 'Enlace para ver el viaje' });
+    const createWriter = screen.getByRole('button', {
+      name: 'Crear enlace para ver y ajustar el viaje',
+    });
+    await waitFor(() => {
+      expect(createWriter).toBeEnabled();
+    });
+    fireEvent.click(createWriter);
+    await screen.findByRole('textbox', { name: 'Enlace para ver y ajustar el viaje' });
+    expect(screen.queryByRole('button', { name: /^Crear enlace/ })).not.toBeInTheDocument();
+    expect([...cloud.invites.values()].map(({ role }) => role)).toEqual(['reader', 'writer']);
+  });
+
+  it('shows the link made meanwhile on another device instead of a second one', async () => {
+    const cloud = cloudWithAnasTrip();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    const create = await screen.findByRole('button', { name: 'Crear enlace para ver el viaje' });
+    cloud.invites.set('other-device-0123456789ab', readerLink('other-device-0123456789ab'));
+    fireEvent.click(create);
+    expect(await screen.findByRole('textbox', { name: 'Enlace para ver el viaje' })).toHaveValue(
+      buildShareLinkUrl({
+        code: 'other-device-0123456789ab',
+        origin: window.location.origin,
+        basePath: '/',
+      }),
+    );
+    expect(cloud.invites.size).toBe(1);
+  });
+
+  it('still lists every link created when several of a kind were allowed', async () => {
+    const cloud = cloudWithAnasTrip();
+    for (const code of ['old-link-a-0123456789abc', 'old-link-b-0123456789abc']) {
+      cloud.invites.set(code, readerLink(code));
+    }
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    expect(
+      await screen.findAllByRole('button', { name: 'Desactivar el enlace para ver el viaje' }),
+    ).toHaveLength(2);
   });
 
   it('joins the trip when a signed-in person opens the link', async () => {

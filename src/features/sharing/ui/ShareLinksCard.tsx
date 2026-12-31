@@ -1,10 +1,8 @@
-import { useState } from 'react';
-import type { ShareRole } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
-import { Button, Card, LoadingState } from '../../../shared/ui';
+import { Card, LoadingState } from '../../../shared/ui';
+import { SHARE_ROLES } from '../model/shareRoles';
 import { useCreateShareLink, useRevokeShareLink, useShareLinks } from '../model/sharingQueries';
-import { ShareLinkItem } from './ShareLinkItem';
-import { ShareRolePicker } from './ShareRolePicker';
+import { RoleLinkBlock } from './RoleLinkBlock';
 import styles from './sharing.module.css';
 
 interface ShareLinksCardProps {
@@ -12,12 +10,11 @@ interface ShareLinksCardProps {
   readonly destination: string;
 }
 
-/** The owner creates links to send (for example by WhatsApp) and switches them off. */
+/** The owner creates a link of each kind to send (for example by WhatsApp) and switches it off. */
 export function ShareLinksCard({ tripId, destination }: ShareLinksCardProps) {
   const links = useShareLinks(tripId);
   const createLink = useCreateShareLink(tripId);
   const revokeLink = useRevokeShareLink(tripId);
-  const [role, setRole] = useState<ShareRole>('writer');
   const failure = [createLink.data, revokeLink.data, links.data].find(
     (result) => result?.ok === false,
   );
@@ -26,42 +23,29 @@ export function ShareLinksCard({ tripId, destination }: ShareLinksCardProps) {
     <Card title={es.sharing.byLink.title}>
       <div className={styles.form}>
         <p className={styles.hint}>{es.sharing.byLink.intro}</p>
-        <ShareRolePicker name="link-share-role" role={role} onChange={setRole} />
-        <Button
-          iconName="plus"
-          variant="secondary"
-          isFullWidth
-          disabled={createLink.isPending}
-          onClick={() => {
-            createLink.mutate(role);
-          }}
-        >
-          {createLink.isPending ? es.sharing.byLink.creating : es.sharing.byLink.create}
-        </Button>
         {failure?.ok === false && (
           <p role="alert" className={styles.error}>
             {es.sharing.failures[failure.error]}
           </p>
         )}
         {links.isPending && <LoadingState />}
-        {links.isSuccess && activeLinks.length === 0 && (
-          <p className={styles.hint}>{es.sharing.byLink.empty}</p>
-        )}
-        {activeLinks.length > 0 && (
-          <ul className={styles.links}>
-            {activeLinks.map((link) => (
-              <ShareLinkItem
-                key={link.code}
-                link={link}
-                destination={destination}
-                isRevoking={revokeLink.isPending}
-                onRevoke={(revoked) => {
-                  revokeLink.mutate(revoked);
-                }}
-              />
-            ))}
-          </ul>
-        )}
+        {links.isSuccess &&
+          SHARE_ROLES.map((role) => (
+            <RoleLinkBlock
+              key={role}
+              role={role}
+              links={activeLinks.filter((link) => link.role === role)}
+              destination={destination}
+              isCreating={createLink.isPending && createLink.variables === role}
+              isBusy={createLink.isPending || revokeLink.isPending}
+              onCreate={() => {
+                createLink.mutate(role);
+              }}
+              onRevoke={(link) => {
+                revokeLink.mutate(link);
+              }}
+            />
+          ))}
       </div>
     </Card>
   );

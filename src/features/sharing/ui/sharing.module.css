@@ -134,6 +134,19 @@
   color: var(--color-error-text);
 }
 
+.roleLink {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.roleLinkTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .links {
   display: grid;
   gap: 16px;

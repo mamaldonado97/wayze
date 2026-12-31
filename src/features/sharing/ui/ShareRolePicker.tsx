@@ -1,9 +1,8 @@
 import { useId } from 'react';
 import type { ShareRole } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
+import { SHARE_ROLES } from '../model/shareRoles';
 import styles from './sharing.module.css';
-
-const SHARE_ROLES: readonly ShareRole[] = ['reader', 'writer'];
 
 interface ShareRolePickerProps {
   /** Keeps the radio groups of different forms apart. */
