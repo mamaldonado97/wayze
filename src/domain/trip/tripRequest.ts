@@ -35,6 +35,11 @@ export interface TripRequest {
   readonly endDate: IsoDate;
   readonly travelerCount: number;
   readonly luggage: LuggageKind;
+  /**
+   * Whether the flight back goes through passport control. `undefined` by car
+   * and in trips planned before the form asked for it.
+   */
+  readonly hasPassportControl: boolean | undefined;
   readonly travel: PlannedTravel;
   /** `undefined` on a day trip (`isDayTrip`), which has no accommodation. */
   readonly accommodationAddress: string | undefined;

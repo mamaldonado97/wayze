@@ -347,6 +347,9 @@ export const es = {
         'Dónde dejas el coche o empiezas la ruta. Si lo dejas vacío, la IA buscará un aparcamiento.',
       airport: 'Aeropuerto',
       airportPlaceholder: 'Ciudad, nombre o código (LIS)',
+      passportControl: 'Hay control de pasaportes a la vuelta',
+      airportBufferHint: (duration: string) =>
+        `El plan contará con estar en el aeropuerto ${duration} antes del vuelo.`,
       travelerCount: 'Viajeros',
       fewerTravelers: 'Un viajero menos',
       moreTravelers: 'Un viajero más',

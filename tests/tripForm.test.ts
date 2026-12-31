@@ -3,6 +3,7 @@ import type { IsoDate } from '../src/domain/schedule';
 import {
   createEmptyTripForm,
   applyTripFormChanges,
+  expectsPassportControl,
   isFormDayTrip,
   canGiveStartingPoint,
   listFormTripDates,
@@ -32,6 +33,46 @@ function lisbonForm(changes: Partial<TripFormValues> = {}): TripFormValues {
     ...changes,
   };
 }
+
+describe('passport control on the way back', () => {
+  const pickArrival = (arrivalAirport: string, arrivalCountryCode: string) =>
+    applyTripFormChanges(createEmptyTripForm(), { arrivalAirport, arrivalCountryCode });
+
+  it('follows the airport picked, also when the return one is copied from the arrival', () => {
+    expect(expectsPassportControl(pickArrival('Heathrow (LHR)', 'GB'))).toBe(true);
+    expect(expectsPassportControl(pickArrival('Lisboa (LIS)', 'PT'))).toBe(false);
+  });
+
+  it('keeps what the traveller says until the return airport changes', () => {
+    const corrected = applyTripFormChanges(pickArrival('Heathrow (LHR)', 'GB'), {
+      hasPassportControl: false,
+    });
+    expect(expectsPassportControl(corrected)).toBe(false);
+    expect(expectsPassportControl(applyTripFormChanges(corrected, { diet: 'vegana' }))).toBe(false);
+    const elsewhere = applyTripFormChanges(corrected, {
+      departureAirport: 'Edinburgh (EDI)',
+      departureCountryCode: 'GB',
+    });
+    expect(expectsPassportControl(elsewhere)).toBe(true);
+  });
+
+  it('forgets the country once the airport is typed by hand', () => {
+    const typed = applyTripFormChanges(pickArrival('Heathrow (LHR)', 'GB'), {
+      departureAirport: 'Beauvais',
+    });
+    expect(expectsPassportControl(typed)).toBe(false);
+  });
+
+  it('goes into the request only when flying', () => {
+    const read = (changes: Partial<TripFormValues>) => {
+      const result = validateTripForm(lisbonForm(changes), TODAY);
+      return result.ok ? result.value.hasPassportControl : 'invalid';
+    };
+    expect(read({})).toBe(false);
+    expect(read({ hasPassportControl: true })).toBe(true);
+    expect(read({ hasPassportControl: true, travelMode: 'car' })).toBeUndefined();
+  });
+});
 
 describe('validateTripForm', () => {
   it('turns a complete form into the trip request', () => {

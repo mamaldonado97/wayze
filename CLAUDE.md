@@ -30,7 +30,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Funciones empiezan por verbo (`parseImportText`, `isOpenAt`).
 - Booleanos empiezan por `is`, `has`, `can` o `should`.
 - Componentes React: sustantivo en PascalCase, uno por archivo, archivo con el mismo nombre.
-- Nada de números ni cadenas mágicas: constantes con nombre (`AIRPORT_BUFFER_MINUTES_CARRY_ON = 90`).
+- Nada de números ni cadenas mágicas: constantes con nombre (`AIRPORT_BUFFER_MINUTES = 120`).
 
 ### Funciones y módulos
 
@@ -72,6 +72,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Un viaje se guarda como documento JSON (`buildTripDocumentText`: formulario, plan y guía) y se lee con `parseStoredTrip`, que lo vuelve a validar y a calcular.
 - El planificador (`features/planner`, ruta `/nuevo-viaje`) tiene tres pasos: formulario, prompt y respuesta. El prompt lo genera `buildTripPrompt` a partir de los contratos v4 (`planFieldGuide.ts` añade una pista por campo, tipada por registro). Su texto está en español dentro de `features/planner/model/prompt/` y no en `es.ts`, porque es el contrato con la IA. `tests/tripPrompt.test.ts` lo fija con una instantánea: si cambia, revisa el diff antes de actualizarla.
 - Se viaja en avión o en coche (`medio_transporte`, [ADR 0013](docs/adr/0013-travel-by-car.md)). `TripRequest.travel` y `TripOverview.travel` son uniones por `mode`: lee los aeropuertos solo tras comprobar `mode === 'flight'`. En coche, `llegada` y `salida` son en el alojamiento; usa `isAirportStop` y `getDepartureBufferMinutes` en lugar de dar por hecho que hay aeropuerto.
+- La antelación en el aeropuerto es de 120 min, o 180 con control de pasaportes ([ADR 0026](docs/adr/0026-airport-buffer.md)). `control_pasaportes` lo deduce el formulario del país del aeropuerto de salida (`expectsPassportControl`) y se puede cambiar. Un viaje guardado sin ese dato conserva la regla antigua (90/120 según el equipaje): si no, dejaría de validar y no se abriría.
 - Un viaje de un solo día (`isDayTrip`) no tiene alojamiento ([ADR 0014](docs/adr/0014-day-trips.md)): `accommodationAddress` es `undefined`. En coche, el ancla `ALOJAMIENTO` es entonces el punto de llegada opcional (`startingPointAddress`) o un aparcamiento que elige la IA. Pregunta a `getTripBase` dónde empieza y acaba cada día, y usa `getTripBaseAddress` y `getAccommodationPlaceQuery` en lugar de leer las direcciones.
 - Los aeropuertos y las direcciones del formulario se sugieren al escribir ([ADR 0015](docs/adr/0015-place-suggestions.md)), a través de `PlaceSearch` (`domain/places`): aeropuertos de la lista incluida (`npm run airports` la regenera; no la formatees con Prettier) y direcciones de Photon. El texto escrito siempre vale. Las coordenadas de la sugerencia elegida van en `TripRequest.baseCoordinates` y se descartan al editar el texto. Los tests usan `tests/fakes/fakePlaceSearch.ts` y nunca llaman a Photon.
 - En el formulario, las preferencias van plegadas (`CollapsibleFormSection`) y `buildPreferencesSummary` dice qué hay dentro. Solo se pliega lo que no puede tener errores: al enviar, el foco va al primer campo con error. Los campos de texto miden al menos 16 px; con menos, el iPhone amplía la página al enfocarlos.

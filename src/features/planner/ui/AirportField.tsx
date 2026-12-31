@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Airport } from '../../../domain/places';
 import { es } from '../../../shared/i18n';
 import { Combobox } from '../../../shared/ui';
 import { useAirportSuggestions } from '../model/usePlaceSuggestions';
@@ -10,11 +11,13 @@ interface AirportFieldProps {
   readonly visibleLabel?: string | undefined;
   readonly error?: string | undefined;
   readonly value: string;
-  readonly onChange: (text: string) => void;
+  readonly onTextChange: (text: string) => void;
+  readonly onPick: (airport: Airport) => void;
 }
 
 /** An airport, suggested from the bundled list by city, name or IATA code. */
-export function AirportField({ label, visibleLabel, error, value, onChange }: AirportFieldProps) {
+export function AirportField(props: AirportFieldProps) {
+  const { label, visibleLabel, error, value, onTextChange, onPick } = props;
   const [isTyping, setIsTyping] = useState(false);
   const suggestions = useAirportSuggestions({ text: value, isTyping });
   return (
@@ -28,13 +31,13 @@ export function AirportField({ label, visibleLabel, error, value, onChange }: Ai
           placeholder={es.planner.fields.airportPlaceholder}
           onInputChange={(text) => {
             setIsTyping(true);
-            onChange(text);
+            onTextChange(text);
           }}
           onSelect={(optionId) => {
-            const airportName = suggestions.findAirportName(optionId);
-            if (airportName !== undefined) {
+            const airport = suggestions.findAirport(optionId);
+            if (airport !== undefined) {
               setIsTyping(false);
-              onChange(airportName);
+              onPick(airport);
             }
           }}
           onFocusChange={(isFocused) => {

@@ -4,6 +4,7 @@ export {
   normalizeSearchText,
   searchAirports,
 } from './airportSearch';
+export { isSchengenCountry } from './schengenArea';
 export type {
   AddressSearchFailure,
   AddressSuggestion,

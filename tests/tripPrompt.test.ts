@@ -78,6 +78,13 @@ describe('buildTripPrompt', () => {
     expect(prompt).toContain('× 1,35 a 4,5 km/h');
   });
 
+  it('asks to be at the airport two hours before, or three with passport control', () => {
+    const promptWith = (hasPassportControl: boolean) =>
+      buildTripPrompt({ ...lisbonRequest, hasPassportControl });
+    expect(promptWith(false)).toContain('en el aeropuerto 120 min antes');
+    expect(promptWith(true)).toContain('en el aeropuerto 180 min antes');
+  });
+
   it('adapts the rules to checked luggage, another pace and an empty form', () => {
     const otherPrompt = buildTripPrompt({
       ...lisbonRequest,

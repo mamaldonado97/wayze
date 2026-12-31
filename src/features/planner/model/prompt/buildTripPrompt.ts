@@ -129,7 +129,7 @@ function describeTravelRules(request: TripRequest): string[] {
   if (base !== 'none' && request.travel.mode === 'car') {
     return [...describeCarRules(base), ...dayTripRules];
   }
-  const bufferMinutes = getRequiredAirportBufferMinutes(request.luggage);
+  const bufferMinutes = getRequiredAirportBufferMinutes(request);
   return [
     `- Hay que estar en el aeropuerto ${String(bufferMinutes)} min antes de la salida del vuelo: la parada "salida" empieza a esa hora como tarde.`,
     ...describeLuggageRules(request),

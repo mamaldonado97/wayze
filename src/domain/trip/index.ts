@@ -1,6 +1,6 @@
 export {
-  AIRPORT_BUFFER_MINUTES_CARRY_ON,
-  AIRPORT_BUFFER_MINUTES_CHECKED_BAG,
+  AIRPORT_BUFFER_MINUTES,
+  AIRPORT_BUFFER_MINUTES_PASSPORT_CONTROL,
   getDepartureBufferMinutes,
   getRequiredAirportBufferMinutes,
 } from './airportBuffer';

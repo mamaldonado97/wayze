@@ -159,7 +159,10 @@ function buildTravel({ request, plan }: DerivationInput): TripTravel {
       terminal: trip.salida_terminal,
       coordinates: toOptionalCoordinates(trip.salida_lat, trip.salida_lng),
     },
-    airportBufferMinutes: getRequiredAirportBufferMinutes(request.equipaje),
+    airportBufferMinutes: getRequiredAirportBufferMinutes({
+      luggage: request.equipaje,
+      hasPassportControl: request.control_pasaportes,
+    }),
   };
 }
 

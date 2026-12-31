@@ -18,6 +18,15 @@ export const PORTO_AIRPORT: Airport = {
   otherNames: 'Porto',
 };
 
+export const LONDON_AIRPORT: Airport = {
+  iataCode: 'LHR',
+  name: 'London Heathrow Airport',
+  city: 'Londres',
+  countryCode: 'GB',
+  coordinates: { latitude: 51.4706, longitude: -0.4619 },
+  otherNames: 'London',
+};
+
 export const LISBON_ACCOMMODATION: AddressSuggestion = {
   title: 'Rua Martim Vaz 80',
   detail: '1150-245 Lisboa, Portugal',

@@ -7,6 +7,7 @@ import {
   type IsoDate,
   type LocalDateTime,
 } from '../../../domain/schedule';
+import { isSchengenCountry } from '../../../domain/places';
 import {
   isDayTrip,
   type Coordinates,
@@ -42,9 +43,14 @@ export const tripFormValuesSchema = z.object({
   arrivalDate: z.string().catch(''),
   arrivalTime: z.string().catch(''),
   arrivalAirport: z.string().catch(''),
+  /** The country of the airport picked from the suggestions; `null` once it is typed by hand. */
+  arrivalCountryCode: z.string().nullable().catch(null),
   departureDate: z.string().catch(''),
   departureTime: z.string().catch(''),
   departureAirport: z.string().catch(''),
+  departureCountryCode: z.string().nullable().catch(null),
+  /** As the traveller said; `null` while it follows the departure airport. */
+  hasPassportControl: z.boolean().nullable().catch(null),
   accommodationAddress: z.string().catch(''),
   /** Where the address picked from the suggestions is; `null` once it is typed by hand. */
   accommodationCoordinates: coordinatesSchema.nullable().catch(null),
@@ -76,13 +82,16 @@ export function createEmptyTripForm(): TripFormValues {
 }
 
 /**
- * An address typed by hand is no longer the suggestion that was picked, so
- * its coordinates are dropped unless the change brings new ones.
+ * An address or airport typed by hand is no longer the suggestion that was
+ * picked, so its coordinates or country are dropped unless the change brings
+ * new ones.
  */
-function dropStaleCoordinates(changes: Partial<TripFormValues>): Partial<TripFormValues> {
+function dropStaleSuggestions(changes: Partial<TripFormValues>): Partial<TripFormValues> {
   return {
     ...(changes.accommodationAddress === undefined ? {} : { accommodationCoordinates: null }),
     ...(changes.startingPoint === undefined ? {} : { startingPointCoordinates: null }),
+    ...(changes.arrivalAirport === undefined ? {} : { arrivalCountryCode: null }),
+    ...(changes.departureAirport === undefined ? {} : { departureCountryCode: null }),
     ...changes,
   };
 }
@@ -111,7 +120,13 @@ export function applyTripFormChanges(
   values: TripFormValues,
   changes: Partial<TripFormValues>,
 ): TripFormValues {
-  const updated = { ...values, ...dropStaleCoordinates(changes) };
+  const updated = { ...values, ...dropStaleSuggestions(changes) };
+  const departureAirport = followLeader({
+    follower: updated.departureAirport,
+    previousLeader: values.arrivalAirport,
+    newLeader: changes.arrivalAirport,
+  });
+  const hasDepartureAirportChanged = departureAirport !== values.departureAirport;
   return {
     ...updated,
     arrivalDate: followLeader({
@@ -124,11 +139,13 @@ export function applyTripFormChanges(
       previousLeader: values.endDate,
       newLeader: changes.endDate,
     }),
-    departureAirport: followLeader({
-      follower: updated.departureAirport,
-      previousLeader: values.arrivalAirport,
-      newLeader: changes.arrivalAirport,
-    }),
+    departureAirport,
+    departureCountryCode:
+      departureAirport === updated.arrivalAirport
+        ? (updated.arrivalCountryCode ?? updated.departureCountryCode)
+        : updated.departureCountryCode,
+    // What was said of one airport does not hold for another.
+    hasPassportControl: hasDepartureAirportChanged ? null : updated.hasPassportControl,
   };
 }
 
@@ -198,6 +215,18 @@ export function isFormDayTrip(values: TripFormValues): boolean {
   const startDate = readDate(values.startDate);
   const endDate = readDate(values.endDate);
   return startDate !== undefined && endDate !== undefined && isDayTrip({ startDate, endDate });
+}
+
+/**
+ * Whether the flight back goes through passport control: what the traveller
+ * said or, until then, whether the airport picked is outside the Schengen area.
+ */
+export function expectsPassportControl(values: TripFormValues): boolean {
+  const { hasPassportControl, departureCountryCode } = values;
+  return (
+    hasPassportControl ??
+    (departureCountryCode !== null && !isSchengenCountry(departureCountryCode))
+  );
 }
 
 /** On a day trip by car the traveller may say where they arrive; otherwise the AI picks a car park. */
@@ -341,6 +370,7 @@ function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
     endDate: values.endDate as IsoDate,
     travelerCount: Number(values.travelerCount),
     luggage: values.luggage,
+    hasPassportControl: values.travelMode === 'flight' ? expectsPassportControl(values) : undefined,
     travel: toPlannedTravel(values),
     // Whatever was typed before the dates became a single day is left out.
     accommodationAddress: isFormDayTrip(values) ? undefined : values.accommodationAddress.trim(),

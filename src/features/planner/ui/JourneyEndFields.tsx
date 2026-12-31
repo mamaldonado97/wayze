@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { formatAirportName } from '../../../domain/places';
 import { es } from '../../../shared/i18n';
 import { Icon, type IconName } from '../../../shared/ui';
 import type { TripFormErrors, TripFormValues } from '../model/tripForm';
@@ -13,6 +14,7 @@ export interface JourneyEndFieldNames {
   readonly date: 'arrivalDate' | 'departureDate';
   readonly time: 'arrivalTime' | 'departureTime';
   readonly airport: 'arrivalAirport' | 'departureAirport';
+  readonly airportCountry: 'arrivalCountryCode' | 'departureCountryCode';
 }
 
 export interface JourneyEndLabels {
@@ -95,8 +97,14 @@ export function JourneyEndFields({
           visibleLabel={fields.airport}
           error={errors[fieldNames.airport]}
           value={values[fieldNames.airport]}
-          onChange={(text) => {
+          onTextChange={(text) => {
             onChange({ [fieldNames.airport]: text });
+          }}
+          onPick={(airport) => {
+            onChange({
+              [fieldNames.airport]: formatAirportName(airport),
+              [fieldNames.airportCountry]: airport.countryCode,
+            });
           }}
         />
       )}

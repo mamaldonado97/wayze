@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { formatAirportName, searchAirports, type AddressSuggestion } from '../../../domain/places';
+import { searchAirports, type AddressSuggestion, type Airport } from '../../../domain/places';
 import { useDebouncedValue } from '../../../shared/hooks';
 import { usePlaceSearch } from './PlaceSearchContext';
 import {
@@ -51,8 +51,8 @@ export function useAddressSuggestions(
 }
 
 export interface AirportSuggestions extends SuggestionsView {
-  /** The airport's name as written in the form, for the option picked. */
-  readonly findAirportName: (optionId: string) => string | undefined;
+  /** The airport of the option picked. */
+  readonly findAirport: (optionId: string) => Airport | undefined;
 }
 
 /** Airports from the bundled list, loaded the first time one is typed. */
@@ -73,9 +73,6 @@ export function useAirportSuggestions(params: SuggestionsParams): AirportSuggest
   );
   return {
     ...buildAirportSuggestionsView({ hasQuery, matches }),
-    findAirportName: (optionId) => {
-      const airport = matches?.find((match) => match.iataCode === optionId);
-      return airport === undefined ? undefined : formatAirportName(airport);
-    },
+    findAirport: (optionId) => matches?.find((match) => match.iataCode === optionId),
   };
 }

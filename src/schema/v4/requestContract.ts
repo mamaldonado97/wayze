@@ -31,6 +31,8 @@ export const tripRequestRecord = defineJsonRecord({
   equipaje: requiredField(createJsonEnumFormat(luggageEnum)),
   // Optional: trips saved before travelling by car existed were all by plane.
   medio_transporte: optionalField(createJsonEnumFormat(travelModeEnum)),
+  // Optional: only when flying, and trips saved before it keep the former airport rule.
+  control_pasaportes: optionalField(jsonBooleanFormat),
   llegada_fecha_hora: requiredField(jsonLocalDateTimeFormat),
   // Required by plane only, which `tripRequestSchema` checks.
   llegada_aeropuerto: optionalField(jsonTextFormat),
@@ -107,6 +109,7 @@ export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
     endDate: parsed.fecha_fin,
     travelerCount: parsed.viajeros,
     luggage: parsed.equipaje,
+    hasPassportControl: parsed.control_pasaportes,
     travel: toPlannedTravel(parsed),
     accommodationAddress: parsed.aloj_direccion,
     startingPointAddress: parsed.punto_llegada,
@@ -145,6 +148,7 @@ export function serializeTripRequest(request: TripRequest): Readonly<Record<stri
     fecha_fin: request.endDate,
     viajeros: request.travelerCount,
     equipaje: luggageEnum.format.serialize(request.luggage),
+    control_pasaportes: request.hasPassportControl ?? null,
     ...serializeTravel(request.travel),
     aloj_direccion: request.accommodationAddress ?? null,
     punto_llegada: request.startingPointAddress ?? null,

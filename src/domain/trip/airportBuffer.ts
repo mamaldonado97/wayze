@@ -1,13 +1,30 @@
 import type { LuggageKind, TripTravel } from './trip';
 
-export const AIRPORT_BUFFER_MINUTES_CARRY_ON = 90;
-export const AIRPORT_BUFFER_MINUTES_CHECKED_BAG = 120;
+export const AIRPORT_BUFFER_MINUTES = 120;
+export const AIRPORT_BUFFER_MINUTES_PASSPORT_CONTROL = 180;
 
-/** How long before departure travellers must be at the airport, by the prompt's fixed rule. */
-export function getRequiredAirportBufferMinutes(luggage: LuggageKind): number {
-  return luggage === 'carryOnOnly'
-    ? AIRPORT_BUFFER_MINUTES_CARRY_ON
-    : AIRPORT_BUFFER_MINUTES_CHECKED_BAG;
+// The rule until v3.9: trips planned with it are still measured by it, or they would stop
+// being valid and could not be opened.
+const FORMER_BUFFER_MINUTES_BY_LUGGAGE: Readonly<Record<LuggageKind, number>> = {
+  carryOnOnly: 90,
+  checkedBag: 120,
+};
+
+/**
+ * How long before the flight back travellers must be at the airport: longer
+ * with passport control. `hasPassportControl` is `undefined` in trips planned
+ * before the form asked for it, which keep the rule they were planned with.
+ */
+export function getRequiredAirportBufferMinutes(params: {
+  readonly luggage: LuggageKind;
+  readonly hasPassportControl: boolean | undefined;
+}): number {
+  if (params.hasPassportControl === undefined) {
+    return FORMER_BUFFER_MINUTES_BY_LUGGAGE[params.luggage];
+  }
+  return params.hasPassportControl
+    ? AIRPORT_BUFFER_MINUTES_PASSPORT_CONTROL
+    : AIRPORT_BUFFER_MINUTES;
 }
 
 /**

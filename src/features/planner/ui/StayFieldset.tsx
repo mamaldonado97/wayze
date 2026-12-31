@@ -81,7 +81,7 @@ export function StayFieldset({ values, errors, onChange }: TripFormSectionProps)
           onChange({ travelerCount });
         }}
       />
-      {/* Luggage only changes the airport rules: by car it stays in the boot. */}
+      {/* Luggage only matters for the last day before a flight: by car it stays in the boot. */}
       {values.travelMode === 'flight' && (
         <ChoiceGroup
           label={fields.luggage}

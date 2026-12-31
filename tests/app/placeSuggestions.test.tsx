@@ -1,6 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePlaceSearch, LISBON_ACCOMMODATION } from '../fakes/fakePlaceSearch';
+import {
+  createFakePlaceSearch,
+  LISBON_ACCOMMODATION,
+  LISBON_AIRPORT,
+  LONDON_AIRPORT,
+} from '../fakes/fakePlaceSearch';
 import { fillLisbonForm } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
 
@@ -28,6 +33,23 @@ describe('the airport field', () => {
     fireEvent.keyDown(airport, { key: 'Enter' });
     expect(airport).toHaveValue('Lisbon Humberto Delgado Airport (LIS)');
     expect(airport).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('counts on passport control when the airport picked is outside the Schengen area', async () => {
+    const { placeSearch } = createFakePlaceSearch({ airports: [LISBON_AIRPORT, LONDON_AIRPORT] });
+    renderApp('/nuevo-viaje', { placeSearch });
+    const airport = await screen.findByRole('combobox', { name: 'Aeropuerto de llegada' });
+    const passportControl = screen.getByRole('checkbox', {
+      name: 'Hay control de pasaportes a la vuelta',
+    });
+    expect(passportControl).not.toBeChecked();
+    expect(passportControl).toHaveAccessibleDescription(/en el aeropuerto 2 h antes/);
+    fireEvent.change(airport, { target: { value: 'londres' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Heathrow/ }));
+    expect(passportControl).toBeChecked();
+    expect(passportControl).toHaveAccessibleDescription(/en el aeropuerto 3 h antes/);
+    fireEvent.click(passportControl);
+    expect(passportControl).not.toBeChecked();
   });
 
   it('keeps whatever is typed when no airport matches', async () => {

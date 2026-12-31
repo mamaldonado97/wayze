@@ -4,6 +4,7 @@ import { isFormDayTrip } from '../model/tripForm';
 import { ChoiceGroup, type ChoiceOption } from './ChoiceGroup';
 import { FormSection } from './FormSection';
 import { JourneyEndFields, type JourneyEndLabels } from './JourneyEndFields';
+import { PassportControlChoice } from './PassportControlChoice';
 import type { TripFormSectionProps } from './tripFormProps';
 
 const { fields, travelModeOptions } = es.planner;
@@ -87,14 +88,25 @@ export function TravelFieldset(props: TripFormSectionProps) {
       />
       <JourneyEndFields
         {...props}
-        fieldNames={{ date: 'arrivalDate', time: 'arrivalTime', airport: 'arrivalAirport' }}
+        fieldNames={{
+          date: 'arrivalDate',
+          time: 'arrivalTime',
+          airport: 'arrivalAirport',
+          airportCountry: 'arrivalCountryCode',
+        }}
         labels={labels.arrival}
       />
       <JourneyEndFields
         {...props}
-        fieldNames={{ date: 'departureDate', time: 'departureTime', airport: 'departureAirport' }}
+        fieldNames={{
+          date: 'departureDate',
+          time: 'departureTime',
+          airport: 'departureAirport',
+          airportCountry: 'departureCountryCode',
+        }}
         labels={labels.departure}
       />
+      {values.travelMode === 'flight' && <PassportControlChoice {...props} />}
     </FormSection>
   );
 }
