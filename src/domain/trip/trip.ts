@@ -114,6 +114,11 @@ export interface TripOverview {
   /** `flat` when the AI did not say. */
   readonly terrain: Terrain;
   readonly currency: string;
+  /**
+   * How many units of `currency` one euro buys, to show prices in euros too;
+   * `undefined` in a trip in euros or when nobody has said.
+   */
+  readonly unitsPerEuro: number | undefined;
   readonly timeZone: string;
   readonly language: string;
   readonly notes: string | undefined;

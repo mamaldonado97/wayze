@@ -1,5 +1,6 @@
 export { es } from './es';
 export {
+  EURO,
   formatClockTime,
   formatCountryName,
   formatCompactDateRange,
@@ -8,9 +9,14 @@ export {
   formatDistance,
   formatDuration,
   formatLongDate,
+  formatEuroRange,
   formatMoney,
+  formatMoneyInEuros,
   formatMoneyRange,
+  formatMoneyRangeInEuros,
+  formatNumber,
   formatShortDate,
   formatTimestamp,
   formatTimeSpan,
+  type LocalMoney,
 } from './formatters';

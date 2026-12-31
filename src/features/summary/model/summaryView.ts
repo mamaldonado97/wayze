@@ -8,7 +8,14 @@ import {
   type MealSelections,
   type Trip,
 } from '../../../domain/trip';
-import { es, formatMoney, formatMoneyRange, formatShortDate } from '../../../shared/i18n';
+import {
+  es,
+  formatEuroRange,
+  formatMoney,
+  formatMoneyRange,
+  formatShortDate,
+  type LocalMoney,
+} from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import {
   buildNoticesTopic,
@@ -48,6 +55,8 @@ export interface BudgetPartView {
 
 export interface BudgetView {
   readonly total: string;
+  /** The total in euros, when the trip is in another currency with a known rate. */
+  readonly totalInEuros: string | undefined;
   readonly parts: readonly BudgetPartView[];
   readonly hasUnknownMealPrices: boolean;
 }
@@ -62,10 +71,12 @@ export interface SummaryView {
   readonly practicalTopics: readonly TopicView[];
 }
 
-function buildBudgetView(budget: TripBudget, currency: string): BudgetView {
+function buildBudgetView(budget: TripBudget, money: LocalMoney): BudgetView {
+  const { currency, unitsPerEuro } = money;
   const { meals, transfers, tickets, total } = budget;
   return {
     total: formatMoneyRange(total.minimum, total.maximum, currency),
+    totalInEuros: formatEuroRange(total.minimum, total.maximum, unitsPerEuro),
     parts: [
       {
         kind: 'meals',
@@ -131,7 +142,7 @@ export function buildSummaryView(params: {
     accommodation: buildAccommodationView(trip),
     passes: buildPassTopics(trip),
     notices: buildNoticesTopic(trip),
-    budget: buildBudgetView(calculateTripBudget(trip, selections), trip.overview.currency),
+    budget: buildBudgetView(calculateTripBudget(trip, selections), trip.overview),
     days: buildDayViews(trip, tripId),
     practicalTopics: buildPracticalTopics(trip),
   };

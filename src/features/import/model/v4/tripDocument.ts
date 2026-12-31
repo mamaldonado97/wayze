@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Trip } from '../../../../domain/trip';
 import {
   serializeTripDocument,
@@ -53,6 +54,25 @@ export function parseStoredTrip(sourceText: string): Trip | undefined {
   return parts === undefined
     ? undefined
     : validateSavedPlan({ request: parts.request, plan: parts.plan, guide: parts.guide }).trip;
+}
+
+const planWithTripSchema = z.looseObject({ viaje: z.looseObject({}) });
+
+/**
+ * The `sourceText` of the same trip with another exchange rate, everything else
+ * as it was, or `undefined` if it is not a trip document.
+ */
+export function replaceExchangeRate(sourceText: string, unitsPerEuro: number): string | undefined {
+  const parts = readTripDocument(sourceText);
+  const plan = planWithTripSchema.safeParse(parts?.plan);
+  if (parts === undefined || !plan.success) {
+    return undefined;
+  }
+  return buildTripDocumentText({
+    request: parts.requestValue,
+    plan: { ...plan.data, viaje: { ...plan.data.viaje, tipo_cambio_eur: unitsPerEuro } },
+    guide: parts.guide,
+  });
 }
 
 /** The `sourceText` to save for a validated v4 plan, optionally with its guide. */

@@ -30,6 +30,7 @@ import {
   jsonColumnNameListFormat,
   jsonCurrencyFormat,
   jsonDecimalFormat,
+  jsonExchangeRateFormat,
   jsonIsoDateFormat,
   jsonLatitudeFormat,
   jsonLongitudeFormat,
@@ -62,6 +63,8 @@ const restaurantId = createJsonIdFormat(restaurantIdFormat);
 export const planTripRecord = defineJsonRecord({
   pais: requiredField(jsonTextFormat),
   moneda: requiredField(jsonCurrencyFormat),
+  // Optional: it can be added or corrected in the summary.
+  tipo_cambio_eur: optionalField(jsonExchangeRateFormat),
   zona_horaria: requiredField(jsonTimeZoneFormat),
   idioma: requiredField(jsonTextFormat),
   // Optional: plans from before it read as flat, and a missing one is no reason to ask the AI again.

@@ -8,7 +8,7 @@ import {
   type Restaurant,
   type Trip,
 } from '../../../domain/trip';
-import { es, formatMoneyRange } from '../../../shared/i18n';
+import { es, formatMoneyRangeInEuros, type LocalMoney } from '../../../shared/i18n';
 
 export interface MealOptionView {
   readonly restaurant: Restaurant;
@@ -20,12 +20,12 @@ export interface MealOptionView {
   readonly isChosen: boolean;
 }
 
-function formatPrice(restaurant: Restaurant, currency: string): string | undefined {
+function formatPrice(restaurant: Restaurant, money: LocalMoney): string | undefined {
   const minimum = restaurant.minimumPricePerPerson ?? restaurant.maximumPricePerPerson;
   const maximum = restaurant.maximumPricePerPerson ?? restaurant.minimumPricePerPerson;
   return minimum === undefined || maximum === undefined
     ? undefined
-    : es.meals.pricePerPerson(formatMoneyRange(minimum, maximum, currency));
+    : es.meals.pricePerPerson(formatMoneyRangeInEuros(minimum, maximum, money));
 }
 
 /** The three options of a meal stop, in the prompt's order, with the chosen one marked. */
@@ -41,7 +41,7 @@ export function buildMealOptionViews(params: {
     .filter((restaurant) => restaurant !== undefined)
     .map((restaurant) => ({
       restaurant,
-      price: formatPrice(restaurant, trip.overview.currency),
+      price: formatPrice(restaurant, trip.overview),
       hours: es.meals.hoursToday(
         formatOpeningHoursOnDate({
           openingHours: restaurant.openingHours,

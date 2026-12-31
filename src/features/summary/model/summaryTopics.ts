@@ -4,7 +4,7 @@ import type {
   TransportOption,
   Trip,
 } from '../../../domain/trip';
-import { es, formatMoney, formatShortDate } from '../../../shared/i18n';
+import { es, formatMoneyInEuros, formatShortDate, type LocalMoney } from '../../../shared/i18n';
 import type { BadgeTone, IconName } from '../../../shared/ui';
 
 export interface TopicItemView {
@@ -51,13 +51,13 @@ function isWorthwhilePass(option: TransportOption): boolean {
   return option.isRecommended && PASS_TITLES[option.kind] !== undefined;
 }
 
-function withPrice(text: string, option: TransportOption, currency: string): string {
-  return option.price === undefined ? text : `${text} · ${formatMoney(option.price, currency)}`;
+function withPrice(text: string, option: TransportOption, money: LocalMoney): string {
+  return option.price === undefined ? text : `${text} · ${formatMoneyInEuros(option.price, money)}`;
 }
 
-function buildPassItems(option: TransportOption, currency: string): TopicItemView[] {
+function buildPassItems(option: TransportOption, money: LocalMoney): TopicItemView[] {
   return [
-    { label: option.name, tone: 'done', text: withPrice(option.description, option, currency) },
+    { label: option.name, tone: 'done', text: withPrice(option.description, option, money) },
     ...(option.whereToGet === undefined
       ? []
       : [
@@ -71,14 +71,14 @@ function buildPassItems(option: TransportOption, currency: string): TopicItemVie
 }
 
 export function buildPassTopics(trip: Trip): PassTopicView[] {
-  const { currency } = trip.overview;
+  const money = trip.overview;
   return trip.transportOptions.filter(isWorthwhilePass).map((option) => ({
-    detail: withPrice(option.name ?? option.description, option, currency),
+    detail: withPrice(option.name ?? option.description, option, money),
     topic: {
       id: option.id,
       title: PASS_TITLES[option.kind] ?? es.summary.transportPassTitle,
       iconName: 'ticket',
-      items: buildPassItems(option, currency),
+      items: buildPassItems(option, money),
       url: option.url,
     },
   }));
@@ -109,7 +109,7 @@ function buildTransportItems(trip: Trip): TopicItemView[] {
     .map((option) => ({
       label: option.isRecommended ? es.summary.recommended : undefined,
       tone: 'done',
-      text: withPrice(option.description, option, trip.overview.currency),
+      text: withPrice(option.description, option, trip.overview),
     }));
 }
 

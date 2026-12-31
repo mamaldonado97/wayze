@@ -40,7 +40,7 @@ import {
   type TravelMode,
   type TripTravel,
 } from '../../domain/trip';
-import { es } from '../../shared/i18n';
+import { es, EURO } from '../../shared/i18n';
 import { fail, succeed, type Result } from '../../shared/lib';
 import { GUIDE_SECTION_TOPICS_IN_ORDER } from '../enums';
 import { ACCOMMODATION_ID, ARRIVAL_AIRPORT_ID, DEPARTURE_AIRPORT_ID } from '../ids';
@@ -183,6 +183,7 @@ function buildOverview(input: DerivationInput, accommodation: AccommodationLocat
     pace: request.ritmo,
     terrain: trip.terreno ?? 'flat',
     currency: trip.moneda,
+    unitsPerEuro: trip.moneda === EURO ? undefined : trip.tipo_cambio_eur,
     timeZone: trip.zona_horaria,
     language: trip.idioma,
     notes: trip.notas,

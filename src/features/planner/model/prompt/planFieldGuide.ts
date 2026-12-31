@@ -80,6 +80,8 @@ const documentTrip = (options: PlanStructureOptions) =>
     record: planTripRecord,
     hints: {
       pais: 'país del destino',
+      tipo_cambio_eur:
+        'cuántas unidades de moneda se dan hoy por 1 EUR (25 si 1 EUR son 25 CZK, no al revés); omítelo si moneda es EUR',
       idioma: 'idioma local',
       terreno:
         '"cuestas" si recorrer a pie el centro y los barrios del viaje supone cuestas fuertes o escaleras (Lisboa, Oporto); si no, "llano"',

@@ -49,6 +49,7 @@ export const es = {
     minutes: (minutes: number) => `${String(minutes)} min`,
     hoursAndMinutes: (hours: number, minutes: number) =>
       minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`,
+    approximately: (amount: string) => `≈ ${amount}`,
     priceRange: (minimum: string, maximum: string) =>
       minimum === maximum ? minimum : `${minimum} – ${maximum}`,
   },
@@ -346,10 +347,10 @@ export const es = {
       startingPointHint:
         'Dónde dejas el coche o empiezas la ruta. Si lo dejas vacío, la IA buscará un aparcamiento.',
       airport: 'Aeropuerto',
-      airportPlaceholder: 'Ciudad, nombre o código (LIS)',
       passportControl: 'Hay control de pasaportes a la vuelta',
       airportBufferHint: (duration: string) =>
         `El plan contará con estar en el aeropuerto ${duration} antes del vuelo.`,
+      airportPlaceholder: 'Ciudad, nombre o código (LIS)',
       travelerCount: 'Viajeros',
       fewerTravelers: 'Un viajero menos',
       moreTravelers: 'Un viajero más',
@@ -953,6 +954,17 @@ export const es = {
     tickets: 'Entradas',
     excludes: 'Sin vuelos ni alojamiento.',
     unknownMealPrices: 'Algún restaurante no tiene precio: el total de comidas puede ser mayor.',
+    exchangeRate: {
+      title: 'Tipo de cambio',
+      current: (rate: string, currency: string) => `1 € ≈ ${rate} ${currency}`,
+      missing: (currency: string) => `Precios en ${currency}, sin equivalencia en euros.`,
+      change: 'Cambiar',
+      add: 'Añadir tipo de cambio',
+      label: (currency: string) => `Cuántos ${currency} son 1 €`,
+      invalid: 'Escribe un número mayor que cero, por ejemplo 24,85.',
+      save: 'Guardar',
+      saveFailed: 'No se ha podido guardar el tipo de cambio.',
+    },
     noticesTitle: 'Avisos',
     noticeKinds: {
       reserve: 'Reservar',

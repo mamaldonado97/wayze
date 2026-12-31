@@ -38,7 +38,7 @@ export function SummaryScreen() {
       <TimeZoneNotice trip={trip} />
       <EssentialsCard storedTrip={storedTrip} view={view} onOpenTopic={setOpenTopic} />
       <SummarySection title={es.summary.budgetTitle}>
-        <BudgetCard budget={view.budget} />
+        <BudgetCard budget={view.budget} storedTrip={storedTrip} />
       </SummarySection>
       <SummarySection title={es.summary.daysTitle}>
         <DayStrip days={view.days} />

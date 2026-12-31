@@ -175,6 +175,19 @@ export const jsonPhoneFormat = fromTextFormat(phoneFormat, {
   normalizeText: (text) => text.replace(WHITESPACE_PATTERN, ''),
 });
 
+/**
+ * Units of the local currency per euro. It only adds an approximate price that
+ * can be corrected in the app, so one that cannot be read counts as missing
+ * instead of costing another round with the AI.
+ */
+export const jsonExchangeRateFormat: JsonFieldFormat<number | undefined> = {
+  parse: (value) => {
+    const rate = jsonDecimalFormat.parse(value);
+    return succeed(rate.ok && rate.value > 0 ? rate.value : undefined);
+  },
+  expectedDescription: es.jsonFormats.decimal,
+};
+
 export const jsonTimeZoneFormat = fromTextFormat(timeZoneFormat, { failure: 'INVALID_TIME_ZONE' });
 
 export const jsonCurrencyFormat = fromTextFormat(currencyFormat, {

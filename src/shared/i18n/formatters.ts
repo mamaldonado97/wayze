@@ -92,6 +92,62 @@ export function formatMoneyRange(minimum: number, maximum: number, currency: str
   return es.common.priceRange(formatMoney(minimum, currency), formatMoney(maximum, currency));
 }
 
+/** A currency and, if known, how many units of it one euro buys. */
+export interface LocalMoney {
+  readonly currency: string;
+  readonly unitsPerEuro: number | undefined;
+}
+
+export const EURO = 'EUR';
+/** Below this, the cents still say something; above it, they only pretend to be exact. */
+const WHOLE_EUROS_FROM = 10;
+
+function formatApproximateEuros(euros: number): string {
+  return new Intl.NumberFormat(LOCALE, {
+    style: 'currency',
+    currency: EURO,
+    ...(euros < WHOLE_EUROS_FROM && !Number.isInteger(euros) ? {} : { maximumFractionDigits: 0 }),
+  }).format(euros);
+}
+
+/** "≈ 10 € – 20 €"; `undefined` without a rate or with nothing to pay. */
+export function formatEuroRange(
+  minimum: number,
+  maximum: number,
+  unitsPerEuro: number | undefined,
+): string | undefined {
+  if (unitsPerEuro === undefined || maximum === 0) {
+    return undefined;
+  }
+  return es.common.approximately(
+    es.common.priceRange(
+      formatApproximateEuros(minimum / unitsPerEuro),
+      formatApproximateEuros(maximum / unitsPerEuro),
+    ),
+  );
+}
+
+/** "250 CZK – 500 CZK (≈ 10 € – 20 €)"; without a rate, only the price. */
+export function formatMoneyRangeInEuros(
+  minimum: number,
+  maximum: number,
+  money: LocalMoney,
+): string {
+  const price = formatMoneyRange(minimum, maximum, money.currency);
+  const euros = formatEuroRange(minimum, maximum, money.unitsPerEuro);
+  return euros === undefined ? price : `${price} (${euros})`;
+}
+
+/** "500 CZK (≈ 20 €)"; without a rate, only the price. */
+export function formatMoneyInEuros(amount: number, money: LocalMoney): string {
+  return formatMoneyRangeInEuros(amount, amount, money);
+}
+
+/** "24,85" */
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 4 }).format(value);
+}
+
 /** "45 min", "1 h 30 min" */
 export function formatDuration(totalMinutes: number): string {
   if (totalMinutes < MINUTES_PER_HOUR) {

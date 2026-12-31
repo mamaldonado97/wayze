@@ -72,6 +72,7 @@ Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable]
 viaje: un objeto con
   - pais: un texto — país del destino
   - moneda: un código de moneda ISO 4217 de tres letras, por ejemplo EUR
+  - tipo_cambio_eur [opcional]: un número sin moneda, por ejemplo 12.5 — cuántas unidades de moneda se dan hoy por 1 EUR (25 si 1 EUR son 25 CZK, no al revés); omítelo si moneda es EUR
   - zona_horaria: una zona horaria IANA, por ejemplo Europe/Lisbon
   - idioma: un texto — idioma local
   - terreno [opcional]: uno de: llano, cuestas — "cuestas" si recorrer a pie el centro y los barrios del viaje supone cuestas fuertes o escaleras (Lisboa, Oporto); si no, "llano"
@@ -239,6 +240,7 @@ Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable]
 viaje: un objeto con
   - pais: un texto — país del destino
   - moneda: un código de moneda ISO 4217 de tres letras, por ejemplo EUR
+  - tipo_cambio_eur [opcional]: un número sin moneda, por ejemplo 12.5 — cuántas unidades de moneda se dan hoy por 1 EUR (25 si 1 EUR son 25 CZK, no al revés); omítelo si moneda es EUR
   - zona_horaria: una zona horaria IANA, por ejemplo Europe/Lisbon
   - idioma: un texto — idioma local
   - terreno [opcional]: uno de: llano, cuestas — "cuestas" si recorrer a pie el centro y los barrios del viaje supone cuestas fuertes o escaleras (Lisboa, Oporto); si no, "llano"
@@ -412,6 +414,7 @@ Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable]
 viaje: un objeto con
   - pais: un texto — país del destino
   - moneda: un código de moneda ISO 4217 de tres letras, por ejemplo EUR
+  - tipo_cambio_eur [opcional]: un número sin moneda, por ejemplo 12.5 — cuántas unidades de moneda se dan hoy por 1 EUR (25 si 1 EUR son 25 CZK, no al revés); omítelo si moneda es EUR
   - zona_horaria: una zona horaria IANA, por ejemplo Europe/Lisbon
   - idioma: un texto — idioma local
   - terreno [opcional]: uno de: llano, cuestas — "cuestas" si recorrer a pie el centro y los barrios del viaje supone cuestas fuertes o escaleras (Lisboa, Oporto); si no, "llano"

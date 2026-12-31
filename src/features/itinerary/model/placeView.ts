@@ -16,7 +16,7 @@ import { guideSectionTopicEnum } from '../../../schema';
 import {
   es,
   formatDuration,
-  formatMoney,
+  formatMoneyInEuros,
   formatShortDate,
   formatTimeSpan,
 } from '../../../shared/i18n';
@@ -130,7 +130,7 @@ function buildWorthPaying(trip: Trip, place: Place): PlaceView['worthPaying'] {
     price:
       place.adultPrice === undefined
         ? undefined
-        : es.place.adultPrice(formatMoney(place.adultPrice, trip.overview.currency)),
+        : es.place.adultPrice(formatMoneyInEuros(place.adultPrice, trip.overview)),
     reason: place.recommendationReason,
   };
 }

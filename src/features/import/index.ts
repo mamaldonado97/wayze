@@ -24,7 +24,12 @@ export {
   buildPlanCorrectionMessage,
   formatJsonPath,
 } from './model/v4/planCorrection';
-export { buildTripDocumentText, parseStoredTrip, readTripDocument } from './model/v4/tripDocument';
+export {
+  buildTripDocumentText,
+  parseStoredTrip,
+  readTripDocument,
+  replaceExchangeRate,
+} from './model/v4/tripDocument';
 export { validateGuideText, type GuideValidation } from './model/v4/validateGuide';
 export {
   validatePlanText,

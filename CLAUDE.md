@@ -91,6 +91,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Las URLs se construyen con `routes` (`src/shared/lib/routes.ts`), nunca a mano.
 - Las fechas, el dinero, las duraciones y las distancias se formatean con `src/shared/i18n/formatters.ts`.
 - Las horas del viaje son siempre las del destino (`zona_horaria`): la hora actual se pasa a esa zona con `getLocalDateTimeInZone`, nunca se compara con la del dispositivo. `TimeZoneNotice` avisa cuando el reloj del dispositivo es otro. Los tests fijan el dispositivo en UTC (`tests/setup.ts`).
+- Los precios de un viaje en otra moneda llevan su equivalencia en euros ([ADR 0027](docs/adr/0027-prices-in-euros.md)): usa `formatMoneyInEuros` y `formatMoneyRangeInEuros` con `trip.overview`. El cambio (`tipo_cambio_eur`, unidades por euro) lo escribe la IA, nunca es un error, y se corrige en el Resumen (`replaceExchangeRate`). Donde no cabe (los datos del Día y las partes del presupuesto) va solo la moneda local.
 - Los estilos van en CSS Modules junto a cada componente y usan las variables de `src/app/styles.css`.
 - La lógica de cada pantalla va en una función pura `build…View` dentro de `model/`, y el componente solo la pinta.
 - En las paradas del Día solo se etiqueta lo que cambia qué hacer (`getNotableStopTag`): «De pago» y «Exterior», no «Gratis» ni «Comida». El círculo de visitada va vacío mientras está pendiente.

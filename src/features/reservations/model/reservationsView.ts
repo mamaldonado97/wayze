@@ -10,9 +10,9 @@ import {
 import {
   es,
   formatDuration,
-  formatMoney,
-  formatMoneyRange,
+  formatMoneyRangeInEuros,
   formatShortDate,
+  type LocalMoney,
 } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 
@@ -77,15 +77,10 @@ export interface ReservationsView {
   readonly pendingCount: number;
 }
 
-function formatPrice(price: PricePerPerson | undefined, currency: string): string | undefined {
-  if (price === undefined) {
-    return undefined;
-  }
-  const amount =
-    price.minimum === price.maximum
-      ? formatMoney(price.minimum, currency)
-      : formatMoneyRange(price.minimum, price.maximum, currency);
-  return es.reservations.pricePerPerson(amount);
+function formatPrice(price: PricePerPerson | undefined, money: LocalMoney): string | undefined {
+  return price === undefined
+    ? undefined
+    : es.reservations.pricePerPerson(formatMoneyRangeInEuros(price.minimum, price.maximum, money));
 }
 
 function buildItemView(params: {
@@ -108,7 +103,7 @@ function buildItemView(params: {
         : reservation.startTime === undefined
           ? formatShortDate(date)
           : es.reservations.whenAt(formatShortDate(date), formatTimeOfDay(reservation.startTime)),
-    price: formatPrice(reservation.pricePerPerson, trip.overview.currency),
+    price: formatPrice(reservation.pricePerPerson, trip.overview),
     plannedTime:
       date === undefined || reservation.startTime === undefined
         ? undefined

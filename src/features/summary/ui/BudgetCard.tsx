@@ -1,6 +1,8 @@
+import type { StoredTrip } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import { Card } from '../../../shared/ui';
 import type { BudgetPartKind, BudgetView } from '../model/summaryView';
+import { ExchangeRateRow } from './ExchangeRateRow';
 import styles from './summary.module.css';
 
 const PART_CLASSES: Readonly<Record<BudgetPartKind, string | undefined>> = {
@@ -9,12 +11,22 @@ const PART_CLASSES: Readonly<Record<BudgetPartKind, string | undefined>> = {
   tickets: styles.partTickets,
 };
 
+interface BudgetCardProps {
+  readonly budget: BudgetView;
+  readonly storedTrip: StoredTrip;
+}
+
 /** The total per person, and a bar with what it is spent on. */
-export function BudgetCard({ budget }: { readonly budget: BudgetView }) {
+export function BudgetCard({ budget, storedTrip }: BudgetCardProps) {
   const spentParts = budget.parts.filter((part) => part.amount > 0);
   return (
     <Card as="div">
-      <p className={styles.total}>{budget.total}</p>
+      <div className={styles.total}>
+        <p>{budget.total}</p>
+        {budget.totalInEuros !== undefined && (
+          <p className={styles.totalInEuros}>{budget.totalInEuros}</p>
+        )}
+      </div>
       {/* Decorative: the list below says the same in words. */}
       {spentParts.length > 0 && (
         <div className={styles.bar} aria-hidden="true">
@@ -43,6 +55,7 @@ export function BudgetCard({ budget }: { readonly budget: BudgetView }) {
       </dl>
       <p className={styles.note}>{es.summary.excludes}</p>
       {budget.hasUnknownMealPrices && <p className={styles.note}>{es.summary.unknownMealPrices}</p>}
+      <ExchangeRateRow storedTrip={storedTrip} />
     </Card>
   );
 }
