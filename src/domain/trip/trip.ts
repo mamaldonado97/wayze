@@ -35,8 +35,9 @@ export type MealMoment = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type PriceRange = 'budget' | 'midRange' | 'upscale';
 export type ReservationPolicy = 'required' | 'recommended' | 'notNeeded';
 export type StopKind = 'arrival' | 'activity' | 'meal' | 'accommodation' | 'departure';
+/** `car` is the travellers' own: unlike a taxi, it stays where it was parked. */
 export type TransferMode =
-  'walk' | 'metro' | 'tram' | 'bus' | 'train' | 'funicular' | 'ferry' | 'taxi' | 'none';
+  'walk' | 'metro' | 'tram' | 'bus' | 'train' | 'funicular' | 'ferry' | 'taxi' | 'car' | 'none';
 export type TransportKind =
   | 'airportToCenter'
   | 'metro'

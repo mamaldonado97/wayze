@@ -24,6 +24,7 @@ const ROUTE_TRAVEL_MODES: Record<TransferMode, RouteTravelMode | undefined> = {
   funicular: 'transit',
   ferry: 'transit',
   taxi: 'driving',
+  car: 'driving',
   none: undefined,
 };
 

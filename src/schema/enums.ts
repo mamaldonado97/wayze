@@ -162,6 +162,7 @@ export const transferModeEnum = defineCsvEnum<TransferMode>({
   funicular: 'funicular',
   ferry: 'ferry',
   taxi: 'taxi/VTC',
+  car: 'coche',
   none: 'ninguno',
 });
 

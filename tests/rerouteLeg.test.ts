@@ -45,6 +45,11 @@ describe('rerouteLeg', () => {
     expect(rerouteLeg(ride, walkAway(15), walkAway(10))).toEqual(ride);
   });
 
+  it('never leaves the car behind, however near the restaurant is', () => {
+    const drive = { mode: 'car', minutes: 15 } as const;
+    expect(rerouteLeg(drive, walkAway(40), walkAway(10))).toEqual(drive);
+  });
+
   it('walks to a restaurant elsewhere when the plan did not move', () => {
     const none = { mode: 'none', minutes: 0 } as const;
     expect(rerouteLeg(none, walkAway(0), walkAway(0))).toEqual(none);

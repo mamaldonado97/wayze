@@ -23,7 +23,8 @@ exports[`the prompt for a trip by car > is fixed by a snapshot, so any change to
 
 ## REGLAS FIJAS
 - Se llega y se sale en coche, desde el alojamiento: las paradas "llegada" y "salida" tienen como ref_id ALOJAMIENTO. La "llegada" empieza a la hora de llegada y la "salida", como tarde, a la hora de salida.
-- El coche se queda aparcado salvo en las excursiones fuera de la ciudad: entre paradas se va a pie o en transporte público.
+- Dentro de una población el coche se queda aparcado: entre paradas se va a pie o en transporte público. Usa traslado_modo "coche" para ir a otra población, a un paraje o a un lugar mal comunicado en transporte público.
+- El coche está donde se aparcó la última vez: para volver a usarlo hay que regresar a él, y cada día termina con el coche de vuelta en el alojamiento.
 - Cada día con actividades empieza con una parada "alojamiento" de 0 min, a la hora de salir, con el traslado hasta la siguiente. El día de la llegada no: empieza con la "llegada".
 - 3 opciones por cada desayuno, comida y cena, mezclando gamas: al menos una económica y no más de una alta. A una merienda le basta una.
 - Nunca incluyas lugares de la lista "Evitar".
@@ -42,7 +43,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 
 ## TRANSPORTE EN CADA TRAMO
 - A pie si son 20 min o menos; hasta 30 si el paseo tiene interés propio o el transporte público ahorra menos de 10 min.
-- En los demás casos, transporte público. Cuenta la espera media, los transbordos (+5 min cada uno) y los tramos a pie.
+- En los demás casos, transporte público (o coche, según las REGLAS FIJAS). Cuenta la espera media, los transbordos (+5 min cada uno) y los tramos a pie.
 - Taxi/VTC si el transporte público está cerrado o pasa poco a esa hora, si ahorra 20 min o más, o cuando el margen es justo.
 - A pie, nunca menos que la distancia en línea recta × 1,35 a 4,5 km/h, y un 25 % más en todos los tramos si terreno es "cuestas"; si la ruta real es más larga, usa la real. La app alarga los tramos a pie más cortos. En taxi/VTC cuenta el tráfico de esa hora y 5 min de espera.
 - Comprueba recorridos, horarios y desvíos vigentes (obras, líneas suspendidas).
@@ -55,7 +56,7 @@ Para ver el atardecer, elige un sitio orientado hacia donde se pone el sol en es
 5. Pase turístico: si existe, compara su precio con las entradas recomendadas más los traslados en transporte público, y recógelo en transporte como "pase turístico".
 6. Plan B por lluvia: para cada parada al aire libre, un lugar cubierto a 15 min o menos, abierto a esa hora y que no se visite en ninguna otra parada del viaje. Si no lo hay, omítelo.
 7. Comidas: 3 opciones a 10 min o menos a pie de la parada anterior o de la siguiente, no en otro barrio, que abran ESE día con la cocina abierta a ESA hora, respetando la dieta. Vale para las 3, no solo para la principal.
-8. Llegada y salida: dónde aparcar cerca del alojamiento, su precio por día y si hay zonas de tráfico restringido o de bajas emisiones.
+8. Coche: dónde aparcar cerca del alojamiento, su precio por día y si hay zonas de tráfico restringido o de bajas emisiones. Haz lo mismo con cada parada a la que se llegue en coche, con el horario del aparcamiento.
 9. Información práctica: transporte, apps de VTC, zonas con carteristas, propinas, enchufes, emergencias y calzado.
 10. Tarjeta o bono de transporte: comprueba si para los traslados del plan hace falta o compensa una tarjeta recargable o un bono. Si es así, recoge en transporte el que más conviene como "tarjeta", con recomendado true, su nombre, su precio y dónde se consigue. Si se puede pagar a bordo o con tarjeta bancaria sin pagar más, no lo incluyas.
 
@@ -133,10 +134,10 @@ dias: una lista, en orden de fecha; cada día con
     - duracion_min: un número entero mayor o igual que 0 — según la sección DURACIONES
     - opciones_ids [opcional]: una lista de ids de restaurante, por ejemplo ["R01", "R02", "R03"] — en las comidas, las 3 opciones (incluida la principal)
     - plan_b_ref_id [opcional]: un id de lugar L01, L02… — lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta
-    - traslado_modo: uno de: a pie, metro, tranvía, autobús, tren, funicular, ferry, taxi/VTC, ninguno — cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"
-    - traslado_min: un número entero mayor o igual que 0 — minutos totales del traslado, con esperas, transbordos y tramos a pie
-    - traslado_coste_pp: un número sin moneda, por ejemplo 12.5 — coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0
-    - traslado_detalle [opcional]: un texto — líneas, paradas o indicaciones
+    - traslado_modo: uno de: a pie, metro, tranvía, autobús, tren, funicular, ferry, taxi/VTC, coche, ninguno — cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"
+    - traslado_min: un número entero mayor o igual que 0 — minutos totales del traslado, con esperas, transbordos y tramos a pie; en coche, con el tráfico de esa hora, 5-10 min para aparcar y el paseo desde el aparcamiento
+    - traslado_coste_pp: un número sin moneda, por ejemplo 12.5 — coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; en coche, el combustible aproximado, los peajes y el aparcamiento entre los viajeros; a pie, 0
+    - traslado_detalle [opcional]: un texto — líneas, paradas o indicaciones; en coche, la carretera y dónde aparcar
     - notas [opcional]: un texto
 transporte: una lista; ids T01, T02… sin huecos; cada opción con
   - id: un id de transporte T01, T02…
@@ -166,5 +167,6 @@ avisos: una lista de 10 como máximo, por importancia; cada aviso con
 5. Todos los ref_id, opciones_ids y plan_b_ref_id existen en lugares o restaurantes.
 6. Cada valor de una lista cerrada es exactamente uno de los permitidos.
 7. Ningún lugar aparece en dos paradas, y quien va a ver el atardecer sigue allí 10 min después de la puesta de sol.
-8. Las 3 opciones de cada comida están cerca de esa parada y con la cocina abierta a esa hora."
+8. Las 3 opciones de cada comida están cerca de esa parada y con la cocina abierta a esa hora.
+9. Cada tramo en coche sale de donde el coche quedó aparcado."
 `;

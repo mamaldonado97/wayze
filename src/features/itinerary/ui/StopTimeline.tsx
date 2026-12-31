@@ -15,6 +15,7 @@ const TRANSFER_ICONS: Readonly<Record<TransferMode, IconName>> = {
   bus: 'bus',
   ferry: 'ferry',
   taxi: 'car',
+  car: 'car',
   none: 'walk',
 };
 

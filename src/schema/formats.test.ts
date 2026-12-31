@@ -136,6 +136,7 @@ describe('ids and lists', () => {
 describe('enums', () => {
   it('maps CSV values to domain values and back', () => {
     expect(transferModeEnum.format.parse('taxi/VTC')).toEqual({ ok: true, value: 'taxi' });
+    expect(transferModeEnum.format.parse('coche')).toEqual({ ok: true, value: 'car' });
     expect(transferModeEnum.format.serialize('walk')).toBe('a pie');
     expect(placeCategoryEnum.csvValues).toContain('mirador');
     expect(transferModeEnum.format.parse('andando')).toEqual({

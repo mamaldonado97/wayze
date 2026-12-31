@@ -25,6 +25,21 @@ describe('buildNextStopDirectionsUrl', () => {
     expect(directionsTo('3-4', sundayMorning)).toMatch(/&travelmode=walking$/);
   });
 
+  it('drives when the plan goes there by car', () => {
+    const itinerary = trip.itinerary.map((stop) => ({
+      ...stop,
+      transferToNext: { ...stop.transferToNext, mode: 'car' as const },
+    }));
+    const byCar = { ...trip, itinerary };
+    const stop = findStopById(byCar, '3-3');
+    if (stop === undefined) {
+      throw new Error('The Lisbon fixture changed');
+    }
+    expect(
+      buildNextStopDirectionsUrl({ trip: byCar, stop, mealSelections: {}, now: sundayMorning }),
+    ).toMatch(/&travelmode=driving$/);
+  });
+
   it('lets Google Maps choose for the first stop of the day', () => {
     expect(directionsTo('3-1', atLisbonTime('2026-12-13T08:00'))).not.toContain('travelmode');
   });

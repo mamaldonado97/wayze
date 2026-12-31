@@ -30,7 +30,8 @@ function estimateRide(planned: Leg, before: LegPath, after: LegPath): number {
 /**
  * The leg once one of its ends is another restaurant than the plan's. A walk
  * gets longer or shorter; a ride keeps its mode unless only the new path is
- * short enough to walk.
+ * short enough to walk. The travellers' car is always driven: walking would
+ * leave it behind for the next leg.
  */
 export function rerouteLeg(planned: Leg, before: LegPath, after: LegPath): Leg {
   const walking = {
@@ -43,7 +44,10 @@ export function rerouteLeg(planned: Leg, before: LegPath, after: LegPath): Leg {
   if (planned.mode === 'walk') {
     return { mode: 'walk', minutes: estimateWalk(planned, walking) };
   }
-  const isNowWalkable = walking.after <= MAX_WALK_MINUTES && walking.before > MAX_WALK_MINUTES;
+  const isNowWalkable =
+    planned.mode !== 'car' &&
+    walking.after <= MAX_WALK_MINUTES &&
+    walking.before > MAX_WALK_MINUTES;
   return isNowWalkable
     ? { mode: 'walk', minutes: walking.after }
     : { mode: planned.mode, minutes: estimateRide(planned, before, after) };

@@ -588,6 +588,7 @@ export const es = {
     funicular: 'Funicular',
     ferry: 'Ferry',
     taxi: 'Taxi/VTC',
+    car: 'En coche',
     none: 'Sin traslado',
   },
 
@@ -679,6 +680,7 @@ export const es = {
     },
     routeStops: (firstTitle: string, lastTitle: string, stopCount: number) =>
       `${firstTitle} → ${lastTitle} · ${pluralize(stopCount, 'parada', 'paradas')}`,
+    routeStopsByCar: (stops: string) => `${stops} · en coche`,
     routeTooLong: (maximumStops: number) =>
       `El día completo no cabe en un solo enlace: Google Maps admite ${String(maximumStops)} paradas.`,
     mobileBrowserNote:

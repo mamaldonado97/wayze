@@ -4,6 +4,8 @@ import type { Leg } from './rescheduleDay';
 
 /** Up to this long, the joined leg is walked whatever the legs it replaces (the prompt's rule). */
 export const MAX_WALK_MINUTES = 20;
+/** However near it is: getting to the car and parking it again. */
+const MIN_DRIVE_MINUTES = 10;
 // Absorbs floating-point noise before rounding up, so 25.0000001 stays 25.
 const ROUNDING_TOLERANCE = 1e-6;
 
@@ -35,7 +37,8 @@ function getDirectShare(points: readonly Coordinates[]): number | undefined {
  * are left out. `path` has where each leg starts and the last one ends. The
  * legs' total time is shared out by distance: going straight past a stop on
  * the way saves nothing, dropping a detour does. It is never longer than
- * the legs together, and exactly that when a position is unknown.
+ * the legs together, and exactly that when a position is unknown. If any of
+ * them was by the travellers' car, so is the joined one: the car goes with them.
  */
 export function joinLegs(
   legs: readonly [Leg, ...Leg[]],
@@ -43,13 +46,18 @@ export function joinLegs(
 ): Leg {
   const totalMinutes = sumMinutes(legs);
   const longestLeg = findLongestLeg(legs);
+  const hasCar = legs.some((leg) => leg.mode === 'car');
   const points = path.filter((point) => point !== undefined);
   const directShare = points.length === path.length ? getDirectShare(points) : undefined;
   const [from, to] = [points[0], points.at(-1)];
   if (directShare === undefined || from === undefined || to === undefined) {
-    return { mode: longestLeg.mode, minutes: totalMinutes };
+    return { mode: hasCar ? 'car' : longestLeg.mode, minutes: totalMinutes };
   }
   const sharedMinutes = Math.ceil(totalMinutes * directShare - ROUNDING_TOLERANCE);
+  if (hasCar) {
+    const minutes = Math.min(totalMinutes, Math.max(sharedMinutes, MIN_DRIVE_MINUTES));
+    return { mode: 'car', minutes };
+  }
   const walkingMinutes = estimateWalkingMinutes(from, to);
   const isAllOnFoot = legs.every((leg) => leg.mode === 'walk');
   if (isAllOnFoot || walkingMinutes <= MAX_WALK_MINUTES) {

@@ -56,6 +56,8 @@ export interface MapPoint {
   readonly placeQuery: string;
   readonly link: string;
   readonly isLunch: boolean;
+  /** The plan goes on from here in the travellers' own car. */
+  readonly isLeftByCar: boolean;
 }
 
 export type DayRouteKind = 'morning' | 'afternoon' | 'fullDay';
@@ -154,6 +156,7 @@ function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapP
         placeQuery,
         link: getPointLink({ tripId, date, stop }),
         isLunch: isLunchStop(trip, stop, selections),
+        isLeftByCar: stop.transferToNext.mode === 'car',
       });
     }
   }
@@ -182,6 +185,7 @@ function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): Ma
     placeQuery: getAccommodationPlaceQuery(overview),
     link: routes.summary(params.tripId),
     isLunch: false,
+    isLeftByCar: false,
   };
 }
 
@@ -212,20 +216,23 @@ function buildPoints(params: DayMapParams): MapPoint[] {
   ];
 }
 
+/** Walked, unless some leg is by car: Google Maps takes one way of travelling per link. */
 function buildRoute(kind: DayRouteKind, points: readonly MapPoint[]): DayRoute | undefined {
   const first = points.at(0);
   const last = points.at(-1);
+  const isByCar = points.slice(0, -1).some((point) => point.isLeftByCar);
   const url = buildGoogleMapsRouteUrl(
     points.map((point) => point.placeQuery),
-    'walking',
+    isByCar ? 'driving' : 'walking',
   );
   if (first === undefined || last === undefined || points.length < 2 || url === undefined) {
     return undefined;
   }
+  const stops = es.map.routeStops(first.title, last.title, points.length);
   return {
     kind,
     label: es.map.routes[kind],
-    description: es.map.routeStops(first.title, last.title, points.length),
+    description: isByCar ? es.map.routeStopsByCar(stops) : stops,
     url,
   };
 }
@@ -256,15 +263,15 @@ export function buildDayMapView(params: DayMapParams): DayMapView {
       detail: formatShortDate(tripDate),
     }),
   );
-  // The routes are walked, so the airport legs are left out of them.
-  const walkedPoints = points.filter((point) => point.marker !== 'airport');
+  // The airport legs are neither walked nor driven by the travellers: left out of the routes.
+  const routePoints = points.filter((point) => point.marker !== 'airport');
   const hasBothTones = LEGEND_TONES.every((tone) => points.some((point) => point.tone === tone));
   return {
     tabs,
     points,
     legend: hasBothTones ? LEGEND_TONES : [],
-    routes: buildDayRoutes(walkedPoints),
+    routes: buildDayRoutes(routePoints),
     unlocatedTitles: listUnlocatedTitles(params),
-    isFullDayTooLong: walkedPoints.length > 1 && !canBuildGoogleMapsRoute(walkedPoints.length),
+    isFullDayTooLong: routePoints.length > 1 && !canBuildGoogleMapsRoute(routePoints.length),
   };
 }

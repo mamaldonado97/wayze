@@ -10,8 +10,10 @@ import {
   planStopRecord,
   planTransportRecord,
   planTripRecord,
+  transferModeEnum,
   type JsonFieldMap,
 } from '../../../../schema';
+import { es } from '../../../../shared/i18n';
 
 /** A record of the plan as the prompt documents it. */
 interface DocumentedRecord<Fields extends JsonFieldMap> {
@@ -21,6 +23,8 @@ interface DocumentedRecord<Fields extends JsonFieldMap> {
   };
   /** What the field means for the AI, beyond its format. Keyed by field so a typo does not compile. */
   readonly hints: { readonly [FieldName in keyof Fields]?: string };
+  /** Instead of the format's own description, when not every value applies to the trip. */
+  readonly formats?: { readonly [FieldName in keyof Fields]?: string };
 }
 
 function documentRecord<Fields extends JsonFieldMap>(
@@ -51,7 +55,7 @@ function describeFields(
     const field = documented.record.fields[fieldName];
     const presence = field === undefined ? '' : PRESENCE_MARKS[field.presence];
     const hint = documented.hints[fieldName];
-    const format = field?.format.expectedDescription ?? '';
+    const format = documented.formats?.[fieldName] ?? field?.format.expectedDescription ?? '';
     return `${indent}- ${fieldName}${presence}: ${format}${hint === undefined ? '' : ` — ${hint}`}`;
   });
 }
@@ -142,9 +146,34 @@ const LAST_TRANSFER_HINT = {
   dayTrip: 'cómo se va a la SIGUIENTE parada; en la última del viaje, "ninguno"',
 } as const;
 
+/** The travellers' car is only a choice for those who come in it. */
+const TRANSFER_MODES: Readonly<Record<TravelMode, string>> = {
+  flight: es.formats.oneOf(
+    transferModeEnum.csvValues.filter((mode) => mode !== transferModeEnum.format.serialize('car')),
+  ),
+  car: es.formats.oneOf(transferModeEnum.csvValues),
+};
+
+const TRANSFER_HINTS: Readonly<
+  Record<TravelMode, { readonly minutes: string; readonly cost: string; readonly detail: string }>
+> = {
+  flight: {
+    minutes: 'minutos totales del traslado, con esperas, transbordos y tramos a pie',
+    cost: 'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0',
+    detail: 'líneas, paradas o indicaciones',
+  },
+  car: {
+    minutes:
+      'minutos totales del traslado, con esperas, transbordos y tramos a pie; en coche, con el tráfico de esa hora, 5-10 min para aparcar y el paseo desde el aparcamiento',
+    cost: 'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; en coche, el combustible aproximado, los peajes y el aparcamiento entre los viajeros; a pie, 0',
+    detail: 'líneas, paradas o indicaciones; en coche, la carretera y dónde aparcar',
+  },
+};
+
 const documentStop = ({ travelMode, base }: PlanStructureOptions) =>
   documentRecord({
     record: planStopRecord,
+    formats: { traslado_modo: TRANSFER_MODES[travelMode] },
     hints: {
       ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
       hora_inicio: `en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. En la llegada tampoco la escribas: toma ${ARRIVAL_TIME_SOURCE[travelMode]}`,
@@ -153,10 +182,9 @@ const documentStop = ({ travelMode, base }: PlanStructureOptions) =>
       plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
       traslado_modo:
         base === 'accommodation' ? LAST_TRANSFER_HINT.accommodation : LAST_TRANSFER_HINT.dayTrip,
-      traslado_min: 'minutos totales del traslado, con esperas, transbordos y tramos a pie',
-      traslado_coste_pp:
-        'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0',
-      traslado_detalle: 'líneas, paradas o indicaciones',
+      traslado_min: TRANSFER_HINTS[travelMode].minutes,
+      traslado_coste_pp: TRANSFER_HINTS[travelMode].cost,
+      traslado_detalle: TRANSFER_HINTS[travelMode].detail,
     },
   });
 

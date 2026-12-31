@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IsoDate } from '../src/domain/schedule';
-import type { Trip } from '../src/domain/trip';
+import { getStopId, type Trip } from '../src/domain/trip';
 import { validatePlanValue } from '../src/features/import';
 import { buildDayMapView } from '../src/features/map/model/dayMapView';
 import { buildTripPrompt } from '../src/features/planner';
@@ -10,6 +10,8 @@ import { loadV4Plan, loadV4RequestValue, type JsonObject } from './fixtures/v4Fi
 // Positions in the valid Lisbon plan.
 const ARRIVAL_STOP = { day: 0, stop: 0 };
 const DEPARTURE_STOP = { day: 2, stop: 8 };
+// The transfer from the LX Factory to lunch, by tram in the plan.
+const EXCURSION_STOP = { day: 2, stop: 1 };
 const AIRPORT_FIELDS = [
   'llegada_terminal',
   'llegada_lat',
@@ -151,11 +153,57 @@ describe('a plan for a trip by car', () => {
   });
 });
 
+describe('going between stops by car', () => {
+  const LAST_DAY = '2026-12-13' as IsoDate;
+
+  function loadTripWithExcursion(transferMode: string): Trip {
+    const plan = loadCarPlan();
+    getStop(plan, EXCURSION_STOP).traslado_modo = transferMode;
+    const request = tripRequestSchema.parse(loadCarRequestValue());
+    const report = validatePlanValue({ request, plan });
+    expect(report.issues).toEqual([]);
+    return requireTrip(report.trip);
+  }
+
+  it('is accepted, also when the AI writes "en coche"', () => {
+    for (const written of ['coche', 'En coche']) {
+      const stop = loadTripWithExcursion(written).itinerary.find(
+        (candidate) => getStopId(candidate) === '3-2',
+      );
+      expect(stop?.transferToNext.mode).toBe('car');
+    }
+  });
+
+  it('drives the part of the day with a leg by car, and walks the other', () => {
+    const { routes } = buildDayMapView({
+      trip: loadTripWithExcursion('coche'),
+      tripId: 'lisboa',
+      date: LAST_DAY,
+      selections: {},
+    });
+    const byKind = new Map(routes.map((route) => [route.kind, route]));
+    expect(byKind.get('morning')?.url).toContain('travelmode=driving');
+    expect(byKind.get('morning')?.description).toMatch(/ · en coche$/);
+    expect(byKind.get('afternoon')?.url).toContain('travelmode=walking');
+    expect(byKind.get('afternoon')?.description).not.toContain('en coche');
+  });
+});
+
 describe('the prompt for a trip by car', () => {
   const prompt = buildTripPrompt(toTripRequest(tripRequestSchema.parse(loadCarRequestValue())));
 
   it('is fixed by a snapshot, so any change to what the AI reads is reviewed', () => {
     expect(prompt).toMatchSnapshot();
+  });
+
+  it('offers the car between stops, which a trip by plane does not', () => {
+    const flightPrompt = buildTripPrompt(
+      toTripRequest(tripRequestSchema.parse(loadV4RequestValue())),
+    );
+    expect(prompt).toContain('taxi/VTC, coche, ninguno');
+    expect(prompt).toContain('cada día termina con el coche de vuelta en el alojamiento');
+    expect(flightPrompt).toContain('taxi/VTC, ninguno');
+    expect(flightPrompt).not.toContain('coche');
   });
 
   it('asks about parking instead of airports and luggage', () => {

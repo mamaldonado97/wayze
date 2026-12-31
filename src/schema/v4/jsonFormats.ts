@@ -203,16 +203,25 @@ export function createJsonIdFormat(format: FieldFormat<string>): JsonFieldFormat
   });
 }
 
-/** One of an enum's Spanish values, ignoring case and accents. */
+const LEADING_EN_PATTERN = /^en /;
+
+/** One of an enum's Spanish values, ignoring case, accents and a leading "en" ("en coche"). */
 export function createJsonEnumFormat<DomainValue extends string>(
   csvEnum: CsvEnum<DomainValue>,
 ): JsonFieldFormat<DomainValue> {
   const csvValueByNormalizedValue = new Map(
     csvEnum.csvValues.map((csvValue) => [normalizeWord(csvValue), csvValue]),
   );
+  const findCsvValue = (text: string) => {
+    const word = normalizeWord(text);
+    return (
+      csvValueByNormalizedValue.get(word) ??
+      csvValueByNormalizedValue.get(word.replace(LEADING_EN_PATTERN, ''))
+    );
+  };
   return fromTextFormat(csvEnum.format, {
     failure: 'ENUM_VALUE_NOT_ALLOWED',
-    normalizeText: (text) => csvValueByNormalizedValue.get(normalizeWord(text)) ?? text,
+    normalizeText: (text) => findCsvValue(text) ?? text,
   });
 }
 

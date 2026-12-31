@@ -104,10 +104,17 @@ const CAR_ARRIVAL_RULE: Readonly<Record<Exclude<TripBase, 'none'>, string>> = {
   parking: `- Se llega y se sale en coche: elige un aparcamiento cerca de la ruta, abierto desde la llegada hasta la salida. Las paradas "llegada" y "salida" son en ese aparcamiento y tienen como ref_id ALOJAMIENTO. ${CAR_TIMES_RULE}`,
 };
 
+const CAR_RETURN_RULE: Readonly<Record<Exclude<TripBase, 'none'>, string>> = {
+  accommodation: 'cada día termina con el coche de vuelta en el alojamiento',
+  startingPoint: 'en la "salida" tiene que estar otra vez en el punto de llegada',
+  parking: 'en la "salida" tiene que estar otra vez en ese aparcamiento',
+};
+
 function describeCarRules(base: Exclude<TripBase, 'none'>): string[] {
   return [
     CAR_ARRIVAL_RULE[base],
-    '- El coche se queda aparcado salvo en las excursiones fuera de la ciudad: entre paradas se va a pie o en transporte público.',
+    '- Dentro de una población el coche se queda aparcado: entre paradas se va a pie o en transporte público. Usa traslado_modo "coche" para ir a otra población, a un paraje o a un lugar mal comunicado en transporte público.',
+    `- El coche está donde se aparcó la última vez: para volver a usarlo hay que regresar a él, y ${CAR_RETURN_RULE[base]}.`,
   ];
 }
 
@@ -193,25 +200,27 @@ function describeRules(request: TripRequest): string {
     '',
     '## TRANSPORTE EN CADA TRAMO',
     '- A pie si son 20 min o menos; hasta 30 si el paseo tiene interés propio o el transporte público ahorra menos de 10 min.',
-    '- En los demás casos, transporte público. Cuenta la espera media, los transbordos (+5 min cada uno) y los tramos a pie.',
+    `- En los demás casos, transporte público${request.travel.mode === 'car' ? ' (o coche, según las REGLAS FIJAS)' : ''}. Cuenta la espera media, los transbordos (+5 min cada uno) y los tramos a pie.`,
     `- Taxi/VTC si el transporte público está cerrado o pasa poco a esa hora, si ahorra 20 min o más, ${TAXI_AIRPORT_CASE[request.travel.mode]}cuando el margen es justo.`,
     `- A pie, nunca menos que la distancia en línea recta × ${formatDecimal(STREET_DETOUR_FACTOR)} a ${formatDecimal(WALKING_SPEED_KMH)} km/h, y un ${String(HILLY_WALK_EXTRA_PERCENT)} % más en todos los tramos si terreno es "cuestas"; si la ruta real es más larga, usa la real. La app alarga los tramos a pie más cortos. En taxi/VTC cuenta el tráfico de esa hora y 5 min de espera.`,
     '- Comprueba recorridos, horarios y desvíos vigentes (obras, líneas suspendidas).',
   ].join('\n');
 }
 
+const TRAFFIC_ZONES = 'y si hay zonas de tráfico restringido o de bajas emisiones';
+const PARKING_ON_THE_WAY =
+  'Haz lo mismo con cada parada a la que se llegue en coche, con el horario del aparcamiento.';
+
 const TRAVEL_RESEARCH: Readonly<Record<TravelMode, string>> = {
   flight: '8. Llegada y salida: el trayecto entre aeropuerto y alojamiento según la hora.',
-  car: '8. Llegada y salida: dónde aparcar cerca del alojamiento, su precio por día y si hay zonas de tráfico restringido o de bajas emisiones.',
+  car: `8. Coche: dónde aparcar cerca del alojamiento, su precio por día ${TRAFFIC_ZONES}. ${PARKING_ON_THE_WAY}`,
 };
-
-const TRAFFIC_ZONES = 'y si hay zonas de tráfico restringido o de bajas emisiones';
 
 /** On a day trip there is no accommodation: what to research about arriving and leaving instead. */
 const DAY_TRIP_TRAVEL_RESEARCH: Readonly<Record<Exclude<TripBase, 'accommodation'>, string>> = {
   none: '8. Llegada y salida: el trayecto entre el aeropuerto y la primera y la última parada según la hora.',
-  startingPoint: `8. Llegada y salida: dónde aparcar cerca del punto de llegada, su precio y su horario, ${TRAFFIC_ZONES}.`,
-  parking: `8. Llegada y salida: dónde aparcar cerca de la ruta, su precio y su horario, ${TRAFFIC_ZONES}.`,
+  startingPoint: `8. Coche: dónde aparcar cerca del punto de llegada, su precio y su horario, ${TRAFFIC_ZONES}. ${PARKING_ON_THE_WAY}`,
+  parking: `8. Coche: dónde aparcar cerca de la ruta, su precio y su horario, ${TRAFFIC_ZONES}. ${PARKING_ON_THE_WAY}`,
 };
 
 function describeResearch({ travelMode, base }: PlanStructureOptions): string {
@@ -261,6 +270,9 @@ function describeFinalChecks(travelMode: TravelMode): string {
     '6. Cada valor de una lista cerrada es exactamente uno de los permitidos.',
     '7. Ningún lugar aparece en dos paradas, y quien va a ver el atardecer sigue allí 10 min después de la puesta de sol.',
     '8. Las 3 opciones de cada comida están cerca de esa parada y con la cocina abierta a esa hora.',
+    ...(travelMode === 'car'
+      ? ['9. Cada tramo en coche sale de donde el coche quedó aparcado.']
+      : []),
   ].join('\n');
 }
 
